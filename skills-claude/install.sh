@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installe un kit de skills Claude Code dans le projet courant (.claude/skills)
 # ou pour tous les projets (~/.claude/skills) avec --global.
-#   curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.sh | bash -s -- android
+#   curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- android
 set -euo pipefail
 
 usage() {
@@ -28,12 +28,12 @@ done
 [ -n "$kits" ] || { usage >&2; exit 1; }
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-curl -fsSL https://codeload.github.com/scalariapp-byte/Skills-Claude-/tar.gz/refs/heads/main | tar -xz -C "$tmp"
+curl -fsSL https://codeload.github.com/scalariapp-byte/logiciels-windows/tar.gz/refs/heads/main | tar -xz -C "$tmp"
 src=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
 
 mkdir -p "$cible"
 for k in $kits; do
-  for d in "$src/kits/$k/skills"/*/; do
+  for d in "$src/skills-claude/kits/$k/skills"/*/; do
     n=$(basename "$d")
     rm -rf "${cible:?}/$n"; cp -R "$d" "$cible/$n"
     echo "  /$n"

@@ -6,17 +6,17 @@
   "plugins": [
     {
       "name": "site-eco",
-      "source": "./kits/site-eco",
+      "source": "./skills-claude/kits/site-eco",
       "description": "Kit Site Éco : /eco, /appli, /tuto, /style, /fix, /publier, /question."
     },
     {
       "name": "appli-android",
-      "source": "./kits/appli-android",
+      "source": "./skills-claude/kits/appli-android",
       "description": "Kit Appli Android : /release, /verif-android, /audit-permissions, /audit-securite-fichiers, /captures, /aide-integree."
     },
     {
       "name": "idees",
-      "source": "./kits/idees",
+      "source": "./skills-claude/kits/idees",
       "description": "Kit Idées : /idea all, /idea android, /idea jeu facile… et /idea approfondir <n>."
     }
   ]

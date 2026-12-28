@@ -6,29 +6,29 @@
 
 **Kit Appli Android**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.sh | bash -s -- android
+curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- android
 ```
 
 **Kit Site Éco**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.sh | bash -s -- site
+curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- site
 ```
 
 **Kit Idées**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.sh | bash -s -- idees
+curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- idees
 ```
 
 **Tous les kits** : remplacez `android` par `tout`.
 
 Windows (PowerShell) :
 ```powershell
-$env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.ps1 | iex
+$env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.ps1 | iex
 ```
 
 **Android et iOS** (appli Claude, onglet Code, sur le dépôt de votre projet) : envoyez ce message à Claude.
 ```
-Installe le Kit Appli Android dans ce dépôt : lance curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.sh | bash -s -- android puis commit et pousse le dossier .claude/skills.
+Installe le Kit Appli Android dans ce dépôt : lance curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- android puis commit et pousse le dossier .claude/skills.
 ```
 Le kit est alors enregistré dans le dépôt et disponible dans chaque nouvelle session.
 
@@ -36,7 +36,7 @@ Relancez Claude Code puis tapez `/`. Relancer la même commande met les skills �
 
 **Comme plugin Claude Code** (autre méthode) :
 ```
-/plugin marketplace add scalariapp-byte/Skills-Claude-
+/plugin marketplace add scalariapp-byte/logiciels-windows
 /plugin install appli-android@scalari-skills
 ```
 (`site-eco@scalari-skills` pour l'autre kit ; les commandes s'appellent alors `/appli-android:release`, etc.)
@@ -93,7 +93,7 @@ Plateformes : `all`, `android`, `ios`, `mobile`, `windows`, `mac`, `linux`, `pc`
 
 ```
 install.sh, install.ps1          installation en une commande
-.claude-plugin/marketplace.json  les deux kits comme plugins
+../.claude-plugin/marketplace.json  les kits comme plugins (à la racine du dépôt)
 kits/<kit>/skills/<nom>/SKILL.md
 ```
 

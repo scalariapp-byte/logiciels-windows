@@ -1,5 +1,5 @@
 # Installe un kit de skills Claude Code (Windows PowerShell).
-#   $env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/Skills-Claude-/main/install.ps1 | iex
+#   $env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.ps1 | iex
 # KIT : android, site, idees ou tout. $env:GLOBAL='1' pour installer dans ~\.claude\skills.
 $ErrorActionPreference = 'Stop'
 $kit = if ($env:KIT) { $env:KIT } else { 'tout' }
@@ -15,12 +15,12 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 New-Item -ItemType Directory $tmp | Out-Null
 try {
   $zip = Join-Path $tmp 'kit.zip'
-  Invoke-WebRequest 'https://codeload.github.com/scalariapp-byte/Skills-Claude-/zip/refs/heads/main' -OutFile $zip -UseBasicParsing
+  Invoke-WebRequest 'https://codeload.github.com/scalariapp-byte/logiciels-windows/zip/refs/heads/main' -OutFile $zip -UseBasicParsing
   Expand-Archive $zip $tmp
   $src = Get-ChildItem $tmp -Directory | Select-Object -First 1
   New-Item -ItemType Directory $cible -Force | Out-Null
   foreach ($k in $kits) {
-    Get-ChildItem (Join-Path $src.FullName "kits\$k\skills") -Directory | ForEach-Object {
+    Get-ChildItem (Join-Path $src.FullName "skills-claude\kits\$k\skills") -Directory | ForEach-Object {
       $dest = Join-Path $cible $_.Name
       if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
       Copy-Item $_.FullName $dest -Recurse
