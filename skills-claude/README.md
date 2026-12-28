@@ -1,8 +1,16 @@
-# Skills Claude Code — trois kits
+<div align="center">
+
+# Skills Claude Code
+
+**Trois kits de commandes prêtes à l'emploi : applis Android, sites web et idées.**
+
+[Page du site](https://scalariapp-byte.github.io/skills.html) · [Appli Android](#kit-appli-android) · [Site Éco](#kit-site-éco) · [Idées](#kit-idées)
+
+</div>
 
 ## Installer en une commande
 
-À lancer dans le dossier de votre projet (ajoutez `--global` pour tous vos projets).
+À lancer dans le dossier de ton projet (ajoute `--global` pour tous tes projets).
 
 **Kit Appli Android**
 ```bash
@@ -19,20 +27,20 @@ curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/m
 curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- idees
 ```
 
-**Tous les kits** : remplacez `android` par `tout`.
+**Tous les kits** : remplace `android` par `tout`.
 
 Windows (PowerShell) :
 ```powershell
 $env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.ps1 | iex
 ```
 
-**Android et iOS** (appli Claude, onglet Code, sur le dépôt de votre projet) : envoyez ce message à Claude.
+**Android et iOS** (appli Claude, onglet Code, sur le dépôt de ton projet) : envoie ce message à Claude.
 ```
 Installe le Kit Appli Android dans ce dépôt : lance curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- android puis commit et pousse le dossier .claude/skills.
 ```
 Le kit est alors enregistré dans le dépôt et disponible dans chaque nouvelle session.
 
-Relancez Claude Code puis tapez `/`. Relancer la même commande met les skills à jour.
+Relance Claude Code puis tape `/`. Relancer la même commande met les skills à jour.
 
 **Comme plugin Claude Code** (autre méthode) :
 ```
@@ -60,7 +68,7 @@ Pour développer et publier une appli Android (Kotlin, Jetpack Compose), écrit 
 
 ## Kit Site Éco
 
-Pour faire évoluer un site statique avec Claude Code en dépensant le moins de tokens possible. Écrit pour [MyBlackWhite](https://scalariapp-byte.github.io) : adaptez le « Mémo projet » de `/eco` à votre site.
+Pour faire évoluer un site statique avec Claude Code en dépensant le moins de tokens possible. Écrit pour [MyBlackWhite](https://scalariapp-byte.github.io) : adapte le « Mémo projet » de `/eco` à ton site.
 
 | Commande | Rôle | Exemple |
 |---|---|---|
@@ -99,4 +107,4 @@ kits/<kit>/skills/<nom>/SKILL.md
 
 ## Licence
 
-[Licence d'usage personnel MyBlackWhite](LICENSE) : vous pouvez installer et utiliser ces skills dans vos projets (ce que vous créez avec reste à vous), mais pas les republier, les revendre ni en publier une version modifiée sans autorisation.
+[Licence d'usage personnel MyBlackWhite](LICENSE) : tu peux installer et utiliser ces skills dans tes projets (ce que tu crées avec reste à toi), mais pas les republier, les revendre ni en publier une version modifiée sans autorisation.

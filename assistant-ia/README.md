@@ -64,7 +64,7 @@ Option : pour partager le journal entre deux PC via un serveur SSH (un Raspberry
 
 ## Licence
 
-MIT : tu peux utiliser, modifier et partager le code librement (voir [LICENSE](LICENSE)).
+Usage personnel gratuit, redistribution et usage commercial interdits sans autorisation : voir [LICENSE](LICENSE).
 
 ## Auteur
 
