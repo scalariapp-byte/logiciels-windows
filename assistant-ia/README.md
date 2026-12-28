@@ -6,7 +6,7 @@
 
 **Le tableau de bord de tes projets avec Claude Code et des IA locales, sur Windows.**
 
-[Essayer l'aperçu](https://scalariapp-byte.github.io/demo/) · [Télécharger](https://github.com/scalariapp-byte/assistant-ia/releases/latest) · [Installer](#installation) · [Fonctions](#fonctions)
+[Essayer l'aperçu](https://scalariapp-byte.github.io/demo/) · [Télécharger](https://github.com/scalariapp-byte/logiciels-windows/raw/main/assistant-ia/Assistant-IA.zip) · [Installer](#installation) · [Fonctions](#fonctions)
 
 </div>
 
@@ -32,13 +32,13 @@ Assistant IA réunit au même endroit tes projets, leur journal (réalisations e
 
 Windows 10 ou 11, avec **winget** (déjà présent sur Windows 11).
 
-**Le plus simple** : télécharge **[Assistant-IA.zip](https://github.com/scalariapp-byte/assistant-ia/releases/latest/download/Assistant-IA.zip)**, décompresse-le où tu veux, puis double-clique sur **Installer Assistant IA.cmd**.
+**Le plus simple** : télécharge **[Assistant-IA.zip](https://github.com/scalariapp-byte/logiciels-windows/raw/main/assistant-ia/Assistant-IA.zip)**, décompresse-le où tu veux, puis double-clique sur **Installer Assistant IA.cmd**.
 
 Ou avec Git :
 
 ```powershell
-git clone https://github.com/scalariapp-byte/assistant-ia.git
-cd assistant-ia
+git clone https://github.com/scalariapp-byte/logiciels-windows.git
+cd logiciels-windows/assistant-ia
 powershell -ExecutionPolicy Bypass -File installer.ps1
 ```
 
