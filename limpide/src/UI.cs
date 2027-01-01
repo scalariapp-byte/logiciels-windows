@@ -61,9 +61,25 @@ namespace Limpide {
       ["langue"] = "M4,6 L13,6 M8.5,4 L8.5,6 M11,6 C10.5,10 7.5,13 4.5,14.5 M6.5,9 C7.5,11 9.5,12.8 11.5,13.8 M12,20 L16,10.5 L20,20 M13.4,16.8 L18.6,16.8",
       ["piece"] = "M5,9 L9,9 A2.2,2.2 0 1 1 13,9 L17,9 L17,13 A2.2,2.2 0 1 1 17,17 L17,20 L5,20 L5,16.5 A2.2,2.2 0 1 0 5,12.5 Z",
       ["livre"] = "M12,6.5 C10,5 7,4.6 4,5 L4,18 C7,17.6 10,18 12,19.5 C14,18 17,17.6 20,18 L20,5 C17,4.6 14,5 12,6.5 Z M12,6.5 L12,19.5",
+      ["envoi"] = "M7,3 L17,3 L17,21 L7,21 Z M12,16 L12,8 M9,11 L12,8 L15,11",
+      ["agenda"] = "M4,6 L20,6 L20,20 L4,20 Z M4,10.5 L20,10.5 M8.5,3.5 L8.5,7.5 M15.5,3.5 L15.5,7.5 M8.5,15 L11,17.2 L15.5,13",
+      ["crayon"] = "M4,20 L5.2,15.5 L16,4.7 L19.3,8 L8.5,18.8 Z M13.8,6.9 L17.1,10.2",
+      ["surligner"] = "M8,13 L15,4 L20,8 L13,17 Z M8,13 L7,17 L9,18.7 L13,17 M3.5,21 L14,21",
+      ["fleche"] = "M5,19 L19,5 M10,5 L19,5 L19,14",
+      ["cadre"] = "M4,6 L20,6 L20,18 L4,18 Z",
+      ["texte"] = "M5,7 L5,4.5 L19,4.5 L19,7 M12,4.5 L12,19.5 M9,19.5 L15,19.5",
+      ["cacher"] = "M4,7 L20,7 L20,17 L4,17 Z M4,13 L10,7 M6.5,17 L16.5,7 M13.5,17 L20,10.5",
+      ["recadrer"] = "M7,2.5 L7,17 L21.5,17 M2.5,7 L17,7 L17,21.5",
+      ["signer"] = "M3,16 C6,8 9,5 10,7 C11,9.5 6,17 8,17.5 C10,18 12,11.5 13.5,12 C15,12.5 12.5,17 14.5,17 C16.5,17 17,14.5 21,14.5 M3,21 L21,21",
+      ["tourner"] = "M19,12 A7,7 0 1 1 15.5,6 M15.5,2.5 L15.5,6.2 L11.8,6.2",
+      ["sauvegarde"] = "M4.5,12 A7.5,7.5 0 1 1 7,17.6 M4,8 L4.5,12.3 L8.5,11 M12,8 L12,12.5 L15,14.5",
+      ["piles"] = "M5,13 L19,13 L19,20 L5,20 Z M6.5,10 L17.5,10 M8,7 L16,7 M9.5,4 L14.5,4",
+      ["concentration"] = "M12,4 A8,8 0 1 1 11.99,4 M12,8.5 A3.5,3.5 0 1 1 11.99,8.5",
+      ["raccourcis"] = "M5,4.5 L10,4.5 L10,9.5 L5,9.5 Z M14,14.5 L19,14.5 L19,19.5 L14,19.5 Z M10,7 L16.5,7 L16.5,14.5",
       ["goutte"] = "M12,3 C15.5,7.5 18.5,10.8 18.5,14.5 A6.5,6.5 0 0 1 5.5,14.5 C5.5,10.8 8.5,7.5 12,3 Z",
     };
 
+    public static bool Existe(string nom) => Traces.ContainsKey(nom);
     public static FrameworkElement Icone(string nom, double taille = 18, string couleur = "Texte", double trait = 1.7, bool plein = false) {
       var p = new Path { Data = Geometry.Parse(Traces[nom]), StrokeThickness = trait, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
       if (couleur == "Blanc") p.Stroke = Brushes.White; else if (couleur == "Herite") p.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Control), 1), Path = new PropertyPath("Foreground") });

@@ -35,9 +35,11 @@ namespace Limpide {
       int ex = Natif.GetWindowLong(h, -20);
       if ((ex & 0x80) != 0 || ((ex & 0x08000000) != 0 && (ex & 0x40000) == 0)) return false;
       if (Natif.GetWindow(h, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return false;
-      try { if (Natif.DwmGetWindowAttribute(h, 14, out var cache, 4) == 0 && cache != 0) return false; } catch { }
+      try { if (Natif.DwmGetWindowAttribute(h, 14, out int cache, 4) == 0 && cache != 0) return false; } catch { }
       return true;
     }
+    /// <summary>Les fenêtres visibles, de la plus proche à la plus cachée.</summary>
+    public static List<IntPtr> Empilees() { var l = new List<IntPtr>(); Natif.EnumWindows((h, p) => { if (EstFenetre(h) && !Natif.IsIconic(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
       var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };

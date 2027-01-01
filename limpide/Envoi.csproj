@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Envoi</AssemblyName>
+    <ApplicationIcon>icones/Envoi.ico</ApplicationIcon>
+    <Product>Envoi</Product>
+    <Description>Envoi entre téléphone et PC</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Envoi.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

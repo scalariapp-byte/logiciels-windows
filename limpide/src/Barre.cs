@@ -41,6 +41,7 @@ namespace Limpide {
       droite.Children.Add(B(reseau, "Réseau", () => Applis.Lancer(Reglage.Windows11 ? "ms-availablenetworks:" : "ms-settings:network")));
       droite.Children.Add(B(UI.Icone("loupe", 15, "Texte", 2), "Rechercher", Programme.OuvrirRecherche));
       droite.Children.Add(B(UI.Icone("centre", 16), "Centre de contrôle", Programme.OuvrirCentre));
+      var rv = new StackPanel { Orientation = Orientation.Horizontal }; rv.Children.Add(UI.Icone("agenda", 15)); rdv.Margin = new Thickness(6, 0, 0, 0); rdv.MaxWidth = 220; rdv.TextWrapping = TextWrapping.NoWrap; rdv.TextTrimming = TextTrimming.CharacterEllipsis; rv.Children.Add(rdv); bRdv = B(rv, "Agenda", () => Fonctions.Ouvrir("Agenda", "Calendrier")); droite.Children.Add(bRdv); Memo.Change += Horloge;
       heure.TextWrapping = TextWrapping.NoWrap;
       droite.Children.Add(B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41))));
       g.Children.Add(droite); g.Children.Add(gauche);
@@ -56,12 +57,14 @@ namespace Limpide {
     Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
     void Placer() { place.Reserver(Hauteur); UI.Placer(F, 0, 0, UI.Ecran().Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
-    public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; Eveil.Change -= Veille; place.Liberer(); F.Close(); }
+    public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; Eveil.Change -= Veille; Memo.Change -= Horloge; place.Liberer(); F.Close(); }
     void Suivre() { nom.Text = Fenetres.NomActif + (Fenetres.Active != IntPtr.Zero && Fenetres.Ouvertes.Any(f => f.H == Fenetres.Active) && Fenetres.Devant(Fenetres.Active) ? "  ·  devant" : ""); F.Visibility = Fenetres.PleinEcran ? Visibility.Hidden : Visibility.Visible; }
 
     static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR");
-    void Horloge() {
-      var n = DateTime.Now; var d = n.ToString("ddd d MMM", Fr);
+    readonly TextBlock rdv = UI.Texte("", 12.5); Button bRdv;
+    public void Horloge() {
+      var n = DateTime.Now; bool ag = Fonctions.Active("Agenda"); bRdv.Visibility = ag ? Visibility.Visible : Visibility.Collapsed; if (ag) { var p = Memo.Prochain(n.AddMinutes(-5), 12); rdv.Text = p is (Moment, DateTime) v ? v.t.ToString("H:mm") + " " + v.m.Titre : ""; rdv.Visibility = p == null ? Visibility.Collapsed : Visibility.Visible; }
+      var d = n.ToString("ddd d MMM", Fr);
       heure.Text = char.ToUpper(d[0]) + d.Substring(1) + "   " + n.ToString("t", Fr);
       heure.ToolTip = null;
       t.Interval = TimeSpan.FromMilliseconds(Math.Max(200, Math.Min(20000, 60020 - n.Second * 1000 - n.Millisecond)));

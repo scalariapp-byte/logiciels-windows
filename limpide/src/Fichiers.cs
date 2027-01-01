@@ -18,7 +18,7 @@ using System.Windows.Threading;
 
 namespace Limpide {
   /// <summary>Un fichier ou un dossier : le strict nécessaire, car un dossier peut en contenir cent mille.</summary>
-  sealed class Element { public string Nom; public long Taille, Date; public int Attributs; public bool Dossier => (Attributs & 0x10) != 0; public bool EnLigne => (Attributs & 0x441000) != 0; public override string ToString() => Nom; }
+  sealed class Element { public string Nom, Base; public long Taille, Date; public int Attributs; public bool Dossier => (Attributs & 0x10) != 0; public bool EnLigne => (Attributs & 0x441000) != 0; public override string ToString() => Nom; }
 
   /// <summary>Lecture des dossiers et opérations. Copier, déplacer et jeter passent par Windows : mêmes questions, même corbeille, mêmes droits que l'Explorateur.</summary>
   static class Disque {
@@ -129,7 +129,8 @@ namespace Limpide {
       if (!(DataContext is Element e) || Hote == null) return; double l = ActualWidth; var c = TextElement.GetForeground(this); d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, l, 30));
       bool pale = (e.Attributs & 6) != 0 || Hote.EstCoupe(e); if (pale) d.PushOpacity(.5);
       var i = Disque.Icone(this, Hote.Chemin(e), e); if (i != null) { double f = Math.Min(22 / i.Width, 22 / i.Height); d.DrawImage(i, new Rect(11 - i.Width * f / 2, 15 - i.Height * f / 2, i.Width * f, i.Height * f)); }
-      bool etroit = l < 420; double nom = l - 32 - (etroit ? 0 : Date) - Taille - 12; var n = T(e.Nom, nom, c, 13); d.DrawText(n, new Point(32, 15 - n.Height / 2));
+      int et = Etiquettes.De(Hote.Chemin(e)); if (e.Base != null) { var nb = T(e.Nom, l - 36 - (et >= 0 ? 16 : 0), c, 13); d.DrawText(nb, new Point(32, 15 - nb.Height / 2)); if (et >= 0) d.DrawEllipse(Etiquettes.Couleurs[et].b, null, new Point(l - 8, 15), 4.5, 4.5); if (pale) d.Pop(); return; }
+      bool etroit = l < 420; double nom = l - 32 - (etroit ? 0 : Date) - Taille - 12 - (et >= 0 ? 18 : 0); var n = T(e.Nom, nom, c, 13); d.DrawText(n, new Point(32, 15 - n.Height / 2)); if (et >= 0) d.DrawEllipse(Etiquettes.Couleurs[et].b, null, new Point(32 + n.Width + 12, 15), 4.5, 4.5);
       d.PushOpacity(.62);
       if (!etroit && e.Date > 0) { var t = T(Jour(DateTime.FromFileTime(e.Date)), Date, c, 12); d.DrawText(t, new Point(l - Taille - Date, 15 - t.Height / 2)); }
       if (!e.Dossier) { var t = T(Nettoyage.Lisible(e.Taille), Taille, c, 12); d.DrawText(t, new Point(l - t.Width, 15 - t.Height / 2)); }
@@ -139,7 +140,7 @@ namespace Limpide {
   }
 
   /// <summary>L'explorateur de fichiers de Limpide.</summary>
-  sealed class Fichiers : Window {
+  sealed partial class Fichiers : Window {
     public static readonly List<Fichiers> Ouvertes = new List<Fichiers>();
     string dossier; readonly List<string> passe = new List<string>(); int ou = -1; List<Element> tout = new List<Element>(), vus = new List<Element>(); int tri; bool envers, caches; CancellationTokenSource stop = new CancellationTokenSource(); bool resultats; int tour;
     readonly ListBox liste = new ListBox { BorderThickness = new Thickness(0), Background = Brushes.Transparent, SelectionMode = SelectionMode.Extended, Margin = new Thickness(8, 0, 4, 0), AllowDrop = true };
@@ -171,14 +172,15 @@ namespace Limpide {
       var haut = new DockPanel { Height = 48, Margin = new Thickness(8, 6, 10, 0) }; DockPanel.SetDock(haut, Dock.Top); d.Children.Add(haut);
       if (Programme.Seul != null) { var pa = Theme.Petit(); pa.Margin = new Thickness(5, 0, 0, 0); DockPanel.SetDock(pa, Dock.Right); haut.Children.Add(pa); }
       Button B(string ic, string nom, Action a) { var b = UI.Bouton(UI.Icone(ic, 17, "Herite"), a, "Touche"); b.Width = b.Height = 32; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 3, 0); b.ToolTip = nom; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, nom); WindowChrome.SetIsHitTestVisibleInChrome(b, true); haut.Children.Add(b); return b; }
-      arriere = B("gauche", "Précédent", () => Historique(-1)); avant = B("droite", "Suivant", () => Historique(1)); monter = B("haut", "Dossier parent", Monter);
+      arriere = B("gauche", "Précédent", () => Historique(-1)); avant = B("droite", "Suivant", () => Historique(1)); monter = B("haut", "Dossier parent", Monter); bColonnes = B("onglets", "Vue en colonnes", () => Colonnes(!enColonnes)); SizeChanged += (s, e) => { if (Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 1) { if (enColonnes) Parents(); Barre(); } };
       Border Creux(UIElement x, double l) { var b = new Rainure { Height = 32, Child = x, Margin = new Thickness(5, 0, 0, 0) }.Arrondir(7); if (l > 0) b.Width = l; b.SetResourceReference(Border.BackgroundProperty, "Champ"); WindowChrome.SetIsHitTestVisibleInChrome(b, true); return b; }
       var ch = new DockPanel(); var loupe = UI.Icone("loupe", 14, "Gris", 2); loupe.Margin = new Thickness(9, 0, 0, 0); ch.Children.Add(loupe); var indice = UI.Texte("Rechercher", 13, "Gris"); indice.IsHitTestVisible = false; indice.Margin = new Thickness(9, 0, 0, 0); var gc = new Grid(); gc.Children.Add(indice); gc.Children.Add(cherche); ch.Children.Add(gc);
       var bc = Creux(ch, 170); DockPanel.SetDock(bc, Dock.Right); haut.Children.Add(bc); var gf = new Grid { ClipToBounds = true, Background = Brushes.Transparent }; gf.Children.Add(fil); gf.Children.Add(saisie); saisie.Visibility = Visibility.Collapsed; haut.Children.Add(Creux(gf, 0)); gf.MouseLeftButtonUp += (s, e) => Ecrire();
 
+      DockPanel.SetDock(barre, Dock.Top); d.Children.Add(barre);
       var tetes = new DockPanel { Height = 26, Margin = new Thickness(18, 4, 24, 2) }; DockPanel.SetDock(tetes, Dock.Top); d.Children.Add(tetes);
       foreach (var c in new[] { (2, Rang.Taille), (1, Rang.Date), (0, 0.0) }) { int n = c.Item1; var b = UI.Bouton("", () => { if (tri == n) envers = !envers; else { tri = n; envers = n > 0; } Ranger(); }); b.Padding = new Thickness(n == 0 ? 32 : 0, 0, 0, 0); b.HorizontalContentAlignment = n == 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left; b.FontSize = 12; b.Focusable = false; if (n > 0) { b.Width = c.Item2; DockPanel.SetDock(b, Dock.Right); } colonnes[n] = b; tetes.Children.Add(b); }
-      var bas = new Border { Height = 28, Padding = new Thickness(18, 0, 14, 0), Child = etat }; DockPanel.SetDock(bas, Dock.Bottom); d.Children.Add(bas);
+      var bas = new Border { Height = 28, Padding = new Thickness(18, 0, 14, 0), Child = etat }; DockPanel.SetDock(bas, Dock.Bottom); d.Children.Add(bas); DockPanel.SetDock(parents, Dock.Left); d.Children.Insert(1, parents);
       var milieu = new Grid(); milieu.Children.Add(liste); vide.HorizontalAlignment = HorizontalAlignment.Center; vide.IsHitTestVisible = false; milieu.Children.Add(vide); milieu.Children.Add(dessus); d.Children.Add(milieu); Content = g;
 
       liste.ItemContainerStyle = (Style)Application.Current.Resources["Fichier"]; liste.ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Rang)) };
@@ -186,7 +188,8 @@ namespace Limpide {
 
       liste.SelectionChanged += (s, e) => { Compter(); if (Apercu.Ouvert && liste.SelectedItem is Element x) Apercu.Montrer(UI.Poignee(this), Chemin(x)); };
       liste.MouseDoubleClick += (s, e) => { if (e.ChangedButton == MouseButton.Left && Sous(e.OriginalSource) != null) Ouvrir(); };
-      liste.PreviewMouseLeftButtonDown += Attraper; liste.PreviewMouseMove += Tirer; liste.PreviewMouseLeftButtonUp += (s, e) => { if (seul != null) { var x = seul; seul = null; liste.SelectedItem = x; } prise = null; };
+      liste.PreviewMouseDown += (s, e) => { if (e.ChangedButton == MouseButton.Middle && Sous(e.OriginalSource)?.DataContext is Element x && x.Dossier) { NouvelOnglet(Chemin(x), false); e.Handled = true; } };
+      liste.PreviewMouseLeftButtonDown += Attraper; liste.PreviewMouseMove += Tirer; liste.PreviewMouseLeftButtonUp += (s, e) => { if (seul != null) { var x = seul; seul = null; liste.SelectedItem = x; } else if (enColonnes && prise != null && Keyboard.Modifiers == 0 && Sous(e.OriginalSource)?.DataContext is Element y && y.Dossier) { prise = null; Dispatcher.BeginInvoke(new Action(() => Aller(Chemin(y)))); } prise = null; };
       liste.MouseRightButtonUp += (s, e) => { if (Sous(e.OriginalSource) == null) liste.UnselectAll(); Menu(); e.Handled = true; };
       liste.DragOver += (s, e) => { e.Effects = Effet(e, Cible(e.OriginalSource)); e.Handled = true; }; liste.Drop += (s, e) => { Deposer(e, Cible(e.OriginalSource)); e.Handled = true; };
       PreviewKeyDown += Touches; PreviewMouseDown += (s, e) => { if (e.ChangedButton == MouseButton.XButton1) Historique(-1); else if (e.ChangedButton == MouseButton.XButton2) Historique(1); };
@@ -199,20 +202,20 @@ namespace Limpide {
     }
 
     // ---- Se déplacer ----
-    public string Chemin(Element e) => Path.Combine(dossier, e.Nom);
+    public string Chemin(Element e) => Path.Combine(e.Base ?? dossier, e.Nom);
     List<string> Choisis => liste.SelectedItems.Cast<Element>().Select(Chemin).ToList();
     bool Aller(string p, string choisir = null, bool noter = true) {
       try { p = Path.GetFullPath(p); } catch { return false; }
       if (!Directory.Exists(p)) { if (IsLoaded) MessageBox.Show(this, "Ce dossier n'existe pas, ou n'est pas branché :\n" + p, "Fichiers"); return false; }
       dossier = p; cherche.Text = ""; resultats = false; if (noter) { if (ou + 1 < passe.Count) passe.RemoveRange(ou + 1, passe.Count - ou - 1); passe.Add(p); if (passe.Count > 100) passe.RemoveAt(0); ou = passe.Count - 1; }
       var n = Path.GetFileName(p.TrimEnd('\\')); Title = (n == "" ? p : n) + " – Fichiers"; arriere.IsEnabled = ou > 0; avant.IsEnabled = ou < passe.Count - 1; monter.IsEnabled = Directory.GetParent(p) != null;
-      Miettes(); Cotes(); tout = new List<Element>(); Relire(choisir ?? "", true); Veiller(); return true;
+      Miettes(); Cotes(); Barre(); Parents(); tout = new List<Element>(); Relire(choisir ?? "", true); Veiller(); return true;
     }
     void Historique(int sens) { int n = ou + sens; if (n < 0 || n >= passe.Count) return; var ancien = Path.GetFileName(dossier); ou = n; Aller(passe[n], sens < 0 ? ancien : null, false); }
     void Monter() { var p = Directory.GetParent(dossier.Length > 3 ? dossier.TrimEnd('\\') : dossier); if (p != null) Aller(p.FullName, Path.GetFileName(dossier)); }
     void Veiller() {
       garde?.Dispose(); garde = null;
-      try { garde = new FileSystemWatcher(dossier) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite }; Action a = () => Dispatcher.BeginInvoke(new Action(() => { if (!bientot.IsEnabled) bientot.Start(); })); garde.Created += (s, e) => a(); garde.Deleted += (s, e) => a(); garde.Renamed += (s, e) => a(); garde.Changed += (s, e) => a(); garde.Error += (s, e) => a(); garde.EnableRaisingEvents = true; } catch { }       // disque réseau sans suivi : F5
+      try { garde = new FileSystemWatcher(dossier) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite }; Action a = () => Dispatcher.BeginInvoke(new Action(() => { if (!bientot.IsEnabled) bientot.Start(); })); garde.Created += (s, e) => a(); garde.Deleted += (s, e) => a(); garde.Renamed += (s, e) => { Dispatcher.BeginInvoke(new Action(() => Etiquettes.Suivre(e.OldFullPath, e.FullPath))); a(); }; garde.Changed += (s, e) => a(); garde.Error += (s, e) => a(); garde.EnableRaisingEvents = true; } catch { }       // disque réseau sans suivi : F5
     }
     async void Relire(string choisir = null, bool neuf = false) {
       int ce = ++tour; stop.Cancel(); resultats = false; var p = dossier; bool c = caches; var garder = neuf ? new HashSet<string>() : new HashSet<string>(liste.SelectedItems.Cast<Element>().Select(e => e.Nom)); if (!string.IsNullOrEmpty(choisir)) garder.Add(choisir);
@@ -258,6 +261,7 @@ namespace Limpide {
         var b = UI.Bouton(c, () => { Aller(x.p); liste.Focus(); }, ici ? "ToucheClaire" : "Plat"); b.Height = x.det == null ? 32 : 42; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 4, 0); b.Margin = new Thickness(0, 0, 0, 1); b.AllowDrop = true; System.Windows.Automation.AutomationProperties.SetName(b, x.nom);
         b.DragOver += (o, e) => { e.Effects = Effet(e, x.p); e.Handled = true; }; b.Drop += (o, e) => { Deposer(e, x.p); e.Handled = true; }; cotes.Children.Add(b);
       }
+      var coul = Etiquettes.L.Values.Distinct().Where(n => n >= 0 && n < Etiquettes.Couleurs.Length).OrderBy(n => n).ToList(); if (coul.Count > 0) { var t = UI.Texte("Étiquettes", 12, "Gris", true); t.Margin = new Thickness(8, 12, 0, 5); cotes.Children.Add(t); foreach (var n in coul) { var c = new StackPanel { Orientation = Orientation.Horizontal }; c.Children.Add(new System.Windows.Shapes.Ellipse { Width = 11, Height = 11, Fill = Etiquettes.Couleurs[n].b, Margin = new Thickness(3, 0, 3, 0) }); var no = UI.Texte(Etiquettes.Couleurs[n].nom, 13, "Herite"); no.Margin = new Thickness(9, 0, 0, 0); c.Children.Add(no); var b = UI.Bouton(c, () => Montrer(n)); b.Height = 30; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 4, 0); System.Windows.Automation.AutomationProperties.SetName(b, "Étiquette " + Etiquettes.Couleurs[n].nom); cotes.Children.Add(b); } }
       var co = new StackPanel { Orientation = Orientation.Horizontal }; co.Children.Add(UI.Icone("corbeille", 17, "Herite")); var tc = UI.Texte("Corbeille", 13, "Herite"); tc.Margin = new Thickness(9, 0, 0, 0); co.Children.Add(tc); var bc = UI.Bouton(co, () => Process.Start("explorer.exe", "shell:RecycleBinFolder")); bc.Height = 32; bc.HorizontalContentAlignment = HorizontalAlignment.Left; bc.Padding = new Thickness(8, 0, 4, 0); bc.Margin = new Thickness(0, 10, 0, 0); cotes.Children.Add(bc);
     }
     public void Redessiner() { foreach (var r in Rangs(liste)) r.InvalidateVisual(); }
@@ -288,6 +292,7 @@ namespace Limpide {
     }
     void Nouveau() { try { var p = Disque.Libre(dossier, "Nouveau dossier"); Directory.CreateDirectory(p); tout.Add(new Element { Nom = Path.GetFileName(p), Attributs = 0x10, Date = DateTime.Now.ToFileTime() }); if (cherche.Text != "") cherche.Text = ""; Ranger(new HashSet<string> { Path.GetFileName(p) }, true); Renommer(); } catch (UnauthorizedAccessException) { MessageBox.Show(this, "Windows interdit d'écrire dans ce dossier.", "Fichiers"); } catch (IOException e) { MessageBox.Show(this, e.Message, "Fichiers"); } }
     void Renommer() {
+      if (liste.SelectedItems.Count > 1) { RenommerLot(); return; }
       if (!(liste.SelectedItem is Element e) || renomme != null) return; liste.ScrollIntoView(e); liste.UpdateLayout(); if (!(liste.ItemContainerGenerator.ContainerFromItem(e) is ListBoxItem i)) return;
       var p = i.TranslatePoint(new Point(38, 2), dessus); var t = Champ("Nouveau nom"); t.Text = Path.GetFileName(e.Nom); t.Width = Math.Max(120, i.ActualWidth - 60); t.Height = 26; t.BorderThickness = new Thickness(1); t.SetResourceReference(BackgroundProperty, "Fond"); t.SetResourceReference(BorderBrushProperty, "Accent"); Canvas.SetLeft(t, p.X); Canvas.SetTop(t, p.Y); dessus.Children.Add(t); renomme = t; bool fini = false;
       async void Finir(bool oui) {
@@ -311,19 +316,19 @@ namespace Limpide {
     void Menu() {
       var m = new ContextMenu(); var c = Choisis; bool un = c.Count == 1; void A(string t, Action a, string k = null, bool ok = true) => m.Items.Add(UI.Entree(t, a, k, ok)); void T() => m.Items.Add(new Separator());
       if (c.Count > 0) {
-        var x = (Element)liste.SelectedItem; A("Ouvrir", Ouvrir, "Entrée"); if (un && !x.Dossier) A("Ouvrir avec…", () => AvecQuoi(c[0])); if (un && x.Dossier) A("Ouvrir dans une autre fenêtre", () => Programme.OuvrirFichiers(c[0], true)); if (un) A("Aperçu", () => Apercu.Montrer(UI.Poignee(this), c[0]), "Espace"); T();
-        A("Couper", () => Copier(true), "Ctrl+X"); A("Copier", () => Copier(false), "Ctrl+C"); A("Renommer", Renommer, "F2", un); A("Mettre à la corbeille", () => Supprimer(false), "Suppr"); T();
+        var x = (Element)liste.SelectedItem; A("Ouvrir", Ouvrir, "Entrée"); if (un && !x.Dossier) A("Ouvrir avec…", () => AvecQuoi(c[0])); if (un && x.Dossier) A("Ouvrir dans un onglet", () => NouvelOnglet(c[0])); if (un && x.Dossier) A("Ouvrir dans une autre fenêtre", () => Programme.OuvrirFichiers(c[0], true)); if (un) A("Aperçu", () => Apercu.Montrer(UI.Poignee(this), c[0]), "Espace"); if (c.Count <= 50 && c.All(Visionneuse.Sait) && Programme.Seul == null && Fonctions.Active("Apercu")) A(un ? "Annoter ou signer" : "Assembler en PDF", () => Fonctions.Ouvrir("Apercu", string.Join("|", c))); if (c.Count <= 50 && Programme.Seul == null && Fonctions.Active("Envoi") && liste.SelectedItems.Cast<Element>().All(e => !e.Dossier)) A("Envoyer au téléphone", () => Fonctions.Ouvrir("Envoi", string.Join("|", c))); T();
+        A("Couper", () => Copier(true), "Ctrl+X"); A("Copier", () => Copier(false), "Ctrl+C"); A(un ? "Renommer" : "Renommer en lot…", Renommer, "F2", un || !resultats); m.Items.Add(MenuCouleurs()); A("Mettre à la corbeille", () => Supprimer(false), "Suppr"); T();
         if (un && x.Nom.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) A("Extraire ici", () => Zip(true)); else A("Compresser en zip", () => Zip(false));
         if (un) { A("Copier le chemin", () => { try { Clipboard.SetText(c[0]); } catch (COMException) { } }); if (resultats) A("Aller à son dossier", () => Aller(Path.GetDirectoryName(c[0]), Path.GetFileName(c[0]))); A("Montrer dans l'Explorateur Windows", () => Process.Start("explorer.exe", "/select,\"" + c[0] + "\"")); A("Propriétés", () => SHObjectProperties(UI.Poignee(this), 2, c[0], null), "Alt+Entrée"); }
       } else {
-        A("Nouveau dossier", Nouveau, "Ctrl+Maj+N"); bool colle = false; try { colle = Clipboard.ContainsFileDropList(); } catch { } A("Coller", Coller, "Ctrl+V", colle); T(); A("Actualiser", () => Relire(), "F5"); var h = UI.Entree("Fichiers cachés", () => { caches = !caches; Relire(); }, "Ctrl+H"); h.IsChecked = caches; m.Items.Add(h); A("Ouvrir dans le Terminal", () => { try { Process.Start(new ProcessStartInfo("powershell.exe") { WorkingDirectory = dossier, UseShellExecute = true }); } catch { } }); A("Propriétés", () => SHObjectProperties(UI.Poignee(this), 2, dossier, null));
+        A("Nouveau dossier", Nouveau, "Ctrl+Maj+N"); bool colle = false; try { colle = Clipboard.ContainsFileDropList(); } catch { } A("Coller", Coller, "Ctrl+V", colle); if (dernierLot != null) A("Annuler le renommage en lot", DefaireLot); T(); A("Nouvel onglet", () => NouvelOnglet(dossier), "Ctrl+T"); A("Actualiser", () => Relire(), "F5"); var h = UI.Entree("Fichiers cachés", () => { caches = !caches; Relire(); }, "Ctrl+H"); h.IsChecked = caches; m.Items.Add(h); A("Ouvrir dans le Terminal", () => { try { Process.Start(new ProcessStartInfo("powershell.exe") { WorkingDirectory = dossier, UseShellExecute = true }); } catch { } }); A("Propriétés", () => SHObjectProperties(UI.Poignee(this), 2, dossier, null));
       }
       m.PlacementTarget = liste; m.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint; m.IsOpen = true;
     }
     void Touches(object s, KeyEventArgs e) {
       var k = e.Key == Key.System ? e.SystemKey : e.Key; var m = Keyboard.Modifiers; bool ecrit = Keyboard.FocusedElement is TextBox; e.Handled = true;
       if (k == Key.Left && m == ModifierKeys.Alt) Historique(-1); else if (k == Key.Right && m == ModifierKeys.Alt) Historique(1); else if (k == Key.Up && m == ModifierKeys.Alt) Monter();
-      else if (k == Key.L && m == ModifierKeys.Control || k == Key.F4 && m == 0) Ecrire(); else if (k == Key.F && m == ModifierKeys.Control) { cherche.Focus(); cherche.SelectAll(); } else if (k == Key.N && m == ModifierKeys.Control) Programme.OuvrirFichiers(dossier, true); else if (k == Key.W && m == ModifierKeys.Control) Close();
+      else if (k == Key.L && m == ModifierKeys.Control || k == Key.F4 && m == 0) Ecrire(); else if (k == Key.F && m == ModifierKeys.Control) { cherche.Focus(); cherche.SelectAll(); } else if (k == Key.N && m == ModifierKeys.Control) Programme.OuvrirFichiers(dossier, true); else if (k == Key.W && m == ModifierKeys.Control) FermerOnglet(actif); else if (k == Key.T && m == ModifierKeys.Control) NouvelOnglet(dossier); else if (k == Key.Tab && (m & ModifierKeys.Control) != 0 && onglets.Count > 1) Changer((actif + ((m & ModifierKeys.Shift) != 0 ? onglets.Count - 1 : 1)) % onglets.Count);
       else if (k == Key.N && m == (ModifierKeys.Control | ModifierKeys.Shift)) Nouveau(); else if (k == Key.F5) Relire();
       else if (ecrit) e.Handled = false;
       else if (k == Key.Space && m == 0) { if (Apercu.Ouvert) Apercu.Fermer(); else if (liste.SelectedItem is Element x) Apercu.Montrer(UI.Poignee(this), Chemin(x)); }

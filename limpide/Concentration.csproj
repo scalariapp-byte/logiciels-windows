@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Concentration</AssemblyName>
+    <ApplicationIcon>icones/Concentration.ico</ApplicationIcon>
+    <Product>Concentration</Product>
+    <Description>Concentration</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Concentration.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

@@ -28,6 +28,8 @@
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.9457" PrivateAssets="all" />
     <!-- Pour parler au moteur web de Windows ; rangé dans Limpide.exe, chargé seulement par le navigateur -->
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" />
+    <!-- Signer et assembler des PDF (licence MIT) ; rangé dans Limpide.exe et Apercu.exe -->
+    <PackageReference Include="PDFsharp" Version="1.50.5147" GeneratePathProperty="true" NoWarn="NU1701" />
     <Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="Accessibility" />
     <Reference Include="UIAutomationClient" />
@@ -39,6 +41,8 @@
     <Reference Include="System.Security" />
     <Reference Include="System.Net.Http" />
   </ItemGroup>
+  <ItemGroup Condition="'$(AssemblyName)' == 'Limpide' Or '$(AssemblyName)' == 'Envoi'"><EmbeddedResource Include="src/telephone.html" LogicalName="telephone.html" /></ItemGroup>
+  <ItemGroup Condition="'$(AssemblyName)' == 'Limpide' Or '$(AssemblyName)' == 'Apercu'"><EmbeddedResource Include="$(PkgPDFsharp)/lib/net20/PdfSharp.dll" LogicalName="PdfSharp.dll" /></ItemGroup>
   <!-- Météo et Fichiers n'ont pas besoin du moteur web ni du traducteur -->
   <ItemGroup Condition="'$(AssemblyName)' == 'Limpide' Or '$(AssemblyName)' == 'Navigateur'">
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />

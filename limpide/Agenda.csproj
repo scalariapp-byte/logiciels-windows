@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Agenda</AssemblyName>
+    <ApplicationIcon>icones/Agenda.ico</ApplicationIcon>
+    <Product>Agenda</Product>
+    <Description>Agenda</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Agenda.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

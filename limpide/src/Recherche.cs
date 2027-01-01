@@ -89,7 +89,7 @@ namespace Limpide {
         l.AddRange(Applis.Toutes.Select(a => (a, n: Applis.Note(a.Cle, q))).Where(x => x.n > 0).OrderByDescending(x => x.n).ThenBy(x => x.a.Nom.Length).Take(5).Select(x => new Trouve { Titre = x.a.Nom, Detail = "Application", IdIcone = x.a.Id, Note = x.n, Ouvrir = () => Applis.Lancer(x.a.Id) }));
         if (q.Length > 1) {
           int N(string nom, string mots) => Math.Max(Applis.Note(Applis.Simplifier(nom), q) - 8, Applis.Note(mots, q) > 40 ? 60 : 0);
-          l.AddRange(Ordres.Where(o => N(o.nom, o.mots) > 0).Take(2).Select(o => new Trouve { Titre = o.nom, Detail = "Action", Trace = o.ic, Note = N(o.nom, o.mots), Ouvrir = o.a }));
+          l.AddRange(Ordres.Concat(Fonctions.Toutes.Where(f => f.Creer != null).Select(f => (nom: f.Nom, mots: f.Mots, ic: f.Ic, a: (Action)(() => Fonctions.Ouvrir(f.Id))))).Where(o => N(o.nom, o.mots) > 0 && !Fonctions.Toutes.Any(f => f.Groupe == "Applis" && o.nom.StartsWith(f.Nom == "Navigateur" ? "Navigat" : f.Nom) && !Fonctions.Active(f.Id))).Take(2).Select(o => new Trouve { Titre = o.nom, Detail = "Action", Trace = o.ic, Note = N(o.nom, o.mots), Ouvrir = o.a }));
           l.AddRange(Pages.Where(p => N(p.nom, p.mots) > 0).Take(3).Select(p => new Trouve { Titre = p.nom, Detail = "Réglage Windows", Trace = "reglages", Note = N(p.nom, p.mots), Ouvrir = () => Applis.Lancer(p.uri) }));
           attente.Start();
         }

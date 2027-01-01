@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Captures</AssemblyName>
+    <ApplicationIcon>icones/Captures.ico</ApplicationIcon>
+    <Product>Captures</Product>
+    <Description>Captures</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Captures.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Piles</AssemblyName>
+    <ApplicationIcon>icones/Piles.ico</ApplicationIcon>
+    <Product>Piles</Product>
+    <Description>Piles</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Piles.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

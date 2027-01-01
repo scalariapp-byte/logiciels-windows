@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Apercu</AssemblyName>
+    <ApplicationIcon>icones/Apercu.ico</ApplicationIcon>
+    <Product>Aperçu</Product>
+    <Description>Aperçu</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Apercu.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

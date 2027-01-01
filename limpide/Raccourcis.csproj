@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Raccourcis</AssemblyName>
+    <ApplicationIcon>icones/Raccourcis.ico</ApplicationIcon>
+    <Product>Raccourcis</Product>
+    <Description>Raccourcis</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Raccourcis.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

@@ -79,8 +79,10 @@ namespace Limpide {
       g.Children.Add(Tuile("airplay", "AirPlay", AirPlay.Actif ? "Visible : " + (AirPlay.Nom.Length > 9 ? AirPlay.Nom.Substring(0, 8) + "…" : AirPlay.Nom) : "Désactivé", AirPlay.Actif, async () => {
         if (AirPlay.Actif) AirPlay.Arreter(); else if (AirPlay.Chemin() == null || !await AirPlay.Demarrer()) { Cacher(); Programme.OuvrirPrincipal("AirPlay"); return; }
         F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
-      g.Children.Add(Tuile("dossier", "Fichiers", "Ouvrir", false, () => { Cacher(); Programme.OuvrirFichiers(null, true); }));
-      g.Children.Add(Tuile("eclaircie", "Météo", Config.I.LaVille?.Nom ?? "Choisir la ville", false, () => { Cacher(); Programme.OuvrirMeteo(); }));
+      if (Fonctions.Active("Envoi")) g.Children.Add(Tuile("envoi", "Envoi", "Téléphone et PC", false, () => { Cacher(); Fonctions.Ouvrir("Envoi"); }));
+      if (Fonctions.Active("Captures")) g.Children.Add(Tuile("capture", "Capture", "Photo, texte, vidéo", false, async () => { Cacher(); await System.Threading.Tasks.Task.Delay(200); Captures.Viser(); }));
+      if (Fonctions.Active("Fichiers")) g.Children.Add(Tuile("dossier", "Fichiers", "Ouvrir", false, () => { Cacher(); Programme.OuvrirFichiers(null, true); }));
+      if (Fonctions.Active("Meteo")) g.Children.Add(Tuile("eclaircie", "Météo", Config.I.LaVille?.Nom ?? "Choisir la ville", false, () => { Cacher(); Programme.OuvrirMeteo(); }));
       s.Children.Add(g);
 
       void Glissiere(string ic, string nom, double v, Action<double> f) {

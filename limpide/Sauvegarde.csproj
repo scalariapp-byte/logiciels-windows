@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Sauvegarde</AssemblyName>
+    <ApplicationIcon>icones/Sauvegarde.ico</ApplicationIcon>
+    <Product>Sauvegarde</Product>
+    <Description>Sauvegarde</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Sauvegarde.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

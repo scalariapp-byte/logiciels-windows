@@ -19,14 +19,14 @@ jobs:
           - os: windows-2025      # celui-ci essaie le zip proposé au téléchargement
             exe: zip\Limpide.exe
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Compiler
         run: |
           dotnet build limpide/Limpide.csproj -c Release
           if ($LASTEXITCODE) { exit 1 }
-          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'AirPlay') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
+          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'AirPlay', 'Envoi', 'Captures', 'Agenda', 'Apercu', 'Sauvegarde', 'Piles', 'Concentration', 'Raccourcis') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
           dotnet build limpide/tests/Tests.csproj -c Release
       - name: Tests des suppressions, du registre et de la config
         run: limpide\tests\bin\Release\net48\LimpideTests.exe
