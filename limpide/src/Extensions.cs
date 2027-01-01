@@ -96,6 +96,9 @@ namespace Limpide {
     /// <summary>Parle au moteur sans ouvrir d'onglet.</summary>
     async Task Avec(Func<CoreWebView2Profile, string, Task> f) { var o = await Options(); var env = await Moteur.Ouvrir(Livre); var c = onglets.Select(x => x.Dort ? null : x.Vue?.CoreWebView2).FirstOrDefault(x => x != null); if (c != null) { await f(c.Profile, env.BrowserVersionString); return; } var k = await env.CreateCoreWebView2ControllerAsync(new IntPtr(-3), o); try { await f(k.CoreWebView2.Profile, env.BrowserVersionString); } finally { k.Close(); } }
     static async Task<CoreWebView2BrowserExtension> Trouver(CoreWebView2Profile p, string id) => (await p.GetBrowserExtensionsAsync()).FirstOrDefault(x => x.Id == id);
+    static bool chaud;
+    /// <summary>Dès la première lettre tapée, le moteur s'allume : il est prêt quand on appuie sur Entrée. Éteint tout seul si rien ne s'ouvre.</summary>
+    async void Chauffer() { if (chaud || Ouvertes.Cast<Navigateur>().Any(f => f.onglets.Any(x => x.Vue != null)) || !Moteur.Present()) return; chaud = true; try { var o = await Options(); var k = await (await Moteur.Ouvrir(Livre)).CreateCoreWebView2ControllerAsync(new IntPtr(-3), o); await Task.Delay(8000); k.Close(); } catch (Exception e) { Journal.Note("moteur", e); } finally { chaud = false; } }
     void Noter() { Profils.I.Ecrire(); Etat(); if (ici?.Page == PExtensions) Choisir(ici); }
     void Dire(string t) { var o = ici; if (o?.Url == null) return; o.Info = t; Barrer(); }
     async void AjouterExtension(string id) {

@@ -25,7 +25,7 @@ namespace Limpide {
 
     [STAThread]
     static int Main(string[] a) {
-      Pieces.Brancher();
+      Pieces.Brancher(); try { System.IO.Directory.CreateDirectory(Config.Dossier); System.Runtime.ProfileOptimization.SetProfileRoot(Config.Dossier); System.Runtime.ProfileOptimization.StartProfile((Seul ?? "Limpide") + ".demarrage"); } catch { }       // Windows retient ce qui sert au démarrage, et le prépare sur plusieurs cœurs la fois d'après
       try {
         if (Seul != null) return LancerSeul(a);
         if (a.Length > 1 && a[0] == "--gardien") { BarreWindows.Garder(int.Parse(a[1])); return 0; }

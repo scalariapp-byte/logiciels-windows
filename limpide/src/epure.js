@@ -28,10 +28,11 @@
   const onglets = new Set(Object.entries({ ia: 'mode ia,ai mode,ask duck ai,duck ai,demander a duck ai,search assist,assistant de recherche,assist,copilot,recherche copilot,copilot search', images: 'images,image', videos: 'videos,video,videos courtes,short videos', actus: 'actualites,actus,news', cartes: 'maps,cartes,carte', achats: 'shopping,produits,products,achats', autres: 'livres,books,vols,flights,finance,voyages,travel,forums,jeux,games,hotels' }).filter(([k]) => sans.has(k)).flatMap(([, v]) => v.split(',')));
   const promos = new Set(['download browser', 'add to edge', 'ajouter a edge', 'add to chrome', 'ajouter a chrome', 'se connecter avec microsoft', 'sign in with microsoft', 'telecharger le navigateur', 'share feedback', 'donner votre avis', 'partager vos commentaires', 'envoyer des commentaires', 'partager un commentaire']);
   const cacher = e => e.setAttribute('data-limpide-cache', '');
+  const lus = new WeakMap();       // un texte déjà vu et sans intérêt n'est pas relu
   const passer = () => {
     for (const e of document.querySelectorAll('a,button,[role=button],[role=tab],[role=link],[role=listitem],li')) {
-      if (e.closest('[data-limpide-cache]')) continue; const brut = e.textContent; if (!brut || brut.length > 60) continue; const t = net(e.innerText || brut), y = e.getBoundingClientRect().top + scrollY;
-      if (onglets.has(t) && y < 260) cacher(e.closest('li,[role=listitem]') || e);
+      const brut = e.textContent; if (!brut || brut.length > 60 || lus.get(e) === brut) continue; const nous = x => onglets.has(x) || promos.has(x); let t = net(brut); if (!nous(t) && e.childElementCount) t = net(e.innerText); if (!nous(t)) { lus.set(e, brut); continue } if (e.closest('[data-limpide-cache]')) continue;
+      if (onglets.has(t) && e.getBoundingClientRect().top + scrollY < 260) cacher(e.closest('li,[role=listitem]') || e);
       else if (sans.has('promos') && promos.has(t)) { let p = e; for (let i = 0; p && p !== document.body && i < 10; i++, p = p.parentElement) { const s = getComputedStyle(p).position, r = p.getBoundingClientRect(); if ((s === 'fixed' || s === 'absolute' || s === 'sticky') && r.width < innerWidth * .6 && !p.querySelector('input[type=text],input[type=search],textarea')) { cacher(p); break } } }
     }
   };
