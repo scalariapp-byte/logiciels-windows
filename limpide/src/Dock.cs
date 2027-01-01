@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Limpide {
+  /// <summary>Le Dock : applis épinglées et ouvertes, effet de loupe, glisser pour ranger.</summary>
+  class DockBas {
+    class Case { public string Id, Nom; public Grid Vue; public Ellipse Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
+    const double Ecart = 10, Marge = 8, Bas = 7;
+    public readonly Window F = UI.Calque(true); readonly Place place;
+    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1) }, bulle = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    readonly Border trait = new Border { Width = 1, IsHitTestVisible = false }; readonly TextBlock nomBulle = UI.Texte("", 13);
+    readonly List<Case> cases = new List<Case>(); readonly DispatcherTimer souris = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
+    double largeur, glisse; bool dedans, anime, menuOuvert, bouge; Case tenue; Point depart; DateTime horsDepuis = DateTime.Now; TimeSpan derniere;
+    double T => Config.I.TailleDock;
+    double HauteurFond => T + 2 * Marge + 6;
+    double HauteurFenetre => HauteurFond + Bas + T * .6 + 46;
+
+    public DockBas() {
+      F.Title = "Limpide, Dock"; F.AllowDrop = true;
+      fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      bulle.SetResourceReference(Border.BackgroundProperty, "Menu"); bulle.SetResourceReference(Border.BorderBrushProperty, "Bord"); bulle.Child = nomBulle; nomBulle.TextWrapping = TextWrapping.NoWrap;
+      trait.SetResourceReference(Border.BackgroundProperty, "Gris"); trait.Opacity = .4;
+      toile.Children.Add(fond); toile.Children.Add(trait); toile.Children.Add(bulle); Panel.SetZIndex(bulle, 50);
+      F.Content = toile;
+      F.MouseEnter += (s, e) => { dedans = true; Animer(); };
+      F.MouseMove += (s, e) => { dedans = true; Tirer(); Animer(); };
+      F.MouseLeave += (s, e) => { if (tenue == null) { dedans = false; Animer(); } };
+      F.MouseLeftButtonUp += (s, e) => Lacher();
+      F.LostMouseCapture += (s, e) => { tenue = null; bouge = false; Animer(); };
+      F.DragOver += (s, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Link : DragDropEffects.None; e.Handled = true; };
+      F.Drop += (s, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) { foreach (var x in f) if (!Config.I.Dock.Contains(x)) Config.I.Dock.Add(x); Config.I.Ecrire(); Relire(); } };
+      F.Show();
+      place = new Place(F, false); place.Bouge += Placer;
+      souris.Tick += (s, e) => Guetter();
+      Placer();
+      Fenetres.Change += Relire; Relire();
+    }
+    public void Placer() {
+      var e = UI.Ecran(); largeur = e.Width;
+      place.Reserver(Config.I.DockAuto ? 0 : HauteurFond + Bas + 2);
+      UI.Placer(F, 0, e.Height - HauteurFenetre, e.Width, HauteurFenetre);
+      if (Config.I.DockAuto) souris.Start(); else { souris.Stop(); glisse = 0; }
+      foreach (var c in cases) c.X = double.NaN;
+      Animer();
+    }
+    public void Refaire() { place.Refaire(); Placer(); }
+    public void Fermer() { souris.Stop(); CompositionTarget.Rendering -= Image; Fenetres.Change -= Relire; place.Liberer(); F.Close(); }
+
+    /// <summary>Masquage automatique : le Dock revient quand la souris touche le bas de l'écran.</summary>
+    void Guetter() {
+      Natif.GetCursorPos(out var p); var e = Natif.EcranPrincipal(out var k);
+      bool surEcran = p.X >= e.Left && p.X < e.Right && p.Y < e.Bottom;
+      bool pres = surEcran && p.Y >= e.Bottom - (glisse == 0 ? (HauteurFond + Bas) * k : 2);
+      if (pres || menuOuvert || tenue != null || dedans && glisse == 0) horsDepuis = DateTime.Now;
+      double vers = (DateTime.Now - horsDepuis).TotalMilliseconds > 450 ? 1 : 0;
+      if (vers != glisse) { glisse = vers; if (vers == 1) dedans = false; Animer(); }
+    }
+
+    // ---- Contenu ----
+    public void Relire() {
+      F.Visibility = Fenetres.PleinEcran || BarreWindows.EnApercu ? Visibility.Hidden : Visibility.Visible;
+      if (Config.I.Dock == null) { if (Applis.Toutes.Count == 0) return; Config.I.Dock = Applis.DockDeDepart(); Config.I.Ecrire(); }
+      if (bouge) return;                                     // on ne réorganise pas sous la main de l'utilisateur
+      var groupes = Fenetres.Ouvertes.GroupBy(f => f.Cle).ToDictionary(g => g.Key, g => g.ToList());
+      var veut = new List<(string id, string nom, bool ep)>();
+      foreach (var id in Config.I.Dock) { var n = id == ":applis" ? "Applications" : id == ":limpide" ? "Limpide" : Applis.ParId(id)?.Nom; if (n != null) veut.Add((id, n, true)); }
+      foreach (var g in groupes.OrderBy(g => cases.FindIndex(c => c.Id == g.Key) is int i && i >= 0 ? i : 999)) if (!Config.I.Dock.Contains(g.Key)) veut.Add((g.Key, g.Value[0].Appli?.Nom ?? Applis.NomExe(g.Value[0].Exe), false));
+      veut.Add((":corbeille", "Corbeille", false));
+      var suite = new List<Case>();
+      foreach (var v in veut) {
+        var c = cases.FirstOrDefault(x => x.Id == v.id) ?? Creer(v.id);
+        c.Nom = v.nom; c.Epingle = v.ep; c.Fen = groupes.TryGetValue(v.id, out var l) ? l : new List<Fenetre>();
+        c.Point.Visibility = c.Fen.Count > 0 ? Visibility.Visible : Visibility.Hidden;
+        System.Windows.Automation.AutomationProperties.SetName(c.Vue, c.Nom);
+        suite.Add(c);
+      }
+      foreach (var c in cases.Except(suite)) toile.Children.Remove(c.Vue);
+      bool change = !cases.SequenceEqual(suite);
+      cases.Clear(); cases.AddRange(suite);
+      if (change) Animer();
+    }
+
+    Case Creer(string id) {
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Point = new Ellipse { Width = 4.5, Height = 4.5, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -7) } };
+      c.Point.SetResourceReference(Shape.FillProperty, "Texte");
+      FrameworkElement dessin;
+      if (id == ":applis") dessin = Etirer(UI.Pastille("grille", "#8A93A6", "#5B6375", 100));
+      else if (id == ":limpide") dessin = new Image { Source = Programme.Logo };
+      else if (id == ":corbeille") dessin = Etirer(UI.Pastille("corbeille", "#B9C0CD", "#868E9E", 100));
+      else {
+        var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;
+        Applis.Icone(id, s => i.Source = s);
+      }
+      c.Vue.Children.Add(dessin); c.Vue.Children.Add(c.Point);
+      c.Vue.MouseLeftButtonDown += (s, e) => { tenue = c; depart = e.GetPosition(toile); bouge = false; F.CaptureMouse(); e.Handled = true; };
+      c.Vue.MouseRightButtonUp += (s, e) => { Menu(c); e.Handled = true; };
+      c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) { Applis.Lancer(c.Id); c.Saut = 1; Animer(); } };
+      toile.Children.Add(c.Vue);
+      return c;
+    }
+    static Viewbox Etirer(UIElement e) => new Viewbox { Child = e, Stretch = Stretch.Uniform, Margin = new Thickness(1) };
+
+    // ---- Gestes ----
+    void Tirer() {
+      if (tenue == null || !tenue.Epingle) return;
+      var p = Mouse.GetPosition(toile);
+      if (!bouge && (p - depart).Length < 9) return;
+      bouge = true;
+      int i = cases.IndexOf(tenue), n = cases.Count(c => c.Epingle);
+      if (i > 0 && p.X < cases[i - 1].X + Cote(cases[i - 1]) / 2) { cases.RemoveAt(i); cases.Insert(i - 1, tenue); }
+      else if (i < n - 1 && p.X > cases[i + 1].X + Cote(cases[i + 1]) / 2) { cases.RemoveAt(i); cases.Insert(i + 1, tenue); }
+    }
+    bool Retire => bouge && tenue != null && Mouse.GetPosition(toile).Y < HauteurFenetre - HauteurFond - Bas - T * .45;
+    void Lacher() {
+      var c = tenue; bool b = bouge, retire = Retire;
+      tenue = null; bouge = false;
+      if (F.IsMouseCaptured) F.ReleaseMouseCapture();
+      if (c == null) return;
+      if (!b) { Cliquer(c); return; }
+      var vus = cases.Where(x => x.Epingle && !(retire && x == c)).Select(x => x.Id).ToList();
+      vus.AddRange(Config.I.Dock.Where(id => !cases.Any(x => x.Id == id)));      // applis épinglées mais absentes pour l'instant (clé USB, mise à jour)
+      Config.I.Dock = vus; Config.I.Ecrire(); Relire(); Animer();
+    }
+    void Cliquer(Case c) {
+      if (c.Id == ":corbeille") { System.Diagnostics.Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
+      if (c.Fen.Count == 0 || c.Id == ":applis") { if (c.Id != ":applis") { c.Saut = 1; Animer(); } Applis.Lancer(c.Id); return; }
+      if (c.Fen.Any(f => f.H == Fenetres.Active) && !Natif.IsIconic(Fenetres.Active)) {
+        if (c.Fen.Count == 1) Fenetres.Reduire(Fenetres.Active);
+        else { var l = c.Fen.OrderBy(f => f.H.ToInt64()).ToList(); Fenetres.Activer(l[(l.FindIndex(f => f.H == Fenetres.Active) + 1) % l.Count].H); }   // passe à la suivante
+      } else Fenetres.Activer(c.Fen[0].H);
+    }
+    void Menu(Case c) {
+      var m = new ContextMenu();
+      foreach (var f in c.Fen.Take(12)) m.Items.Add(UI.Entree(f.Titre, () => Fenetres.Activer(f.H)));
+      if (c.Fen.Count > 0) m.Items.Add(new Separator());
+      if (c.Id == ":corbeille") { m.Items.Add(UI.Entree("Ouvrir", () => Cliquer(c))); m.Items.Add(UI.Entree("Vider la corbeille…", () => Natif.SHEmptyRecycleBin(IntPtr.Zero, null, 0))); }
+      else {
+        m.Items.Add(UI.Entree(c.Fen.Count > 0 && c.Id[0] != ':' ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
+        m.Items.Add(c.Epingle ? UI.Entree("Retirer du Dock", () => { Config.I.Dock.Remove(c.Id); Config.I.Ecrire(); Relire(); }) : UI.Entree("Garder dans le Dock", () => { Config.I.Dock.Add(c.Id); Config.I.Ecrire(); Relire(); }));
+        if (c.Fen.Count > 0) { m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Quitter", () => { foreach (var f in c.Fen.ToList()) Fenetres.Fermer(f.H); })); }
+      }
+      Natif.SetForegroundWindow(UI.Poignee(F));
+      m.PlacementTarget = c.Vue; m.Placement = PlacementMode.Top; m.VerticalOffset = -6;
+      menuOuvert = true; m.Closed += (s, e) => { menuOuvert = false; dedans = F.IsMouseOver; Animer(); };
+      m.IsOpen = true;
+    }
+
+    // ---- Dessin : ne tourne que pendant une animation ----
+    double Cote(Case c) => T * c.Ech;
+    void Animer() { if (anime) return; anime = true; derniere = TimeSpan.Zero; CompositionTarget.Rendering += Image; }
+    double descente;
+    void Image(object s, EventArgs e) {
+      var t = ((RenderingEventArgs)e).RenderingTime;
+      if (t == derniere) return;
+      double dt = derniere == TimeSpan.Zero ? .016 : Math.Min(.05, (t - derniere).TotalSeconds); derniere = t;
+      double doux = 1 - Math.Exp(-dt * 22); bool calme = true;
+      void Vers(ref double v, double but, double seuil) { if (double.IsNaN(v) || Math.Abs(but - v) < seuil) v = but; else { v += (but - v) * doux; calme = false; } }
+
+      var m = Mouse.GetPosition(toile); double sol = HauteurFenetre - Bas;
+      bool loupe = Config.I.Loupe && dedans && !menuOuvert && glisse == 0 && m.Y > sol - HauteurFond - T * .6;
+      double total = cases.Sum(c => Cote(c) + Ecart) - Ecart + (Separe ? Ecart : 0), x = (largeur - total) / 2;
+      foreach (var c in cases) {
+        double but = 1;
+        if (loupe) { double d = Math.Abs(m.X - (x + Cote(c) / 2)) / (T * 2.6); if (d < 1) but = 1 + .5 * (.5 + .5 * Math.Cos(Math.PI * d)); }
+        x += Cote(c) + Ecart; Vers(ref c.Ech, but, .002);
+      }
+      Vers(ref descente, glisse, .004);
+      double plus = descente * (HauteurFond + Bas + 8);
+      total = cases.Sum(c => Cote(c) + Ecart) - Ecart + (Separe ? Ecart : 0); x = (largeur - total) / 2; double x0 = x;
+      trait.Visibility = Separe ? Visibility.Visible : Visibility.Collapsed;
+      Case survol = null;
+      for (int i = 0; i < cases.Count; i++) {
+        var c = cases[i]; double k = Cote(c);
+        if (i > 0 && cases[i - 1].Epingle && !c.Epingle) { Canvas.SetLeft(trait, x); Canvas.SetTop(trait, sol - HauteurFond + 12 + plus); trait.Height = HauteurFond - 24; x += Ecart; }
+        bool tire = bouge && c == tenue;
+        if (tire) { c.X = m.X - k / 2; calme = false; } else if (bouge || double.IsNaN(c.X)) Vers(ref c.X, x, .3); else c.X = x;
+        double haut = 0;
+        if (c.Saut > 0) { c.Saut = Math.Max(0, c.Saut - dt / 1.5); haut = Math.Abs(Math.Sin(c.Saut * Math.PI * 3)) * T * .42 * c.Saut; calme = false; }
+        c.Vue.Width = c.Vue.Height = k;
+        Canvas.SetLeft(c.Vue, c.X); Canvas.SetTop(c.Vue, tire ? m.Y - k / 2 : sol - Marge - 6 - k - haut + plus);
+        Panel.SetZIndex(c.Vue, tire ? 40 : 1); c.Vue.Opacity = tire && Retire ? .45 : 1;
+        if (loupe && m.X >= x - Ecart / 2 && m.X < x + k + Ecart / 2) survol = c;
+        x += k + Ecart;
+      }
+      fond.Width = Math.Max(0, total + 2 * Marge + 8); fond.Height = HauteurFond; Canvas.SetLeft(fond, x0 - Marge - 4); Canvas.SetTop(fond, sol - HauteurFond + plus);
+      if (!loupe && dedans && !menuOuvert && glisse == 0) survol = cases.FirstOrDefault(c => m.X >= c.X && m.X < c.X + Cote(c) && m.Y > sol - HauteurFond);
+      if (survol != null) {
+        nomBulle.Text = bouge && Retire ? "Retirer du Dock" : (bouge ? tenue : survol).Nom; var b = bouge ? tenue : survol;
+        bulle.Visibility = Visibility.Visible; bulle.Measure(new Size(600, 100));
+        Canvas.SetLeft(bulle, b.X + Cote(b) / 2 - bulle.DesiredSize.Width / 2); Canvas.SetTop(bulle, Math.Max(0, Canvas.GetTop(b.Vue) - bulle.DesiredSize.Height - 8));
+      } else bulle.Visibility = Visibility.Collapsed;
+      if (calme) { CompositionTarget.Rendering -= Image; anime = false; }
+    }
+    bool Separe => cases.Any(c => c.Epingle) && cases.Any(c => !c.Epingle);
+  }
+}

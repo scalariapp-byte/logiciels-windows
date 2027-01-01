@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using System.Data.OleDb;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+namespace Limpide {
+  class Trouve { public string Titre, Detail, IdIcone, Trace; public int Note; public Action Ouvrir; }
+
+  /// <summary>La recherche : applis, fichiers, réglages, calculs, web.</summary>
+  class Recherche {
+    readonly Window F = UI.Calque(false); readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 21, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null, MaxLength = 200 };
+    readonly TextBlock vide = UI.Texte("Rechercher une appli, un fichier, un réglage…", 21, "Gris"); readonly ListBox liste = new ListBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(8, 0, 8, 8), Visibility = Visibility.Collapsed };
+    readonly DispatcherTimer attente = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) }; int tour; List<Trouve> directs = new List<Trouve>();
+
+    static readonly (string nom, string mots, string uri)[] Pages = {
+      ("Wi-Fi", "wifi internet reseau connexion", "ms-settings:network-wifi"), ("Bluetooth et appareils", "bluetooth casque manette souris", "ms-settings:bluetooth"), ("Écran", "ecran resolution luminosite echelle moniteur", "ms-settings:display"),
+      ("Son", "son volume micro haut-parleur audio", "ms-settings:sound"), ("Batterie et alimentation", "batterie energie veille", "ms-settings:powersleep"), ("Fond d'écran", "fond ecran image personnalisation", "ms-settings:personalization-background"),
+      ("Applications installées", "desinstaller supprimer applications programmes", "ms-settings:appsfeatures"), ("Applications par défaut", "navigateur par defaut ouvrir avec", "ms-settings:defaultapps"), ("Stockage", "stockage disque espace place", "ms-settings:storagesense"),
+      ("Windows Update", "mise a jour update", "ms-settings:windowsupdate"), ("Imprimantes et scanners", "imprimante scanner imprimer", "ms-settings:printers"), ("Date et heure", "date heure fuseau", "ms-settings:dateandtime"),
+      ("Langue et clavier", "langue clavier region azerty", "ms-settings:regionlanguage"), ("Comptes et mot de passe", "compte mot de passe code pin", "ms-settings:signinoptions"), ("Confidentialité", "confidentialite vie privee camera localisation", "ms-settings:privacy"),
+      ("Notifications", "notifications ne pas deranger", "ms-settings:notifications"), ("Sécurité Windows", "antivirus securite virus pare-feu defender", "windowsdefender:") };
+    static readonly (string nom, string mots, string ic, Action a)[] Ordres = {
+      ("Verrouiller le PC", "verrouiller bloquer", "ecran", () => Natif.LockWorkStation()), ("Mettre en veille", "veille dormir", "lune", () => Natif.SetSuspendState(false, false, false)),
+      ("Éteindre le PC", "eteindre arreter", "eclair", () => Barre.Confirmer("Éteindre le PC maintenant ?", "/s /t 0")), ("Redémarrer le PC", "redemarrer relancer", "retour", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0")),
+      ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal(2)),
+      ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal(3)) };
+
+    public Recherche() {
+      F.Title = "Recherche Limpide";
+      champ.SetResourceReference(Control.ForegroundProperty, "Texte"); champ.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
+      System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher");
+      vide.IsHitTestVisible = false; vide.TextWrapping = TextWrapping.NoWrap; vide.Margin = new Thickness(3, 0, 0, 0);
+      var haut = new DockPanel { Height = 58, Margin = new Thickness(20, 0, 20, 0) }; var ic = UI.Icone("loupe", 22, "Gris", 2); ic.Margin = new Thickness(0, 0, 12, 0);
+      var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); haut.Children.Add(ic); haut.Children.Add(g);
+      liste.ItemContainerStyle = (Style)Application.Current.Resources["Liste"]; ScrollViewer.SetHorizontalScrollBarVisibility(liste, ScrollBarVisibility.Disabled); ScrollViewer.SetVerticalScrollBarVisibility(liste, ScrollBarVisibility.Hidden);
+      var s = new StackPanel(); s.Children.Add(haut); s.Children.Add(liste);
+      var fond = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), Child = s, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
+      fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      F.Content = fond;
+      champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };
+      attente.Tick += (o, e) => { attente.Stop(); Fichiers(); };
+      F.PreviewKeyDown += Touche; F.Deactivated += (o, e) => F.Hide();
+      liste.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(liste, (DependencyObject)e.OriginalSource) is ListBoxItem i) { i.IsSelected = true; Ouvrir(); } };
+    }
+    public void Fermer() => F.Close();
+    public void Basculer() {
+      if (F.IsVisible) { F.Hide(); return; }
+      champ.Text = ""; F.Show();
+      var e = UI.Ecran(); UI.Placer(F, (e.Width - 704) / 2, e.Height * .18, 704, 560);
+      F.Activate(); champ.Focus();
+    }
+    void Touche(object s, KeyEventArgs e) {
+      int n = liste.Items.Count;
+      if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else F.Hide(); }
+      else if (e.Key == Key.Down && n > 0) liste.SelectedIndex = (liste.SelectedIndex + 1) % n;
+      else if (e.Key == Key.Up && n > 0) liste.SelectedIndex = (liste.SelectedIndex + n - 1) % n;
+      else if (e.Key == Key.Enter) Ouvrir();
+      else return;
+      e.Handled = true;
+    }
+    void Ouvrir() { if (!(liste.SelectedItem is ListBoxItem i)) return; var t = (Trouve)i.Tag; F.Hide(); t.Ouvrir(); }
+
+    void Chercher() {
+      tour++; attente.Stop();
+      var brut = champ.Text.Trim(); var q = Applis.Simplifier(brut); var l = new List<Trouve>();
+      if (q != "") {
+        if (Calcul.Essayer(brut, out var v)) { var r = Math.Round(v, 10).ToString("#,0.##########"); l.Add(new Trouve { Titre = r, Detail = "Entrée pour copier", Trace = "calcul", Note = 200, Ouvrir = () => { try { Clipboard.SetText(r); } catch { } } }); }
+        l.AddRange(Applis.Toutes.Select(a => (a, n: Applis.Note(a.Cle, q))).Where(x => x.n > 0).OrderByDescending(x => x.n).ThenBy(x => x.a.Nom.Length).Take(5).Select(x => new Trouve { Titre = x.a.Nom, Detail = "Application", IdIcone = x.a.Id, Note = x.n, Ouvrir = () => Applis.Lancer(x.a.Id) }));
+        if (q.Length > 1) {
+          int N(string nom, string mots) => Math.Max(Applis.Note(Applis.Simplifier(nom), q) - 8, Applis.Note(mots, q) > 40 ? 60 : 0);
+          l.AddRange(Ordres.Where(o => N(o.nom, o.mots) > 0).Take(2).Select(o => new Trouve { Titre = o.nom, Detail = "Action", Trace = o.ic, Note = N(o.nom, o.mots), Ouvrir = o.a }));
+          l.AddRange(Pages.Where(p => N(p.nom, p.mots) > 0).Take(3).Select(p => new Trouve { Titre = p.nom, Detail = "Réglage Windows", Trace = "reglages", Note = N(p.nom, p.mots), Ouvrir = () => Applis.Lancer(p.uri) }));
+          attente.Start();
+        }
+        l = l.OrderByDescending(x => x.Note).Take(7).ToList();
+      }
+      directs = l; Montrer(l, brut);
+    }
+    async void Fichiers() {
+      int t = tour; var brut = champ.Text.Trim();
+      var f = await Task.Run(() => Indexes(brut));
+      if (t == tour && f.Count > 0) Montrer(directs.Take(Math.Max(4, 8 - f.Count)).Concat(f).ToList(), brut);
+    }
+    /// <summary>Interroge l'index de recherche de Windows, donc réponse immédiate sans parcourir le disque.</summary>
+    public static List<Trouve> Indexes(string texte) {
+      var l = new List<Trouve>();
+      var mots = new string(texte.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Take(5).ToList();
+      if (mots.Count == 0) return l;
+      try {
+        using (var c = new OleDbConnection("Provider=Search.CollatorDSO;Extended Properties='Application=Windows'")) {
+          c.Open();
+          var sql = "SELECT TOP 5 System.ItemPathDisplay FROM SystemIndex WHERE SCOPE='file:' AND " + string.Join(" AND ", mots.Select(m => $"CONTAINS(System.FileName, '\"{m}*\"')")) + " ORDER BY System.DateModified DESC";
+          using (var k = new OleDbCommand(sql, c)) using (var r = k.ExecuteReader()) while (r.Read()) {
+            var p = r[0] as string; if (string.IsNullOrEmpty(p) || p.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) continue;
+            l.Add(new Trouve { Titre = Path.GetFileName(p), Detail = Path.GetDirectoryName(p), IdIcone = p, Ouvrir = () => Applis.Lancer(p) });
+          }
+        }
+      } catch (Exception e) { Debug.WriteLine(e.Message); }     // index coupé par l'utilisateur : la recherche marche sans les fichiers
+      return l;
+    }
+
+    void Montrer(List<Trouve> l, string brut) {
+      liste.Items.Clear();
+      foreach (var t in l) {
+        FrameworkElement im;
+        if (t.IdIcone != null) { var i = new Image { Width = 28, Height = 28 }; System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(t.IdIcone, s => i.Source = s); im = i; }
+        else im = new Grid { Width = 28, Children = { UI.Icone(t.Trace, 21, "Herite") } };
+        Ajouter(t, im);
+      }
+      if (brut != "") Ajouter(new Trouve { Titre = "Chercher « " + brut + " » sur le web", Detail = "Google", Ouvrir = () => Applis.Lancer("https://www.google.com/search?q=" + Uri.EscapeDataString(brut)) }, new Grid { Width = 28, Children = { UI.Icone("web", 21, "Herite") } });
+      liste.Visibility = liste.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+      if (liste.Items.Count > 0) liste.SelectedIndex = 0;
+    }
+    void Ajouter(Trouve t, FrameworkElement im) {
+      var d = new DockPanel(); im.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(im);
+      var x = UI.Texte(t.Detail, 12, "Herite"); x.Opacity = .6; x.MaxWidth = 260; x.TextTrimming = TextTrimming.CharacterEllipsis; x.TextWrapping = TextWrapping.NoWrap; x.Margin = new Thickness(14, 0, 0, 0); DockPanel.SetDock(x, Dock.Right); d.Children.Add(x);
+      var n = UI.Texte(t.Titre, 14.5, "Herite"); n.TextTrimming = TextTrimming.CharacterEllipsis; n.TextWrapping = TextWrapping.NoWrap; d.Children.Add(n);
+      var i = new ListBoxItem { Content = d, Tag = t, Focusable = false }; System.Windows.Automation.AutomationProperties.SetName(i, t.Titre); liste.Items.Add(i);
+    }
+  }
+
+  /// <summary>Toutes les applications, en grille plein écran.</summary>
+  class Lanceur {
+    readonly Window F = UI.Calque(false); readonly WrapPanel grille = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }; readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Foreground = System.Windows.Media.Brushes.White, CaretBrush = System.Windows.Media.Brushes.White, FontSize = 15, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null };
+    List<Appli> base_; Button premier; readonly ScrollViewer defile;
+    public Lanceur() {
+      F.Title = "Toutes les applications";
+      var vide = new TextBlock { Text = "Rechercher", FontSize = 15, Opacity = .6, Foreground = System.Windows.Media.Brushes.White, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0) };
+      System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher une application");
+      var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); var d = new DockPanel(); var ic = UI.Icone("loupe", 16, "Blanc", 2); ic.Margin = new Thickness(0, 0, 8, 0); d.Children.Add(ic); d.Children.Add(g);
+      var b = new Border { Width = 280, Height = 36, CornerRadius = new CornerRadius(10), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x2E, 255, 255, 255)), Padding = new Thickness(12, 0, 12, 0), Child = d, Margin = new Thickness(0, 54, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
+      DockPanel.SetDock(b, Dock.Top);
+      defile = new ScrollViewer { Content = grille, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(70, 0, 70, 30), FocusVisualStyle = null, Focusable = false };
+      var t = new DockPanel { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xD9, 0x12, 0x14, 0x1A)) }; t.Children.Add(b); t.Children.Add(defile);
+      t.MouseLeftButtonUp += (s, e) => { if (!b.IsMouseOver) F.Hide(); };
+      F.Content = t;
+      champ.TextChanged += (s, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Filtrer(); };
+      F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else F.Hide(); e.Handled = true; } else if (e.Key == Key.Enter && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
+      F.Deactivated += (s, e) => F.Hide();
+    }
+    public void Fermer() => F.Close();
+    public void Basculer() {
+      if (F.IsVisible) { F.Hide(); return; }
+      if (base_ != Applis.Toutes) Remplir();
+      champ.Text = ""; Filtrer(); defile.ScrollToTop();
+      F.Opacity = 0; F.Show(); var e = UI.Ecran(); UI.Placer(F, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); UI.Animer(F, UIElement.OpacityProperty, 1, 140);
+    }
+    void Remplir() {
+      base_ = Applis.Toutes; grille.Children.Clear();
+      foreach (var a in base_) {
+        var i = new Image { Width = 62, Height = 62 }; System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => i.Source = s);
+        var s2 = new StackPanel(); s2.Children.Add(i); s2.Children.Add(new TextBlock { Text = a.Nom, Foreground = System.Windows.Media.Brushes.White, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) });
+        var b = UI.Bouton(s2, () => { F.Hide(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 130; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
+        var m = new ContextMenu(); m.Items.Add(UI.Entree("Garder dans le Dock", () => { if (Config.I.Dock != null && !Config.I.Dock.Contains(a.Id)) { Config.I.Dock.Add(a.Id); Config.I.Ecrire(); Fenetres.Relire(); } })); b.ContextMenu = m;
+        grille.Children.Add(b);
+      }
+    }
+    void Filtrer() {
+      var q = Applis.Simplifier(champ.Text); premier = null; int mieux = 0;
+      foreach (Button b in grille.Children) { int n = q == "" ? 1 : Applis.Note(((Appli)b.Tag).Cle, q); b.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; if (n > mieux) { mieux = n; premier = b; } }
+    }
+  }
+}

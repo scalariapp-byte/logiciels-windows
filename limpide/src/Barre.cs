@@ -1,0 +1,111 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Net.NetworkInformation;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Limpide {
+  /// <summary>La barre des menus, en haut de l'écran.</summary>
+  class Barre {
+    public const double Hauteur = 30;
+    public readonly Window F = UI.Calque(true); readonly Place place;
+    readonly TextBlock nom = UI.Texte("Bureau", 13, "Texte", true), heure = UI.Texte("", 13), pile = UI.Texte("", 12.5);
+    readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
+    readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); string etatReseau;
+
+    public Barre() {
+      F.Title = "Limpide, barre des menus";
+      var g = new DockPanel { LastChildFill = false };
+      var droite = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 0) }; DockPanel.SetDock(droite, Dock.Right);
+      var gauche = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
+      Button B(object c, string aide, Action a) { var b = UI.Bouton(c, a); b.Height = 24; b.Padding = new Thickness(8, 0, 8, 0); b.ToolTip = aide; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, aide); return b; }
+
+      bSysteme = B(UI.Icone("goutte", 17, "Texte", 2.2), "Menu du PC", () => Derouler(bSysteme, MenuPc()));
+      nom.MaxWidth = 320; nom.TextTrimming = TextTrimming.CharacterEllipsis; nom.TextWrapping = TextWrapping.NoWrap;
+      bFenetre = B(nom, "Actions sur la fenêtre", () => Derouler(bFenetre, MenuFenetre()));
+      gauche.Children.Add(bSysteme); gauche.Children.Add(bFenetre);
+
+      var cadre = new Grid { Width = 24, Height = 11, Margin = new Thickness(6, 1, 0, 0) };
+      var bord = new Border { CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1) }; bord.SetResourceReference(Border.BorderBrushProperty, "Gris");
+      cadre.Children.Add(bord); cadre.Children.Add(jauge);
+      var sp = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(pile); sp.Children.Add(cadre);
+      bPile = B(sp, "Batterie", () => Applis.Lancer("ms-settings:batterysaver"));
+      droite.Children.Add(B(UI.Icone("haut", 16), "Icônes de la barre Windows", Programme.ApercuWindows));
+      droite.Children.Add(bPile);
+      droite.Children.Add(B(reseau, "Réseau", () => Applis.Lancer(Reglage.Windows11 ? "ms-availablenetworks:" : "ms-settings:network")));
+      droite.Children.Add(B(UI.Icone("loupe", 15, "Texte", 2), "Rechercher", Programme.OuvrirRecherche));
+      droite.Children.Add(B(UI.Icone("centre", 16), "Centre de contrôle", Programme.OuvrirCentre));
+      heure.TextWrapping = TextWrapping.NoWrap;
+      droite.Children.Add(B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41))));
+      g.Children.Add(droite); g.Children.Add(gauche);
+      var fond = new Border { Child = g, BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      F.Content = fond;
+      F.Show();
+      place = new Place(F, true); place.Bouge += Placer; Placer();
+      t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
+      Fenetres.Change += Suivre; Suivre();
+    }
+    void Placer() { place.Reserver(Hauteur); UI.Placer(F, 0, 0, UI.Ecran().Width, Hauteur); }
+    public void Refaire() { place.Refaire(); Placer(); }
+    public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; place.Liberer(); F.Close(); }
+    void Suivre() { nom.Text = Fenetres.NomActif; F.Visibility = Fenetres.PleinEcran ? Visibility.Hidden : Visibility.Visible; }
+
+    static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR");
+    void Horloge() {
+      var n = DateTime.Now; var d = n.ToString("ddd d MMM", Fr);
+      heure.Text = char.ToUpper(d[0]) + d.Substring(1) + "   " + n.ToString("t", Fr);
+      heure.ToolTip = null;
+      t.Interval = TimeSpan.FromMilliseconds(Math.Max(200, Math.Min(20000, 60020 - n.Second * 1000 - n.Millisecond)));
+    }
+    void Etats() {
+      if (Natif.GetSystemPowerStatus(out var e) && e.Drapeau != 128 && e.Drapeau != 255 && e.Pourcent <= 100) {
+        bPile.Visibility = Visibility.Visible; pile.Text = e.Pourcent + " %"; jauge.Width = 20 * e.Pourcent / 100.0;
+        jauge.SetResourceReference(Shape.FillProperty, "Texte");
+        if (e.Secteur == 1) jauge.Fill = new SolidColorBrush(Color.FromRgb(0x30, 0xC7, 0x54)); else if (e.Pourcent <= 20) jauge.Fill = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C));
+      } else bPile.Visibility = Visibility.Collapsed;
+      var r = Centre.TypeReseau();
+      if (r != etatReseau) { etatReseau = r; reseau.Content = UI.Icone(r, 17); }
+    }
+
+    void Derouler(Button b, ContextMenu m) {
+      Natif.SetForegroundWindow(UI.Poignee(F));        // sans ça, un clic ailleurs ne refermerait pas le menu
+      m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
+    }
+    static ContextMenu MenuPc() {
+      var m = new ContextMenu(); void A(string t, Action a, string k = null) => m.Items.Add(UI.Entree(t, a, k));
+      A("À propos de ce PC", () => Applis.Lancer("ms-settings:about"));
+      A("Paramètres Windows", () => Applis.Lancer("ms-settings:"), "Win+I");
+      A("Réglages de Limpide", Programme.OuvrirPrincipal);
+      m.Items.Add(new Separator());
+      A("Toutes les applications", Programme.OuvrirLanceur);
+      A("Vue de toutes les fenêtres", () => Natif.Touches(0x5B, 0x09), "Win+Tab");
+      A("Forcer à quitter…", () => Systeme("taskmgr.exe", ""), "Ctrl+Maj+Échap");
+      m.Items.Add(new Separator());
+      A("Verrouiller", () => Natif.LockWorkStation(), "Win+L");
+      A("Mettre en veille", () => Natif.SetSuspendState(false, false, false));
+      A("Redémarrer…", () => Confirmer("Redémarrer le PC maintenant ?", "/r /t 0"));
+      A("Éteindre…", () => Confirmer("Éteindre le PC maintenant ?", "/s /t 0"));
+      m.Items.Add(new Separator());
+      A("Revenir au bureau Windows", Programme.Desactiver);
+      return m;
+    }
+    static ContextMenu MenuFenetre() {
+      var h = Fenetres.Active; var f = Fenetres.Ouvertes.FirstOrDefault(x => x.H == h); bool ok = f != null; var m = new ContextMenu();
+      m.Items.Add(UI.Entree("Réduire", () => Fenetres.Reduire(h), "Win+↓", ok));
+      m.Items.Add(UI.Entree(ok && Natif.IsZoomed(h) ? "Taille normale" : "Agrandir", () => Fenetres.Agrandir(h), "Win+↑", ok));
+      m.Items.Add(UI.Entree("Moitié gauche", () => Fenetres.Ranger(h, true), "Win+←", ok));
+      m.Items.Add(UI.Entree("Moitié droite", () => Fenetres.Ranger(h, false), "Win+→", ok));
+      m.Items.Add(new Separator());
+      m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(h), "Alt+F4", ok));
+      m.Items.Add(UI.Entree("Quitter " + Fenetres.NomActif, () => { foreach (var x in Fenetres.Ouvertes.Where(x => x.Cle == f.Cle)) Fenetres.Fermer(x.H); }, null, ok));
+      return m;
+    }
+    public static void Confirmer(string q, string args) { if (MessageBox.Show(q + "\nEnregistre d'abord ce que tu as ouvert.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK) Systeme("shutdown.exe", args); }
+    static void Systeme(string exe, string args) { try { Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = true, WindowStyle = exe == "shutdown.exe" ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal }); } catch (Exception e) { Journal.Note(exe, e); } }
+  }
+}

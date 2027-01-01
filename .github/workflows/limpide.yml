@@ -1,0 +1,41 @@
+name: Limpide
+on:
+  push:
+    paths: ["limpide/**", ".github/workflows/limpide.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: limpide-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            exe: limpide\bin\Release\net48\Limpide.exe
+          - os: windows-2025      # celui-ci essaie le zip proposé au téléchargement
+            exe: zip\Limpide.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        run: |
+          dotnet build limpide/Limpide.csproj -c Release
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet build limpide/tests/Tests.csproj -c Release
+      - name: Tests des suppressions, du registre et de la config
+        run: limpide\tests\bin\Release\net48\LimpideTests.exe
+      - name: Essai sur un vrai bureau Windows
+        shell: powershell
+        run: |
+          Expand-Archive limpide\Limpide.zip zip
+          limpide\tests\reel.ps1 -Exe ${{ matrix.exe }} -Images images
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: images-${{ matrix.os }}
+          path: images

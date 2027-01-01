@@ -1,0 +1,75 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace Limpide {
+  class Fenetre { public IntPtr H; public string Titre, Exe, Id; public Appli Appli; public string Cle => Appli?.Id ?? (Id != "" && Exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase) ? Id : Exe); }
+
+  /// <summary>Suit les fenêtres ouvertes. Windows prévient des changements : pas de scrutation permanente.</summary>
+  static class Fenetres {
+    public static List<Fenetre> Ouvertes = new List<Fenetre>();
+    public static IntPtr Active; public static string NomActif = "Bureau";
+    public static bool PleinEcran;
+    public static event Action Change;
+    static readonly uint Nous = (uint)Process.GetCurrentProcess().Id;
+    static readonly List<IntPtr> Crochets = new List<IntPtr>();
+    static Natif.EvenementWin garde;          // référence gardée : sinon le ramasse-miettes la supprime et Windows appelle dans le vide
+    static DispatcherTimer bientot, secours;
+
+    public static void Suivre() {
+      if (garde != null) return;
+      bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Relire(); };
+      secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Relire(); secours.Start();
+      garde = (k, evt, h, objet, enfant, t, m) => { if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
+      foreach (var p in new[] { (0x3u, 0x3u), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
+      Applis.Change += Relire;
+      Relire();
+    }
+    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; }
+
+    static bool EstFenetre(IntPtr h) {
+      if (!Natif.IsWindowVisible(h)) return false;
+      int ex = Natif.GetWindowLong(h, -20);
+      if ((ex & 0x80) != 0 || ((ex & 0x08000000) != 0 && (ex & 0x40000) == 0)) return false;
+      if (Natif.GetWindow(h, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return false;
+      try { if (Natif.DwmGetWindowAttribute(h, 14, out var cache, 4) == 0 && cache != 0) return false; } catch { }
+      return true;
+    }
+    static Fenetre Decrire(IntPtr h) {
+      Natif.GetWindowThreadProcessId(h, out var pid);
+      var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
+      f.Appli = pid == Nous ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : Applis.Trouver(f.Id, f.Exe);
+      return f;
+    }
+
+    public static void Relire() {
+      var l = new List<Fenetre>();
+      Natif.EnumWindows((h, p) => { if (EstFenetre(h) && Natif.Titre(h) != "") { var c = Natif.Classe(h); if (c != "Progman" && c != "WorkerW") { var f = Decrire(h); if (f.Cle != "") l.Add(f); } } return true; }, IntPtr.Zero);
+      Ouvertes = l;
+      var a = Natif.GetForegroundWindow();
+      Natif.GetWindowThreadProcessId(a, out var pid);
+      var cl = Natif.Classe(a);
+      if (a != IntPtr.Zero && (pid != Nous || l.Any(f => f.H == a)) && cl != "Shell_TrayWnd") {
+        Active = a;
+        NomActif = l.FirstOrDefault(f => f.H == a) is Fenetre x ? x.Appli?.Nom ?? Applis.NomExe(x.Exe) : "Bureau";
+      } else if (!Natif.IsWindow(Active)) { Active = IntPtr.Zero; NomActif = "Bureau"; }
+      PleinEcran = EstPleinEcran(a, cl, pid);
+      Change?.Invoke();
+    }
+    /// <summary>Un jeu ou une vidéo couvre l'écran principal : nos barres doivent s'effacer.</summary>
+    static bool EstPleinEcran(IntPtr h, string classe, uint pid) {
+      if (h == IntPtr.Zero || pid == Nous || classe == "Progman" || classe == "WorkerW" || classe == "#32769" || classe == "Shell_TrayWnd" || classe == "Windows.UI.Core.CoreWindow" || classe == "XamlExplorerHostIslandWindow" || !Natif.IsWindowVisible(h)) return false;
+      var e = Natif.EcranPrincipal(out _);
+      return Natif.GetWindowRect(h, out var r) && r.Left <= e.Left && r.Top <= e.Top && r.Right >= e.Right && r.Bottom >= e.Bottom;
+    }
+
+    public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }
+    public static void Fermer(IntPtr h) => Natif.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
+    public static void Reduire(IntPtr h) => Natif.ShowWindowAsync(h, 6);
+    public static void Agrandir(IntPtr h) => Natif.ShowWindowAsync(h, Natif.IsZoomed(h) ? 9 : 3);
+    public static void Ranger(IntPtr h, bool gauche) { Activer(h); Natif.Touches(0x5B, (byte)(gauche ? 0x25 : 0x27)); }
+  }
+}

@@ -1,0 +1,50 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using Microsoft.Win32;
+
+namespace Limpide {
+  /// <summary>Installation pour le compte courant, sans droits administrateur.</summary>
+  static class Installation {
+    const string DESINST = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Limpide";
+    public static string Ici => Assembly.GetExecutingAssembly().Location;
+    public static readonly string Cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Limpide\Limpide.exe");
+    public static bool Portable;                     // --portable : tourne où il est, n'installe rien
+    public static bool Installe => string.Equals(Ici, Cible, StringComparison.OrdinalIgnoreCase);
+    public static string Exe => Portable || !File.Exists(Cible) ? Ici : Cible;
+    static string Raccourci => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Limpide.lnk");
+
+    public static bool Pareil() { try { return File.ReadAllBytes(Ici).SequenceEqual(File.ReadAllBytes(Cible)); } catch { return false; } }
+
+    public static void Copier() {
+      Directory.CreateDirectory(Path.GetDirectoryName(Cible));
+      var octets = File.ReadAllBytes(Ici);
+      for (int i = 0; ; i++) try { File.WriteAllBytes(Cible, octets); break; } catch (IOException) when (i < 25) { Thread.Sleep(200); }   // l'ancienne version finit de se fermer
+      try {
+        var l = Com.Creer("WScript.Shell").Appel("CreateShortcut", Raccourci);
+        l.Poser("TargetPath", Cible); l.Poser("Description", "Un bureau Windows plus simple"); l.Appel("Save");
+      } catch (Exception e) { Journal.Note("raccourci", e); }
+      using (var k = Registry.CurrentUser.CreateSubKey(DESINST)) {
+        k.SetValue("DisplayName", "Limpide"); k.SetValue("DisplayIcon", Cible); k.SetValue("Publisher", "MyBlackWhite"); k.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
+        k.SetValue("UninstallString", "\"" + Cible + "\" --desinstaller"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", octets.Length / 1024);
+      }
+    }
+
+    public static bool Confirmer() => MessageBox.Show("Désinstaller Limpide ?\nLa barre des tâches et les réglages d'origine de Windows seront remis.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+
+    public static void Desinstaller(bool oui) {
+      if (!oui && !Confirmer()) return;
+      Programme.FermerLAutre();
+      BarreWindows.Rendre(); Reglage.ToutRendre(); Demarrage.Limpide = false;
+      try { File.Delete(Raccourci); } catch { }
+      Registry.CurrentUser.DeleteSubKeyTree(DESINST, false);
+      try { Directory.Delete(Config.Dossier, true); } catch { }
+      if (Installe)     // un programme ne peut pas s'effacer lui-même : cmd attend puis le fait
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & del /q \"{Cible}\" & rmdir \"{Path.GetDirectoryName(Cible)}\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
+    }
+  }
+}

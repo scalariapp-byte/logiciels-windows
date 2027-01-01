@@ -27,6 +27,20 @@
 <br>
 
 <p align="center">
+<img src="docs/readme/limpide.webp" width="820" alt="Le bureau Limpide sur Windows">
+</p>
+
+<h3 align="center"><a href="limpide">Limpide</a></h3>
+
+<p align="center">Un bureau Windows plus simple : barre des menus, Dock, recherche au clavier et entretien réversible.</p>
+
+<p align="center">
+<a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
+</p>
+
+<br>
+
+<p align="center">
 <img src="docs/readme/skills.webp" width="820" alt="Exemples de commandes des kits">
 </p>
 
