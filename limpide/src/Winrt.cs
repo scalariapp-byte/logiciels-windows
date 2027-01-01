@@ -44,12 +44,17 @@ namespace Limpide {
   }
 
   /// <summary>Les pages d'un PDF, dessinées par Windows. Le fichier est lu d'un coup : il reste libre, on peut l'enregistrer par-dessus.</summary>
-  sealed class PagesPdf {
-    Windows.Data.Pdf.PdfDocument d; public int Nombre => (int)d.PageCount;
-    public static async Task<PagesPdf> Ouvrir(string p) { var s = new Windows.Storage.Streams.InMemoryRandomAccessStream(); await s.WriteAsync(File.ReadAllBytes(p).AsBuffer()); s.Seek(0); return new PagesPdf { d = await Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(s) }; }
+  sealed class PagesPdf : IDisposable {
+    Windows.Data.Pdf.PdfDocument d; Windows.Storage.Streams.InMemoryRandomAccessStream flux; public int Nombre => (int)d.PageCount;
+    public static async Task<PagesPdf> Ouvrir(string p) { var s = new Windows.Storage.Streams.InMemoryRandomAccessStream(); await s.WriteAsync(File.ReadAllBytes(p).AsBuffer()); s.Seek(0); try { return new PagesPdf { d = await Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(s), flux = s }; } catch { s.Dispose(); throw; } }
+    /// <summary>Rend le document tout de suite : laissé au ramasse-miettes, Windows plante parfois à la fermeture du programme.</summary>
+    public void Dispose() { finie = true; if (rendus == 0) Lacher(); }
+    bool finie; int rendus;                               // jamais pendant qu'une page se dessine
+    void Lacher() { var x = d; d = null; if (x == null) return; try { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(x); } catch { } flux.Dispose(); }
     /// <summary>En points, comme dans le PDF (72 par pouce).</summary>
     public Size Taille(int i) { using (var g = d.GetPage((uint)i)) return new Size(g.Size.Width * .75, g.Size.Height * .75); }
-    public async Task<BitmapSource> Page(int i, int largeur) { using (var g = d.GetPage((uint)i)) using (var s = new Windows.Storage.Streams.InMemoryRandomAccessStream()) { await g.RenderToStreamAsync(s, new Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = (uint)largeur }); var b = new BitmapImage(); b.BeginInit(); b.StreamSource = s.AsStreamForRead(); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); var c = new FormatConvertedBitmap(b, PixelFormats.Bgr32, null, 0); var w = BitmapSource.Create(c.PixelWidth, c.PixelHeight, 96, 96, PixelFormats.Bgr32, null, Pixels(c), c.PixelWidth * 4); w.Freeze(); return w; } }
+    public async Task<BitmapSource> Page(int i, int largeur) { if (finie) throw new ObjectDisposedException("pdf"); rendus++; try { return await Dessiner(i, largeur); } finally { if (--rendus == 0 && finie) Lacher(); } }
+    async Task<BitmapSource> Dessiner(int i, int largeur) { using (var g = d.GetPage((uint)i)) using (var s = new Windows.Storage.Streams.InMemoryRandomAccessStream()) { await g.RenderToStreamAsync(s, new Windows.Data.Pdf.PdfPageRenderOptions { DestinationWidth = (uint)largeur }); var b = new BitmapImage(); b.BeginInit(); b.StreamSource = s.AsStreamForRead(); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); var c = new FormatConvertedBitmap(b, PixelFormats.Bgr32, null, 0); var w = BitmapSource.Create(c.PixelWidth, c.PixelHeight, 96, 96, PixelFormats.Bgr32, null, Pixels(c), c.PixelWidth * 4); w.Freeze(); return w; } }
     static byte[] Pixels(BitmapSource c) { var o = new byte[c.PixelWidth * c.PixelHeight * 4]; c.CopyPixels(o, c.PixelWidth * 4, 0); return o; }
   }
 }
