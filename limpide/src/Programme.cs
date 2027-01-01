@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace Limpide {
+  static class Programme {
+    const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
+    static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
+    static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
+    public static DockBas Dock; public static bool RaccourciPose; public static BitmapImage Logo;
+
+    public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
+    static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
+    public static void FermerLAutre() { Signaler(QUITTER); for (int i = 0; i < 40 && DejaOuvert(); i++) Thread.Sleep(150); }
+
+    [STAThread]
+    static int Main(string[] a) {
+      try {
+        if (a.Length > 1 && a[0] == "--gardien") { BarreWindows.Garder(int.Parse(a[1])); return 0; }
+        if (a.Length == 4 && a[0] == "--demarrage") { Demarrage.Ecrire(true, a[1], Encoding.UTF8.GetString(Convert.FromBase64String(a[3])), a[2] == "1"); return 0; }
+        if (a.Length > 0 && a[0] == "--desinstaller") { Installation.Desinstaller(a.Contains("--oui")); return 0; }
+        Installation.Portable = a.Contains("--portable");
+        bool discret = a.Contains("--discret");
+        if (!Installation.Portable && !Installation.Installe && System.IO.File.Exists(Installation.Cible)) {   // déjà installé : on l'ouvre, après mise à jour si celui-ci est différent
+          if (!Installation.Pareil()) { FermerLAutre(); Installation.Copier(); }
+          Process.Start(Installation.Cible); return 0;
+        }
+        unique = new Mutex(true, NOM, out var premier);
+        if (!premier) { if (!discret) Signaler(MONTRER); return 0; }
+        Ouvrir(discret, a);
+        return 0;
+      } catch (Exception e) { Journal.Note("principal", e); if (Config.I.EtatBarre >= 0) BarreWindows.Rendre(); MessageBox.Show("Limpide s'est arrêté : " + e.Message, "Limpide"); return 1; }
+    }
+
+    static void Ouvrir(bool discret, string[] a) {
+      app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+      app.DispatcherUnhandledException += (s, e) => { Journal.Note("interface", e.Exception); e.Handled = true; };
+      app.SessionEnding += (s, e) => FermerBureau();
+      app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Limpide;component/src/theme.xaml") });
+      Logo = new BitmapImage(new Uri("pack://application:,,,/Limpide;component/limpide.png"));
+      UI.Theme(Reglage.Sombre);
+      Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
+      messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
+      barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
+      if (Config.I.EtatBarre >= 0 && !Config.I.BureauActif) BarreWindows.Rendre();     // un arrêt brutal est passé par là
+      Applis.Demarrer();
+      app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
+        if (Config.I.BureauActif) OuvrirBureau();
+        if (!Config.I.BureauActif || !discret) OuvrirPrincipal();
+        int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(int.Parse(a[p + 1]));
+      };
+      app.Run();
+      GC.KeepAlive(unique);
+    }
+    static void Ecoute(string nom, Action a) {
+      var e = new EventWaitHandle(false, EventResetMode.AutoReset, nom);
+      new Thread(() => { while (true) { e.WaitOne(); app.Dispatcher.BeginInvoke(a); } }) { IsBackground = true }.Start();
+    }
+    static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
+      if (m == 0x312) OuvrirRecherche();
+      else if (m == 0x1A && l != IntPtr.Zero && System.Runtime.InteropServices.Marshal.PtrToStringUni(l) == "ImmersiveColorSet") app.Dispatcher.BeginInvoke(new Action(() => UI.Theme(Reglage.Sombre)));
+      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
+      return IntPtr.Zero;
+    }
+
+    // ---- Bureau ----
+    public static void Activer() {
+      Config.I.BureauActif = true; Config.I.Ecrire();
+      if (!Installation.Portable && !Installation.Installe) try {
+        Installation.Copier(); Demarrage.Limpide = true;
+        Quitter(() => Process.Start(Installation.Cible)); return;      // la suite se passe dans la copie installée
+      } catch (Exception e) { Journal.Note("installation", e); }
+      if (!Installation.Portable) Demarrage.Limpide = true;
+      OuvrirBureau(); principal?.Rafraichir();
+    }
+    public static void Desactiver() { Config.I.BureauActif = false; Config.I.Ecrire(); FermerBureau(); OuvrirPrincipal(); principal.Rafraichir(); }
+
+    static void OuvrirBureau() {
+      if (barre != null) return;
+      BarreWindows.LancerGardien();          // avant de cacher quoi que ce soit
+      BarreWindows.Cacher();
+      Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
+      barre = new Barre(); Dock = new DockBas(); Applis.Change += Dock.Relire;
+      centre = new Centre(); recherche = new Recherche(); lanceur = new Lanceur();
+      PoserRaccourci();
+    }
+    static void FermerBureau() {
+      if (barre == null) return;
+      Natif.UnregisterHotKey(messages.Handle, 1); RaccourciPose = false;
+      Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
+      barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche.Fermer(); lanceur.Fermer(); Fenetres.Arreter();
+      barre = null; Dock = null; centre = null; recherche = null; lanceur = null;
+      BarreWindows.Rendre();
+    }
+    public static void PoserRaccourci() {
+      if (barre == null) return;
+      Natif.UnregisterHotKey(messages.Handle, 1);
+      RaccourciPose = Natif.RegisterHotKey(messages.Handle, 1, (Config.I.Raccourci == "ctrl" ? 2u : 1u) | 0x4000, 0x20);
+    }
+
+    public static void OuvrirRecherche() => recherche?.Basculer();
+    public static void OuvrirCentre() => centre?.Basculer();
+    public static void OuvrirLanceur() => lanceur?.Basculer();
+    public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
+    public static void OuvrirPrincipal(int page) {
+      if (principal == null) { principal = new Principal(); principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); }; principal.Show(); }
+      if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
+      if (page >= 0) principal.Aller(page);
+      principal.Activate();
+    }
+    public static void Sombre(bool v) { Reglage.Sombre = v; UI.Theme(v); }
+
+    /// <summary>Remontre un instant la vraie barre des tâches, pour ses icônes (antivirus, VPN, Discord…).</summary>
+    public static void ApercuWindows() {
+      if (BarreWindows.EnApercu) return;
+      BarreWindows.Montrer(); Dock.Relire();
+      var debut = DateTime.Now; var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+      t.Tick += (s, e) => {
+        if (barre == null) { t.Stop(); return; }
+        Natif.GetCursorPos(out var p); var ec = Natif.EcranPrincipal(out var k); var c = Natif.Classe(Natif.GetForegroundWindow());
+        if ((DateTime.Now - debut).TotalSeconds < 6 || p.Y > ec.Bottom - 70 * k || c == "NotifyIconOverflowWindow" || c == "TopLevelWindowForOverflowXamlIsland" || c == "#32768") return;
+        t.Stop(); BarreWindows.EnApercu = false; BarreWindows.Cacher(); Dock.Relire();
+      };
+      t.Start();
+    }
+
+    public static void Quitter(Action apres) {
+      FermerBureau();
+      if (principal != null) { var p = principal; principal = null; p.Hide(); }
+      try { unique.ReleaseMutex(); } catch { }
+      unique.Dispose();
+      try { apres?.Invoke(); } catch (Exception e) { Journal.Note("suite", e); }
+      app.Shutdown();
+    }
+  }
+}

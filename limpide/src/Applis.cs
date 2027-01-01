@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Limpide {
+  class Appli { public string Id, Nom, Cible = ""; public bool Args; public string Cle; }
+
+  /// <summary>Applications installées (classiques et du Store), leurs icônes, et leur lancement.</summary>
+  static class Applis {
+    public const string Explorateur = "Microsoft.Windows.Explorer", Parametres = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+    public static List<Appli> Toutes = new List<Appli>();
+    public static event Action Change;
+    static readonly BlockingCollection<Action> Travaux = new BlockingCollection<Action>();
+    static readonly ConcurrentDictionary<string, ImageSource> Cache = new ConcurrentDictionary<string, ImageSource>();
+
+    /// <summary>L'API du Bureau Windows veut un fil dédié (STA) : tout y passe, l'interface ne bloque jamais.</summary>
+    public static void Demarrer() {
+      var t = new Thread(() => { foreach (var a in Travaux.GetConsumingEnumerable()) try { a(); } catch (Exception e) { Journal.Note("applis", e); } }) { IsBackground = true, Name = "applis" };
+      t.SetApartmentState(ApartmentState.STA); t.Start();
+      Recharger();
+    }
+    public static void Recharger() => Travaux.Add(() => {
+      var l = DuSysteme();
+      if (l.Count < 3) l.AddRange(DuMenu());
+      Toutes = l.GroupBy(a => a.Id).Select(g => g.First()).OrderBy(a => a.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
+      Application.Current?.Dispatcher.BeginInvoke(new Action(() => Change?.Invoke()));
+    });
+
+    static bool Utile(string nom, string id) {
+      var n = Simplifier(nom);
+      return n != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !new[] { "uninstall", "desinstall", "readme", "lisez-moi", "release notes" }.Any(n.Contains);
+    }
+
+    static List<Appli> DuSysteme() {
+      var l = new List<Appli>();
+      try {
+        var d = Com.Creer("Shell.Application").Appel("NameSpace", "shell:AppsFolder");
+        if (d == null) return l;
+        foreach (var x in (System.Collections.IEnumerable)d.Appel("Items")) {
+          string nom = (string)x.Lire("Name"), id = (string)x.Lire("Path"), cible = "", args = "";
+          try { cible = x.Appel("ExtendedProperty", "System.Link.TargetParsingPath") as string ?? ""; args = x.Appel("ExtendedProperty", "System.Link.Arguments") as string ?? ""; } catch { }
+          if (id == Explorateur) cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+          if (Utile(nom, id) && !cible.EndsWith(".chm", StringComparison.OrdinalIgnoreCase) && !cible.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
+        }
+      } catch (Exception e) { Journal.Note("AppsFolder", e); }
+      return l;
+    }
+    /// <summary>Secours : les raccourcis du menu Démarrer.</summary>
+    static List<Appli> DuMenu() {
+      var l = new List<Appli>();
+      foreach (var d in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs })
+        try { foreach (var f in Directory.GetFiles(Environment.GetFolderPath(d), "*.lnk", SearchOption.AllDirectories)) {
+          var n = Path.GetFileNameWithoutExtension(f);
+          if (Utile(n, f)) l.Add(new Appli { Id = f, Nom = n, Cible = Cible(f), Cle = Simplifier(n) });
+        } } catch { }
+      return l;
+    }
+    static string Cible(string lnk) { try { return (string)Com.Creer("WScript.Shell").Appel("CreateShortcut", lnk).Lire("TargetPath") ?? ""; } catch { return ""; } }
+
+    /// <summary>Le Dock de départ : Explorateur, ce qui est épinglé à la barre des tâches, un navigateur, Paramètres.</summary>
+    public static List<string> DockDeDepart() {
+      var ids = new List<string> { Explorateur, ":applis" };
+      var ep = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+      try { foreach (var f in Directory.GetFiles(ep, "*.lnk")) { var a = Trouver("", Cible(f)) ?? Toutes.FirstOrDefault(x => x.Nom == Path.GetFileNameWithoutExtension(f)); if (a != null) ids.Add(a.Id); } } catch { }
+      foreach (var n in new[] { "chrome.exe", "firefox.exe", "msedge.exe" }) {
+        var a = Toutes.FirstOrDefault(x => !x.Args && x.Cible.EndsWith("\\" + n, StringComparison.OrdinalIgnoreCase));
+        if (a != null) { ids.Add(a.Id); break; }
+      }
+      if (Toutes.Any(a => a.Id == Parametres)) ids.Add(Parametres);
+      ids.Add(":limpide");
+      return ids.Distinct().ToList();
+    }
+
+    public static Appli ParId(string id) => Toutes.FirstOrDefault(a => a.Id == id)
+      ?? (id.Length > 2 && id[1] == ':' && File.Exists(id) ? new Appli { Id = id, Nom = NomExe(id), Cible = id, Cle = Simplifier(NomExe(id)) } : null);
+    public static Appli Trouver(string aumid, string exe) =>
+      (string.IsNullOrEmpty(aumid) ? null : Toutes.FirstOrDefault(a => string.Equals(a.Id, aumid, StringComparison.OrdinalIgnoreCase)))
+      ?? (string.IsNullOrEmpty(exe) ? null : Toutes.Where(a => string.Equals(a.Cible, exe, StringComparison.OrdinalIgnoreCase)).OrderBy(a => a.Args).FirstOrDefault(a => !a.Args));
+
+    static readonly ConcurrentDictionary<string, string> Noms = new ConcurrentDictionary<string, string>();
+    public static string NomExe(string exe) => Noms.GetOrAdd(exe ?? "", e => {
+      try { var d = FileVersionInfo.GetVersionInfo(e).FileDescription; if (!string.IsNullOrWhiteSpace(d)) return d.Trim(); } catch { }
+      return Path.GetFileNameWithoutExtension(e);
+    });
+
+    public static void Lancer(string id) {
+      try {
+        if (id == ":applis") { Programme.OuvrirLanceur(); return; }
+        if (id == ":limpide") { Programme.OuvrirPrincipal(); return; }
+        if (id.Length > 2 && id[1] == ':' || id.Contains("://") || id.StartsWith("ms-")) Process.Start(new ProcessStartInfo(id) { UseShellExecute = true });
+        else Process.Start("explorer.exe", "shell:AppsFolder\\" + id);
+      } catch (Exception e) { Journal.Note("lancer " + id, e); }
+    }
+
+    /// <summary>Charge l'icône sans attendre, puis la donne à l'interface.</summary>
+    public static void Icone(string id, Action<ImageSource> recu) {
+      if (Cache.TryGetValue(id, out var c)) { recu(c); return; }
+      var d = Application.Current.Dispatcher;
+      Travaux.Add(() => {
+        if (!Cache.TryGetValue(id, out var i)) { i = ImageDe(id); if (i != null) Cache[id] = i; }
+        if (i != null) d.BeginInvoke(new Action(() => recu(i)));
+      });
+    }
+
+    static ImageSource ImageDe(string id) {
+      bool fichier = id.Length > 2 && id[1] == ':';
+      try {
+        var iid = typeof(Natif.IShellItemImageFactory).GUID;
+        if (Natif.SHCreateItemFromParsingName(fichier ? id : "shell:AppsFolder\\" + id, IntPtr.Zero, ref iid, out var f) == 0 && f != null)
+          try { if (f.GetImage(new Natif.SIZE { cx = 128, cy = 128 }, 0x4, out var h) == 0) try { var b = Bitmap(h); if (b != null) return b; } finally { Natif.DeleteObject(h); } } finally { Marshal.ReleaseComObject(f); }
+      } catch { }
+      try { if (fichier) using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(id)) { var s = Imaging.CreateBitmapSourceFromHIcon(ic.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; } } catch { }
+      return null;
+    }
+    /// <summary>La conversion toute faite de WPF perd la transparence : on relit les pixels.</summary>
+    static BitmapSource Bitmap(IntPtr h) {
+      if (Natif.GetObject(h, Marshal.SizeOf(typeof(Natif.BITMAP)), out var b) == 0 || b.bmWidth <= 0) return null;
+      int l = b.bmWidth, ht = Math.Abs(b.bmHeight); var px = new byte[l * ht * 4];
+      var i = new Natif.BITMAPINFO { biSize = 40, biWidth = l, biHeight = -ht, biPlanes = 1, biBitCount = 32 };
+      var dc = Natif.GetDC(IntPtr.Zero);
+      try { if (Natif.GetDIBits(dc, h, 0, (uint)ht, px, ref i, 0) == 0) return null; } finally { Natif.ReleaseDC(IntPtr.Zero, dc); }
+      if (px.All(o => o == 0)) return null;                             // image vide : on passera par l'autre méthode
+      bool opaque = true;
+      for (int n = 3; n < px.Length; n += 4) if (px[n] != 0) { opaque = false; break; }
+      if (opaque) for (int n = 3; n < px.Length; n += 4) px[n] = 255;   // vieille icône sans couche de transparence
+      var s = BitmapSource.Create(l, ht, 96, 96, PixelFormats.Pbgra32, null, px, l * 4); s.Freeze();
+      return s;
+    }
+
+    public static string Simplifier(string t) {
+      var s = new StringBuilder();
+      foreach (var c in (t ?? "").Normalize(NormalizationForm.FormD)) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) s.Append(char.ToLowerInvariant(c));
+      return s.ToString().Trim();
+    }
+    /// <summary>Pertinence d'un nom pour une recherche ; 0 = aucun rapport.</summary>
+    public static int Note(string cle, string q) {
+      if (q == "") return 0;
+      if (cle == q) return 100;
+      if (cle.StartsWith(q)) return 90;
+      if (cle.Contains(" " + q)) return 75;
+      if (q.Length > 1 && string.Concat(cle.Split(new[] { ' ', '-' }, StringSplitOptions.RemoveEmptyEntries).Select(m => m[0])).StartsWith(q)) return 65;   // « vsc » → Visual Studio Code
+      if (q.Length > 1 && cle.Contains(q)) return 50;
+      var mots = q.Split(' ');
+      return mots.Length > 1 && mots.All(cle.Contains) ? 40 : 0;
+    }
+  }
+}

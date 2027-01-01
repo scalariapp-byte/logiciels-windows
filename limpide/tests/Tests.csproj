@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><UseWPF>true</UseWPF><LangVersion>latest</LangVersion><EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <EnableDefaultItems>false</EnableDefaultItems><AssemblyName>LimpideTests</AssemblyName><StartupObject>Tests</StartupObject><DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Tests.cs" /><Compile Include="../src/**/*.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><Reference Include="System.Data" /><Reference Include="System.Drawing" /><Reference Include="System.Management" /><Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+
+namespace Limpide {
+  /// <summary>Couleurs, icônes et petites briques d'interface.</summary>
+  static class UI {
+    public static readonly FontFamily Police = new FontFamily("Segoe UI Variable Text, Segoe UI, Inter");
+    public static readonly FontFamily Titres = new FontFamily("Segoe UI Variable Display, Segoe UI, Inter");
+
+    public static void Theme(bool sombre) {
+      var r = Application.Current.Resources;
+      void C(string n, string s, string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(sombre ? s : c)); b.Freeze(); r[n] = b; }
+      C("Texte", "#F4F5F7", "#1B1D22"); C("Gris", "#9CA1AC", "#6A707C"); C("Accent", "#2F7DF6", "#1F6FEB"); C("Fond", "#1B1D22", "#F3F4F7");
+      C("Flanc", "#23262C", "#E6E8ED"); C("Carte", "#26292F", "#FFFFFF"); C("Bord", "#1FFFFFFF", "#17000000"); C("Survol", "#1AFFFFFF", "#12000000");
+      C("Champ", "#14FFFFFF", "#0F000000"); C("Eteint", "#4A4E58", "#D2D5DC"); C("Menu", "#F22A2D34", "#F8FBFBFD"); C("Panneau", "#B8202329", "#C4F4F5F9");
+    }
+
+    // ---- Icônes au trait, sur une grille de 24 ----
+    static readonly Dictionary<string, string> Traces = new Dictionary<string, string> {
+      ["loupe"] = "M10.5,4 A6.5,6.5 0 1 1 10.49,4 M15.5,15.5 L20.5,20.5",
+      ["centre"] = "M7.5,4 L16.5,4 A3.5,3.5 0 0 1 16.5,11 L7.5,11 A3.5,3.5 0 0 1 7.5,4 M7.5,13 L16.5,13 A3.5,3.5 0 0 1 16.5,20 L7.5,20 A3.5,3.5 0 0 1 7.5,13 M7.5,7.5 L7.6,7.5 M16.5,16.5 L16.6,16.5",
+      ["wifi"] = "M3,9.5 A13,13 0 0 1 21,9.5 M6.2,13 A8.3,8.3 0 0 1 17.8,13 M9.3,16.3 A4,4 0 0 1 14.7,16.3 M12,19.4 L12.1,19.4",
+      ["cable"] = "M9,3 L9,8 M15,3 L15,8 M6.5,8 L17.5,8 L17.5,11.5 A5.5,5.5 0 0 1 6.5,11.5 Z M12,17 L12,21",
+      ["coupe"] = "M3,9.5 A13,13 0 0 1 21,9.5 M6.2,13 A8.3,8.3 0 0 1 17.8,13 M12,19.4 L12.1,19.4 M4,3.5 L20,20.5",
+      ["bluetooth"] = "M7,7.5 L17,16.5 L12,21 L12,3 L17,7.5 L7,16.5",
+      ["lune"] = "M20,14.2 A8.3,8.3 0 1 1 9.8,4 A6.6,6.6 0 0 0 20,14.2 Z",
+      ["soleil"] = "M12,8 A4,4 0 1 1 11.99,8 M12,2.5 L12,4.5 M12,19.5 L12,21.5 M2.5,12 L4.5,12 M19.5,12 L21.5,12 M5.3,5.3 L6.7,6.7 M17.3,17.3 L18.7,18.7 M5.3,18.7 L6.7,17.3 M17.3,6.7 L18.7,5.3",
+      ["son"] = "M4,9.5 L7.5,9.5 L12,5.5 L12,18.5 L7.5,14.5 L4,14.5 Z M15.5,9 A4.5,4.5 0 0 1 15.5,15 M18,6.5 A8,8 0 0 1 18,17.5",
+      ["capture"] = "M4,8 L4,4 L8,4 M16,4 L20,4 L20,8 M20,16 L20,20 L16,20 M8,20 L4,20 L4,16 M12,9 A3,3 0 1 1 11.99,9",
+      ["ecran"] = "M4,5 L20,5 L20,16 L4,16 Z M9,20 L15,20 M12,16 L12,20",
+      ["fenetres"] = "M3.5,5 L13.5,5 L13.5,12.5 L3.5,12.5 Z M16.5,9 L20.5,9 L20.5,19 L8,19 L8,15.5",
+      ["haut"] = "M6,14.5 L12,8.5 L18,14.5",
+      ["accueil"] = "M4,11 L12,4 L20,11 M6,9.5 L6,19.5 L18,19.5 L18,9.5",
+      ["dock"] = "M4,5 L20,5 L20,19 L4,19 Z M7.5,15.5 L16.5,15.5",
+      ["balai"] = "M12,3 L13.8,9.2 L20,11 L13.8,12.8 L12,19 L10.2,12.8 L4,11 L10.2,9.2 Z M19,17 L19,21 M17,19 L21,19",
+      ["eclair"] = "M13.5,3 L5.5,13.5 L11.5,13.5 L10.5,21 L18.5,10.5 L12.5,10.5 Z",
+      ["reglages"] = "M4,7 L13,7 M19,7 L20,7 M16,4.5 A2.5,2.5 0 1 1 15.99,4.5 M4,17 L5,17 M11,17 L20,17 M8,14.5 A2.5,2.5 0 1 1 7.99,14.5",
+      ["retour"] = "M8.5,5 L4,9.5 L8.5,14 M4,9.5 L14.5,9.5 A5,5 0 0 1 14.5,19.5 L10,19.5",
+      ["grille"] = "M5,5 L9.5,5 L9.5,9.5 L5,9.5 Z M14.5,5 L19,5 L19,9.5 L14.5,9.5 Z M5,14.5 L9.5,14.5 L9.5,19 L5,19 Z M14.5,14.5 L19,14.5 L19,19 L14.5,19 Z",
+      ["corbeille"] = "M4.5,6.5 L19.5,6.5 M9,6.5 L9,4 L15,4 L15,6.5 M6.5,6.5 L7.5,20 L16.5,20 L17.5,6.5 M10.3,10 L10.6,16.5 M13.7,10 L13.4,16.5",
+      ["calcul"] = "M6,3.5 L18,3.5 L18,20.5 L6,20.5 Z M9,7.5 L15,7.5 M9,12 L9.1,12 M12,12 L12.1,12 M15,12 L15.1,12 M9,16.5 L9.1,16.5 M12,16.5 L12.1,16.5 M15,16.5 L15.1,16.5",
+      ["web"] = "M12,3.5 A8.5,8.5 0 1 1 11.99,3.5 M3.5,12 L20.5,12 M12,3.5 C7.5,8 7.5,16 12,20.5 C16.5,16 16.5,8 12,3.5",
+      ["fichier"] = "M6.5,3.5 L14,3.5 L18,7.5 L18,20.5 L6.5,20.5 Z M14,3.5 L14,7.5 L18,7.5",
+      ["pause"] = "M6,6 L6,18 L13,12 Z M16,6.5 L16,17.5 M19.5,6.5 L19.5,17.5", ["suivant"] = "M6,6 L6,18 L15,12 Z M18,6 L18,18", ["precedent"] = "M18,6 L18,18 L9,12 Z M6,6 L6,18",
+      ["goutte"] = "M12,3 C15.5,7.5 18.5,10.8 18.5,14.5 A6.5,6.5 0 0 1 5.5,14.5 C5.5,10.8 8.5,7.5 12,3 Z",
+    };
+
+    public static FrameworkElement Icone(string nom, double taille = 18, string couleur = "Texte", double trait = 1.7) {
+      var p = new Path { Data = Geometry.Parse(Traces[nom]), StrokeThickness = trait, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+      if (couleur == "Blanc") p.Stroke = Brushes.White; else if (couleur == "Herite") p.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Control), 1), Path = new PropertyPath("Foreground") });
+      else p.SetResourceReference(Shape.StrokeProperty, couleur);
+      var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(p);
+      return new Viewbox { Width = taille, Height = taille, Child = c };
+    }
+
+    /// <summary>Icône blanche sur un carré arrondi coloré.</summary>
+    public static Border Pastille(string icone, string haut, string bas, double t) => new Border {
+      Width = t, Height = t, CornerRadius = new CornerRadius(t * .24), Child = Icone(icone, t * .62, "Blanc"),
+      Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(haut), (Color)ColorConverter.ConvertFromString(bas), 90) };
+
+    public static TextBlock Texte(string t, double taille = 13, string couleur = "Texte", bool gras = false) {
+      var b = new TextBlock { Text = t, FontSize = taille, FontWeight = gras ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+      if (couleur != "Herite") b.SetResourceReference(TextBlock.ForegroundProperty, couleur);
+      return b;
+    }
+    public static Button Bouton(object contenu, Action clic, string style = "Plat") {
+      var b = new Button { Content = contenu, FontFamily = Police, FontSize = 13 };
+      b.SetResourceReference(FrameworkElement.StyleProperty, style);
+      b.Click += (s, e) => clic();
+      return b;
+    }
+    public static CheckBox Inter(bool oui, Action<bool> change, string nom) {
+      var c = new CheckBox { IsChecked = oui, VerticalAlignment = VerticalAlignment.Center };
+      c.SetResourceReference(FrameworkElement.StyleProperty, "Inter");
+      System.Windows.Automation.AutomationProperties.SetName(c, nom);
+      c.Click += (s, e) => change(c.IsChecked == true);
+      return c;
+    }
+    public static Slider Curseur(double min, double max, double v, Action<double> change, string nom) {
+      var s = new Slider { Minimum = min, Maximum = max, Value = v, SmallChange = (max - min) / 20, LargeChange = (max - min) / 10 };
+      s.SetResourceReference(FrameworkElement.StyleProperty, "Curseur");
+      System.Windows.Automation.AutomationProperties.SetName(s, nom);
+      s.ValueChanged += (o, e) => change(e.NewValue);
+      return s;
+    }
+    public static Border Carte(UIElement contenu, double marge = 16) {
+      var b = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) };
+      b.SetResourceReference(Border.BackgroundProperty, "Carte"); b.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      return b;
+    }
+    /// <summary>Ligne : image, titre et détail à gauche, commande à droite.</summary>
+    public static Grid Ligne(UIElement image, string titre, string detail, UIElement droite) {
+      var g = new Grid { MinHeight = 40 };
+      g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+      if (image != null) { if (image is FrameworkElement f) f.Margin = new Thickness(0, 0, 12, 0); g.Children.Add(image); }
+      var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 18, 4) };
+      s.Children.Add(Texte(titre, 13.5));
+      if (!string.IsNullOrEmpty(detail)) { var d = Texte(detail, 12, "Gris"); d.Margin = new Thickness(0, 2, 0, 0); s.Children.Add(d); }
+      Grid.SetColumn(s, 1); g.Children.Add(s);
+      if (droite != null) { Grid.SetColumn(droite, 2); if (droite is FrameworkElement f) f.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(droite); }
+      return g;
+    }
+    /// <summary>Lignes groupées dans une carte, séparées par un trait.</summary>
+    public static Border Groupe(IEnumerable<UIElement> lignes) {
+      var s = new StackPanel(); bool premier = true;
+      foreach (var l in lignes) {
+        if (!premier) { var t = new Border { Height = 1, Margin = new Thickness(0, 7, 0, 7) }; t.SetResourceReference(Border.BackgroundProperty, "Bord"); s.Children.Add(t); }
+        s.Children.Add(l); premier = false;
+      }
+      return Carte(s, 12);
+    }
+
+    public static void Animer(UIElement e, DependencyProperty p, double vers, int ms, Action fin = null) {
+      var a = new DoubleAnimation(vers, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+      if (fin != null) a.Completed += (s, x) => fin();
+      e.BeginAnimation(p, a);
+    }
+
+    public static MenuItem Entree(string t, Action a, string touche = null, bool actif = true) { var m = new MenuItem { Header = new TextBlock { Text = t, MaxWidth = 340, TextTrimming = TextTrimming.CharacterEllipsis }, InputGestureText = touche ?? "", IsEnabled = actif }; m.Click += (s, e) => a(); return m; }
+
+    /// <summary>Fenêtre sans cadre, transparente, absente d'Alt+Tab. inerte : elle ne prend jamais le focus au clic.</summary>
+    public static Window Calque(bool inerte) {
+      var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 };
+      w.SourceInitialized += (s, e) => { var h = Poignee(w); Natif.SetWindowLong(h, -20, Natif.GetWindowLong(h, -20) | 0x80 | (inerte ? 0x08000000 : 0)); };
+      return w;
+    }
+    public static IntPtr Poignee(Window w) => new WindowInteropHelper(w).Handle;
+
+    /// <summary>Place une fenêtre en coordonnées de l'écran principal (unités à 100 %).</summary>
+    public static void Placer(Window w, double x, double y, double l, double h) {
+      var e = Natif.EcranPrincipal(out var k);
+      w.Width = l; w.Height = h;
+      Natif.SetWindowPos(Poignee(w), IntPtr.Zero, e.Left + (int)Math.Round(x * k), e.Top + (int)Math.Round(y * k), (int)Math.Round(l * k), (int)Math.Round(h * k), 0x14);
+    }
+    public static Size Ecran() { var e = Natif.EcranPrincipal(out var k); return new Size(e.L / k, e.H / k); }
+  }
+}

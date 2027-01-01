@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Shell;
+
+namespace Limpide {
+  /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
+  class Principal : Window {
+    readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
+    static readonly (string nom, string ic, string c1, string c2)[] Pages = { ("Accueil", "accueil", "#5AA2FF", "#1F6FEB"), ("Bureau", "dock", "#8E7BFF", "#6247E5"), ("Nettoyage", "balai", "#2FCB9A", "#119A72"), ("Démarrage", "eclair", "#FFB23E", "#F0860E"), ("Windows", "reglages", "#8A93A6", "#5B6375"), ("Revenir en arrière", "retour", "#FF7C6E", "#E2483A") };
+
+    public Principal() {
+      Title = "Limpide"; Width = 940; Height = 660; MinWidth = 760; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
+      SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
+      WindowStyle = WindowStyle.None;
+      WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
+      SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } };
+      var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(218) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+      StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
+      var flanc = new Border(); flanc.SetResourceReference(Border.BackgroundProperty, "Flanc");
+      var f = new DockPanel { LastChildFill = false }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 15, 0, 0) };
+      feux.Children.Add(Feu("#FF5F57", "Fermer", "M7.6,7.6 L16.4,16.4 M16.4,7.6 L7.6,16.4", Close)); feux.Children.Add(Feu("#FEBC2E", "Réduire", "M7,12 L17,12", () => WindowState = WindowState.Minimized)); feux.Children.Add(Feu("#28C840", "Agrandir", "M7,12 L17,12 M12,7 L12,17", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
+      DockPanel.SetDock(feux, Dock.Top); f.Children.Add(feux); DockPanel.SetDock(menu, Dock.Top); f.Children.Add(menu); flanc.Child = f; g.Children.Add(flanc);
+      for (int i = 0; i < Pages.Length; i++) {
+        int n = i; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Pastille(Pages[i].ic, Pages[i].c1, Pages[i].c2, 24)); var t = UI.Texte(Pages[i].nom, 13.5); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
+        var b = UI.Bouton(l, () => Aller(n)); b.Height = 36; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
+      }
+      Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
+      Aller(0);
+    }
+    static Button Feu(string couleur, string nom, string trace, Action a) {
+      var signe = new System.Windows.Shapes.Path { Data = Geometry.Parse(trace), Stroke = new SolidColorBrush(Color.FromArgb(0xA0, 0, 0, 0)), StrokeThickness = 2, Opacity = 0 }; var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(signe);
+      var x = new Grid { Width = 13, Height = 13, Background = Brushes.Transparent }; x.Children.Add(new Ellipse { Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(couleur)) }); x.Children.Add(new Viewbox { Child = c });
+      var b = UI.Bouton(x, a); b.Width = b.Height = 21; b.Padding = new Thickness(0); b.ToolTip = nom; b.MouseEnter += (s, e) => signe.Opacity = 1; b.MouseLeave += (s, e) => signe.Opacity = 0; b.IsTabStop = false; WindowChrome.SetIsHitTestVisibleInChrome(b, true); System.Windows.Automation.AutomationProperties.SetName(b, nom); return b;
+    }
+
+    public void Aller(int n) {
+      page = n;
+      for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(BackgroundProperty, "Survol"); else onglets[i].Background = Brushes.Transparent;
+      var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
+      var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
+      new Action<StackPanel>[] { Accueil, Bureau, Menage, Lancements, Options, Retour }[n](s);
+      vue.Content = s; vue.ScrollToTop();
+    }
+    public void Rafraichir() => Aller(page);
+    static void Intro(StackPanel s, string t) { var x = UI.Texte(t, 13.5, "Gris"); x.Margin = new Thickness(0, -6, 0, 16); x.LineHeight = 20; s.Children.Add(x); }
+    static void Rubrique(StackPanel s, string t) { var x = UI.Texte(t, 14, "Texte", true); x.Margin = new Thickness(2, 22, 0, 9); s.Children.Add(x); }
+
+    // ---- Accueil ----
+    void Accueil(StackPanel s) {
+      bool on = Config.I.BureauActif;
+      var h = new Grid(); h.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); h.ColumnDefinitions.Add(new ColumnDefinition());
+      var logo = new Image { Source = Programme.Logo, Width = 76, Height = 76, Margin = new Thickness(4, 4, 20, 4) }; RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality); h.Children.Add(logo);
+      var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(d, 1); h.Children.Add(d);
+      var ti = UI.Texte(on ? "Ton bureau est en place" : "Un bureau plus simple, en un clic", 18, "Texte", true); ti.FontFamily = UI.Titres; d.Children.Add(ti);
+      var de = UI.Texte(on ? $"{NomRaccourci} ouvre la recherche. La goutte, en haut à gauche, contient le menu du PC." : "Une barre des menus en haut, un Dock en bas, une recherche au clavier. Tes fichiers ne changent pas et tu peux revenir en arrière à tout moment.", 13.5, "Gris"); de.Margin = new Thickness(0, 5, 0, 13); de.LineHeight = 20; d.Children.Add(de);
+      var b = on ? UI.Bouton("Ouvrir la recherche", Programme.OuvrirRecherche, "Second") : UI.Bouton("Activer le bureau", Programme.Activer, "Principal"); b.HorizontalAlignment = HorizontalAlignment.Left; d.Children.Add(b);
+      s.Children.Add(UI.Carte(h, 18));
+
+      var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 12, -5, 0) };
+      void Chiffre(string nom, string v, string det, double part, int vers) {
+        var x = new StackPanel(); x.Children.Add(UI.Texte(nom, 12.5, "Gris")); var c = UI.Texte(v, 23, "Texte", true); c.FontFamily = UI.Titres; c.Margin = new Thickness(0, 3, 0, 1); x.Children.Add(c); x.Children.Add(UI.Texte(det, 12, "Gris"));
+        if (part >= 0) { var j = new Grid { Height = 5, Margin = new Thickness(0, 11, 0, 0) }; var f = new Border { CornerRadius = new CornerRadius(2.5) }; f.SetResourceReference(Border.BackgroundProperty, "Eteint"); j.Children.Add(f); var k = new Grid(); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(part, GridUnitType.Star) }); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - part, GridUnitType.Star) }); var p = new Border { CornerRadius = new CornerRadius(2.5) }; if (part > .9) p.Background = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C)); else p.SetResourceReference(Border.BackgroundProperty, "Accent"); k.Children.Add(p); j.Children.Add(k); x.Children.Add(j); }
+        var ca = UI.Carte(x, 15); ca.Margin = new Thickness(5); if (vers > 0) { ca.Cursor = Cursors.Hand; ca.MouseLeftButtonUp += (o, e) => Aller(vers); } g.Children.Add(ca);
+      }
+      try { var di = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); Chiffre("Espace libre", Nettoyage.Lisible(di.AvailableFreeSpace), "sur " + Nettoyage.Lisible(di.TotalSize), 1 - (double)di.AvailableFreeSpace / di.TotalSize, 2); } catch { }
+      var m = new Natif.MEMOIRE { dwLength = 64 }; if (Natif.GlobalMemoryStatusEx(ref m) && m.Total > 0) Chiffre("Mémoire utilisée", m.dwMemoryLoad + " %", "de " + Nettoyage.Lisible((long)m.Total), m.dwMemoryLoad / 100.0, 0);
+      int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, 3);
+      s.Children.Add(g);
+
+      Rubrique(s, "Ce qui occupe la mémoire en ce moment");
+      var place = new StackPanel(); s.Children.Add(place);
+      Task.Run(Gourmands).ContinueWith(t => {
+        place.Children.Add(UI.Groupe(t.Result.Select(x => {
+          var i = new Image { Width = 28, Height = 28 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); if (x.exe != "") Applis.Icone(x.exe, src => i.Source = src);
+          Button q = null; var fen = Fenetres.Ouvertes.Where(f => string.Equals(f.Exe, x.exe, StringComparison.OrdinalIgnoreCase)).ToList();
+          if (fen.Count > 0) q = UI.Bouton("Quitter", () => { foreach (var f in fen) Fenetres.Fermer(f.H); q.IsEnabled = false; }, "Second");
+          return (UIElement)UI.Ligne(i, x.nom, Nettoyage.Lisible(x.taille), q);
+        })));
+      }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+    static List<(string nom, string exe, long taille)> Gourmands() {
+      var l = new List<(string exe, long t)>();
+      foreach (var p in Process.GetProcesses()) try { using (p) { var e = Natif.CheminProcessus((uint)p.Id); if (e != "" && p.SessionId == Process.GetCurrentProcess().SessionId) l.Add((e, p.PrivateMemorySize64)); } } catch { }
+      return l.GroupBy(x => x.exe, StringComparer.OrdinalIgnoreCase).Select(g => (Applis.Trouver("", g.Key)?.Nom ?? Applis.NomExe(g.Key), g.Key, g.Sum(x => x.t))).OrderByDescending(x => x.Item3).Take(5).ToList();
+    }
+
+    // ---- Bureau ----
+    static string NomRaccourci => Config.I.Raccourci == "ctrl" ? "Ctrl + Espace" : "Alt + Espace";
+    void Bureau(StackPanel s) {
+      var c = Config.I;
+      s.Children.Add(UI.Groupe(new UIElement[] {
+        UI.Ligne(null, "Bureau Limpide", "Remplace la barre des tâches par la barre des menus et le Dock.", UI.Inter(c.BureauActif, v => { if (v) Programme.Activer(); else Programme.Desactiver(); }, "Bureau Limpide")),
+        UI.Ligne(null, "Ouvrir à chaque démarrage", null, UI.Inter(Demarrage.Limpide, v => Demarrage.Limpide = v, "Ouvrir à chaque démarrage")),
+        UI.Ligne(null, "Mode sombre", "Pour Limpide, Windows et les applis compatibles.", UI.Inter(Reglage.Sombre, v => Programme.Sombre(v), "Mode sombre")),
+      }));
+      Rubrique(s, "Dock");
+      var taille = UI.Curseur(36, 76, c.TailleDock, v => { c.TailleDock = Math.Round(v); Programme.Dock?.Placer(); }, "Taille du Dock"); taille.Width = 200; taille.PreviewMouseLeftButtonUp += (o, e) => c.Ecrire(); taille.LostFocus += (o, e) => c.Ecrire();
+      s.Children.Add(UI.Groupe(new UIElement[] {
+        UI.Ligne(null, "Taille", null, taille),
+        UI.Ligne(null, "Effet de loupe", "Les icônes grossissent sous la souris.", UI.Inter(c.Loupe, v => { c.Loupe = v; c.Ecrire(); }, "Effet de loupe")),
+        UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.Dock?.Placer(); }, "Masquer automatiquement")),
+      }));
+      var aide = UI.Texte("Glisse une icône pour la déplacer, ou vers le haut pour la retirer. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
+      Rubrique(s, "Recherche");
+      var choix = new StackPanel { Orientation = Orientation.Horizontal };
+      foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }
+      s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Raccourci clavier", c.BureauActif && !Programme.RaccourciPose ? "Déjà pris par un autre programme : choisis l'autre." : "Applis, fichiers, réglages, calculs.", choix) }));
+    }
+
+    // ---- Nettoyage ----
+    void Menage(StackPanel s) {
+      Intro(s, "Uniquement des fichiers que Windows et tes programmes recréent si besoin. Tes documents, photos et téléchargements ne sont jamais touchés.");
+      var liste = new ContentControl { Focusable = false }; var total = UI.Texte("Calcul en cours…", 15, "Texte", true); Button go = null; List<Poste> postes = null;
+      void Somme() { var t = postes.Where(p => p.Coche).Sum(p => p.Taille); total.Text = Nettoyage.Lisible(t) + " à libérer"; go.IsEnabled = t > 0; }
+      async Task Analyser(string fini) {
+        go.IsEnabled = false; postes = await Task.Run(() => { var l = Nettoyage.Postes(); foreach (var p in l) Nettoyage.Mesurer(p); return l; });
+        liste.Content = UI.Groupe(postes.Select(p => {
+          var x = new StackPanel { Orientation = Orientation.Horizontal }; var ta = UI.Texte(Nettoyage.Lisible(p.Taille), 13.5, "Gris"); ta.Margin = new Thickness(0, 0, 14, 0); x.Children.Add(ta);
+          var i = UI.Inter(p.Coche, v => { p.Coche = v; Somme(); }, p.Titre); i.IsEnabled = p.Bloque == null; x.Children.Add(i);
+          return (UIElement)UI.Ligne(null, p.Titre, p.Bloque ?? p.Detail, x);
+        }));
+        Somme(); if (fini != null) total.Text = fini;
+      }
+      go = UI.Bouton("Nettoyer", async () => {
+        if (postes.Any(p => p.Corbeille && p.Coche && p.Taille > 0) && MessageBox.Show(this, "La corbeille sera vidée définitivement. Continuer ?", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        go.IsEnabled = false; total.Text = "Nettoyage…"; var choisis = postes.Where(p => p.Coche).ToList();
+        long n = await Task.Run(() => choisis.Sum(p => Nettoyage.Nettoyer(p))); await Analyser(Nettoyage.Lisible(n) + " libérés");
+      }, "Principal");
+      s.Children.Add(liste);
+      var bas = new DockPanel { Margin = new Thickness(4, 18, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(total); s.Children.Add(bas);
+      var w = UI.Bouton("Trouver les gros fichiers avec Windows", () => Applis.Lancer("ms-settings:storagesense"), "Second"); w.HorizontalAlignment = HorizontalAlignment.Left; w.Margin = new Thickness(0, 20, 0, 0); s.Children.Add(w);
+      _ = Analyser(null);
+    }
+
+    // ---- Démarrage ----
+    void Lancements(StackPanel s) {
+      Intro(s, "Ces programmes s'ouvrent avec Windows. C'est ici que tu gagnes le plus : garde ton antivirus et tes pilotes (son, carte graphique, pavé tactile), coupe ce que tu peux ouvrir toi-même. Rien n'est désinstallé.");
+      var l = Demarrage.Lister();
+      if (l.Count == 0) { s.Children.Add(UI.Carte(UI.Texte("Aucun programme ne se lance tout seul.", 13.5, "Gris"))); return; }
+      s.Children.Add(UI.Groupe(l.Select(x => {
+        var i = new Image { Width = 30, Height = 30 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); var exe = x.Exe; if (exe.Length > 2 && exe[1] == ':') Applis.Icone(exe, src => i.Source = src);
+        CheckBox c = null; c = UI.Inter(x.Actif, async v => { c.IsEnabled = false; await Demarrage.Changer(x, v); c.IsChecked = x.Actif; c.IsEnabled = true; }, x.Nom);
+        var nom = x.Genre == "StartupFolder" ? System.IO.Path.GetFileNameWithoutExtension(x.Nom) : x.Nom; var qui = exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(exe) ? Applis.NomExe(exe) : "";
+        return (UIElement)UI.Ligne(i, nom, (qui != nom && qui != "" ? qui : "") + (x.Machine ? (qui != nom && qui != "" ? " · " : "") + "Tous les comptes, Windows demandera l'autorisation" : ""), c);
+      })));
+    }
+
+    // ---- Réglages de Windows ----
+    void Options(StackPanel s) {
+      Intro(s, "Chaque interrupteur garde la valeur d'origine et la remet quand tu le coupes. Aucun droit administrateur n'est nécessaire.");
+      var note = new StackPanel { Visibility = Visibility.Collapsed };
+      s.Children.Add(UI.Groupe(Reglage.Tous.Select(r => (UIElement)UI.Ligne(null, r.Titre, r.Detail, Essayer(r, note)))));
+      var b = UI.Bouton("Relancer l'Explorateur", () => { foreach (var p in Process.GetProcessesByName("explorer")) try { if (p.SessionId == Process.GetCurrentProcess().SessionId) p.Kill(); } catch { } note.Visibility = Visibility.Collapsed; }, "Second");
+      note.Children.Add(UI.Carte(UI.Ligne(null, "Un réglage attend l'Explorateur", "Il s'appliquera à la prochaine ouverture de session, ou tout de suite si tu le relances (tes dossiers ouverts se fermeront).", b), 12)); note.Margin = new Thickness(0, 12, 0, 0); s.Children.Add(note);
+    }
+    static CheckBox Essayer(Reglage r, UIElement note) {
+      CheckBox c = null;
+      c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); MessageBox.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } c.IsChecked = r.Actif; }, r.Titre);
+      return c;
+    }
+
+    // ---- Retour arrière ----
+    void Retour(StackPanel s) {
+      Intro(s, "Tout ce que Limpide change est réversible.");
+      var l = new List<UIElement> {
+        UI.Ligne(null, "Retrouver le bureau Windows", "Referme la barre et le Dock, la barre des tâches revient comme avant.", UI.Bouton("Désactiver", Programme.Desactiver, "Second")),
+        UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", () => { Reglage.ToutRendre(); MessageBox.Show(this, "Les réglages d'origine sont de retour.", "Limpide"); }, "Second")) };
+      if (Installation.Installe) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
+      s.Children.Add(UI.Groupe(l));
+      var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Rien n'est envoyé sur internet.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
+    }
+  }
+}

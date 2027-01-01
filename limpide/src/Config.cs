@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+
+namespace Limpide {
+  /// <summary>Préférences, dans %LOCALAPPDATA%\Limpide\config.json.</summary>
+  [DataContract]
+  class Config {
+    [DataMember] public bool BureauActif;
+    [DataMember] public bool DockAuto;             // masque le Dock tant que la souris n'est pas en bas
+    [DataMember] public bool Loupe = true;
+    [DataMember] public double TailleDock = 50;
+    [DataMember] public string Raccourci = "alt";  // alt+espace ou ctrl+espace
+    [DataMember] public List<string> Dock;         // null = jamais configuré
+    [DataMember] public int EtatBarre = -1;        // état d'origine de la barre des tâches ; -1 = intacte
+    [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
+
+    // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
+    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; TailleDock = 50; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
+
+    public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide");
+    static string Fichier => Path.Combine(Dossier, "config.json");
+    static Config _i;
+    public static Config I => _i ?? (_i = Lire());
+
+    static DataContractJsonSerializer Json() => new DataContractJsonSerializer(typeof(Config), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+
+    public static Config Lire() {
+      foreach (var f in new[] { Fichier, Fichier + ".avant" })
+        try { using (var s = File.OpenRead(f)) { var c = (Config)Json().ReadObject(s); if (c != null) { c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
+      return new Config();
+    }
+    public static void Oublier() => _i = null;
+
+    /// <summary>Écrit à côté puis remplace : une coupure ne peut pas laisser un fichier à moitié écrit.</summary>
+    public void Ecrire() {
+      try {
+        Directory.CreateDirectory(Dossier);
+        var tmp = Fichier + ".tmp";
+        using (var s = File.Create(tmp)) Json().WriteObject(s, this);
+        if (File.Exists(Fichier)) File.Replace(tmp, Fichier, Fichier + ".avant"); else File.Move(tmp, Fichier);
+      } catch (Exception e) { Journal.Note("config", e); }
+    }
+  }
+
+  static class Journal {
+    public static void Note(string ou, Exception e) {
+      try {
+        Directory.CreateDirectory(Config.Dossier);
+        var f = Path.Combine(Config.Dossier, "erreurs.log");
+        if (File.Exists(f) && new FileInfo(f).Length > 200000) File.Delete(f);
+        File.AppendAllText(f, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{ou}] {e}\r\n");
+      } catch { }
+    }
+  }
+}
