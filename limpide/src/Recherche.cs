@@ -147,7 +147,7 @@ namespace Limpide {
   class Lanceur {
     readonly Window F = UI.Calque(false); readonly WrapPanel grille = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }; readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 15, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null };
     List<Appli> base_; Button premier; readonly ScrollViewer defile;
-    readonly Action ferme; bool fini, parti;
+    readonly Action ferme; bool fini, parti, occupe, croix; readonly List<Button> croixes = new List<Button>(); readonly Button ok;
     public Lanceur(Action ferme) {
       this.ferme = ferme;
       F.Title = "Toutes les applications";
@@ -159,32 +159,47 @@ namespace Limpide {
       DockPanel.SetDock(b, Dock.Top);
       defile = new ScrollViewer { Content = grille, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(70, 0, 70, 30), FocusVisualStyle = null, Focusable = false };
       var t = new DockPanel { Background = System.Windows.Media.Brushes.Transparent }; F.SetResourceReference(Control.BackgroundProperty, "Voile"); t.Children.Add(b); t.Children.Add(defile);
-      t.MouseLeftButtonUp += (s, e) => { if (!b.IsMouseOver) Fermer(); };
-      F.Content = Toile.Derriere(t, Toile.Fondue(1, 0, .6, 1.7, .55));
+      ok = UI.Bouton("OK", () => Croix(false), "Principal"); ok.Visibility = Visibility.Collapsed; ok.Height = 34; ok.MinWidth = 80; ok.Margin = new Thickness(0, 54, 70, 0); ok.HorizontalAlignment = HorizontalAlignment.Right; ok.VerticalAlignment = VerticalAlignment.Top; System.Windows.Automation.AutomationProperties.SetName(ok, "Terminer");
+      t.MouseLeftButtonUp += (s, e) => { if (b.IsMouseOver) return; if (croix) Croix(false); else Fermer(); };
+      var tt = new Grid(); tt.Children.Add(t); tt.Children.Add(ok); F.Content = Toile.Derriere(tt, Toile.Fondue(1, 0, .6, 1.7, .55));
       champ.TextChanged += (s, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Filtrer(); };
-      F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else Fermer(); e.Handled = true; } else if (e.Key == Key.Enter && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
-      F.Deactivated += (s, e) => Fermer();
+      F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (croix) Croix(false); else if (champ.Text != "") champ.Text = ""; else Fermer(); e.Handled = true; } else if (e.Key == Key.Enter && !croix && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
+      F.Deactivated += (s, e) => { if (!occupe) Fermer(); };
     }
-    public void Fermer() { if (fini) return; fini = true; F.Hide(); ferme(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // rien ne reste en mémoire ; différé car on peut venir de Deactivated
+    public void Fermer() { if (fini) return; fini = true; F.Hide(); ferme(); Applis.Recharger(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // les applis du Store ne passent pas par le menu Démarrer : on relit pour la prochaine fois. Rien ne reste en mémoire ; différé car on peut venir de Deactivated
     public void Montrer() {
       if (base_ != Applis.Toutes) Remplir();
       champ.Text = ""; Filtrer(); defile.ScrollToTop();
       bool doux = !Config.I.Leger; if (doux) F.Opacity = 0; F.Show(); var e = UI.Ecran(); UI.Placer(F, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); if (doux) UI.Animer(F, UIElement.OpacityProperty, 1, 140);
     }
     void Remplir() {
-      base_ = Applis.Toutes; grille.Children.Clear();
+      base_ = Applis.Toutes; grille.Children.Clear(); croixes.Clear();
       foreach (var a in Masquees.Visibles) {
         FrameworkElement i; if (Deguise.Dessin(a.Id) is string de) i = UI.Icone(de, double.NaN, "Texte", 1.3); else { var im = new Image(); i = im; System.Windows.Media.RenderOptions.SetBitmapScalingMode(im, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => im.Source = s); }
         var s2 = new StackPanel(); int n = grille.Children.Count; var to = new Touche { Width = 78, Height = 78, Retrait = .02, Fil = i is Image ? .8 : .35, Child = i }; Touche.SetOrigine(to, new Point(Toile.Coeur.X - 390 + n % 10 * 78, n / 10 % 5 * 80)); s2.Children.Add(to); var nom = new TextBlock { Text = a.Nom, Opacity = .55, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) }; s2.Children.Add(nom);
         var b = UI.Bouton(s2, () => {            // le temps de voir la touche s'enfoncer
-          if (parti) return; parti = true; to.Enfoncee = true;
+          if (croix || parti) return; parti = true; to.Enfoncee = true;
           var att = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(130) }; att.Tick += (x, y) => { att.Stop(); Fermer(); Applis.Lancer(a.Id); }; att.Start();
         });
         b.MouseEnter += (x, y) => UI.Eclairer(nom, true); b.MouseLeave += (x, y) => UI.Eclairer(nom, false, .55);       // gris au repos
         to.SetBinding(Touche.SurvoleeProperty, new System.Windows.Data.Binding("IsMouseOver") { Source = b }); to.SetBinding(Touche.EnfonceeProperty, new System.Windows.Data.Binding("IsPressed") { Source = b }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
         var m = new ContextMenu(); m.Items.Add(UI.Entree("Garder dans le Dock", () => { if (Config.I.Dock != null && !Config.I.Dock.Contains(a.Id)) { Config.I.Dock.Add(a.Id); Config.I.Ecrire(); Fenetres.Relire(); } })); m.Items.Add(UI.Entree("Masquer cette appli", () => { Masquees.Mettre(a.Id, true); b.Visibility = Visibility.Collapsed; b.Tag = new Appli { Id = a.Id, Nom = a.Nom, Cle = "" }; })); b.ContextMenu = m;
+        if (Desinstaller.Possible(a)) {
+          async void Partir() {
+            if (occupe) return; occupe = true; bool fait = false; try { fait = await Desinstaller.Lancer(a, F, seul => { b.Opacity = .35; b.IsEnabled = false; if (!seul) Fermer(); }); } finally { occupe = false; }       // un désinstalleur à questions ne doit pas rester caché derrière nous
+            if (fini) return; if (fait) { b.Tag = new Appli { Id = a.Id, Nom = a.Nom, Cle = "" }; b.Visibility = Visibility.Collapsed; } else { b.Opacity = 1; b.IsEnabled = true; } F.Activate();
+          }
+          m.Items.Add(UI.Entree("Désinstaller…", Partir)); var boite = new Grid { Width = 78, Height = 78, HorizontalAlignment = HorizontalAlignment.Center }; s2.Children.Remove(to); boite.Children.Add(to); s2.Children.Insert(0, boite);
+          var x1 = UI.Bouton(UI.Icone("croix", 12, "Herite", 2.2), Partir, "ToucheClaire"); x1.Width = x1.Height = 26; x1.Padding = new Thickness(0); x1.Margin = new Thickness(-9, -9, 0, 0); x1.HorizontalAlignment = HorizontalAlignment.Left; x1.VerticalAlignment = VerticalAlignment.Top; x1.Focusable = false; x1.Visibility = Visibility.Collapsed; x1.Tag = boite; System.Windows.Automation.AutomationProperties.SetName(x1, "Désinstaller " + a.Nom); boite.Children.Add(x1); croixes.Add(x1);
+        }
+        var tenu = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) }; tenu.Tick += (x, y) => { tenu.Stop(); if (b.IsPressed) { Croix(true); b.ReleaseMouseCapture(); } }; b.PreviewMouseLeftButtonDown += (x, y) => { if (!croix) tenu.Start(); }; b.PreviewMouseLeftButtonUp += (x, y) => tenu.Stop();
         grille.Children.Add(b);
       }
+    }
+    /// <summary>Comme sur Mac : on reste appuyé, les applis tremblent, et une croix apparaît sur celles qu'on peut enlever.</summary>
+    void Croix(bool oui) {
+      if (croix == oui) return; croix = oui; ok.Visibility = oui ? Visibility.Visible : Visibility.Collapsed; int n = 0;
+      foreach (var x in croixes) { x.Visibility = ok.Visibility; var g = (Grid)x.Tag; if (!oui || Config.I.Leger || !SystemParameters.ClientAreaAnimation) { g.RenderTransform = null; continue; } var r = new System.Windows.Media.RotateTransform(); g.RenderTransformOrigin = new Point(.5, .5); g.RenderTransform = r; r.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, new System.Windows.Media.Animation.DoubleAnimation(-1.3, 1.3, TimeSpan.FromMilliseconds(130 + n++ % 4 * 12)) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever }); }
     }
     void Filtrer() {
       var q = Applis.Simplifier(champ.Text); premier = null; int mieux = 0;

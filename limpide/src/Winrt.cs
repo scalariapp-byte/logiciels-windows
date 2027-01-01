@@ -21,6 +21,13 @@ namespace Limpide {
     }
   }
 
+  /// <summary>Les applis du Microsoft Store de ce compte.</summary>
+  static class Paquets {
+    public class Paquet { public string Entier; public bool DeWindows; }
+    public static Task<Paquet> Trouver(string famille) => Task.Run(() => { var p = new Windows.Management.Deployment.PackageManager().FindPackagesForUser("", famille).FirstOrDefault(); return p == null ? null : new Paquet { Entier = p.Id.FullName, DeWindows = p.SignatureKind == Windows.ApplicationModel.PackageSignatureKind.System }; });
+    public static async Task Enlever(string famille) { var p = await Trouver(famille); if (p == null) return; var r = await new Windows.Management.Deployment.PackageManager().RemovePackageAsync(p.Entier); if (r.ExtendedErrorCode != null) throw new InvalidOperationException(string.IsNullOrWhiteSpace(r.ErrorText) ? r.ExtendedErrorCode.Message : r.ErrorText); }
+  }
+
   /// <summary>Une vidéo MP4 de l'écran, fabriquée par les codecs de Windows. Sans le son.</summary>
   sealed class Film {
     volatile bool stop; Task fini; readonly System.Diagnostics.Stopwatch temps = new System.Diagnostics.Stopwatch(); public TimeSpan Duree => temps.Elapsed;

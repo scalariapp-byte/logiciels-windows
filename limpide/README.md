@@ -68,6 +68,10 @@
 
 <p align="center">Écris « filmer mon écran » ou « mots de passe ». <b>Magasin</b> cherche dans le Microsoft Store et sur GitHub, écarte les projets abandonnés, les copies et ce qui n'est pas fait pour Windows, puis installe en un clic.</p>
 
+<h3 align="center">Désinstaller, comme sur Mac</h3>
+
+<p align="center">Glisse une appli du Dock sur la corbeille, ou reste appuyé dans la liste des applis : une croix apparaît. Limpide demande ton accord, lance le désinstalleur à ta place, et vérifie que l'appli est bien partie.</p>
+
 <h3 align="center">Seulement ce que tu veux voir</h3>
 
 <p align="center">Clic droit sur une appli, <b>Masquer</b> : elle quitte le Dock, la liste et la recherche, sans être désinstallée. Celles de Windows prennent les icônes et les couleurs de Limpide.</p>

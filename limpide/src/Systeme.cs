@@ -76,9 +76,11 @@ namespace Limpide {
 
   /// <summary>Les programmes installés, et leur propre désinstalleur.</summary>
   class Installe {
-    public string Nom, Editeur, Version, Ordre, Image, Dossier; public long Poids;
+    public string Nom, Editeur, Version, Ordre, Image, Dossier, Silence, Cle; public RegistryHive Ou; public RegistryView Vue; public long Poids;
+    /// <summary>Toujours dans la liste de Windows ?</summary>
+    public bool Encore() { try { using (var b = RegistryKey.OpenBaseKey(Ou, Vue)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + Cle)) return k?.GetValue("UninstallString") != null; } catch { return true; } }
     public static List<Installe> Lister() {
-      var r = new List<Installe>(); foreach (var (h, v) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) }) try { using (var b = RegistryKey.OpenBaseKey(h, v)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall")) { if (k == null) continue; foreach (var n in k.GetSubKeyNames()) using (var x = k.OpenSubKey(n)) { string T(string q) => x?.GetValue(q) as string ?? ""; var nom = T("DisplayName").Trim(); var o = T("UninstallString").Trim(); if (nom == "" || o == "" || x.GetValue("SystemComponent") is int c && c == 1 || T("ParentKeyName") != "" || T("ReleaseType") != "") continue; r.Add(new Installe { Nom = nom, Editeur = T("Publisher"), Version = T("DisplayVersion"), Ordre = o, Dossier = T("InstallLocation"), Image = T("DisplayIcon").Split(',')[0].Trim('"', ' '), Poids = x.GetValue("EstimatedSize") is int p ? p * 1024L : 0 }); } } } catch (Exception e) { Journal.Note("programmes", e); }
+      var r = new List<Installe>(); foreach (var (h, v) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) }) try { using (var b = RegistryKey.OpenBaseKey(h, v)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall")) { if (k == null) continue; foreach (var n in k.GetSubKeyNames()) using (var x = k.OpenSubKey(n)) { string T(string q) => x?.GetValue(q) as string ?? ""; var nom = T("DisplayName").Trim(); var o = T("UninstallString").Trim(); if (nom == "" || o == "" || x.GetValue("SystemComponent") is int c && c == 1 || T("ParentKeyName") != "" || T("ReleaseType") != "") continue; r.Add(new Installe { Nom = nom, Editeur = T("Publisher"), Version = T("DisplayVersion"), Ordre = o, Silence = T("QuietUninstallString"), Cle = n, Ou = h, Vue = v, Dossier = T("InstallLocation"), Image = T("DisplayIcon").Split(',')[0].Trim('"', ' '), Poids = x.GetValue("EstimatedSize") is int p ? p * 1024L : 0 }); } } } catch (Exception e) { Journal.Note("programmes", e); }
       return r.GroupBy(x => (x.Nom, x.Version)).Select(g => g.First()).OrderBy(x => x.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
     /// <summary>Sépare le programme de ses options. Un désinstalleur MSI écrit « /I » (modifier) là où il faut « /X » (enlever).</summary>
@@ -86,7 +88,6 @@ namespace Limpide {
       o = Environment.ExpandEnvironmentVariables(o.Trim()); string e, a = ""; if (o.StartsWith("\"")) { int i = o.IndexOf('"', 1); if (i < 0) return (o.Trim('"'), ""); e = o.Substring(1, i - 1); a = o.Substring(i + 1).Trim(); } else { int i = o.IndexOf(".exe", StringComparison.OrdinalIgnoreCase); if (i < 0) return (o, ""); e = o.Substring(0, i + 4); a = o.Substring(i + 4).Trim(); }
       if (Path.GetFileNameWithoutExtension(e).Equals("msiexec", StringComparison.OrdinalIgnoreCase)) a = System.Text.RegularExpressions.Regex.Replace(a, @"(?i)(^|\s)/I\s*(?=\{)", "$1/X"); return (e, a);
     }
-    public void Enlever() { var (e, a) = Decouper(Ordre); using (Process.Start(new ProcessStartInfo(e, a) { UseShellExecute = true })) { } }
   }
 
   /// <summary>Caméra, micro, position : ce que les applis ont le droit d'utiliser sur ce compte.</summary>

@@ -14,6 +14,12 @@ namespace Limpide {
     public static readonly FontFamily Titres = new FontFamily("Segoe UI Variable Display, Segoe UI, Inter");
 
     // ---- Icônes au trait, sur une grille de 24 ----
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] struct MINMAX { public int a, b, l, h, x, y, c, d, ml, mh; }
+    /// <summary>Une fenêtre sans cadre, agrandie, couvrirait aussi la barre et le Dock : on la garde dans la place libre de son écran.</summary>
+    public static void Borner(Window w) => w.SourceInitialized += (s, e) => System.Windows.Interop.HwndSource.FromHwnd(Poignee(w)).AddHook((IntPtr h, int m, IntPtr wp, IntPtr lp, ref bool fait) => {
+      if (m != 0x24) return IntPtr.Zero; var i = new Natif.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; if (!Natif.GetMonitorInfo(Natif.MonitorFromWindow(h, 2), ref i)) return IntPtr.Zero; int b = (int)Math.Round(7 * VisualTreeHelper.GetDpi(w).DpiScaleX);
+      var z = (MINMAX)System.Runtime.InteropServices.Marshal.PtrToStructure(lp, typeof(MINMAX)); z.x = i.rcWork.Left - i.rcMonitor.Left - b; z.y = i.rcWork.Top - i.rcMonitor.Top - b; z.l = i.rcWork.Right - i.rcWork.Left + 2 * b; z.h = i.rcWork.Bottom - i.rcWork.Top + 2 * b; z.ml = Math.Max(z.ml, z.l); z.mh = Math.Max(z.mh, z.h); System.Runtime.InteropServices.Marshal.StructureToPtr(z, lp, false); return IntPtr.Zero;
+    });
     public static Geometry Trace(string nom) => Geometry.Parse(Traces[nom]);
     static readonly Dictionary<string, string> Traces = new Dictionary<string, string> {
       ["magasin"] = "M5,8.5 H19 L18,20.5 H6 Z M8.5,11 V7.5 A3.5,3.5 0 0 1 15.5,7.5 V11",

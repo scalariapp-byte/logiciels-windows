@@ -91,7 +91,7 @@ namespace Limpide {
       new Thread(() => { while (true) { e.WaitOne(); app.Dispatcher.BeginInvoke(a); } }) { IsBackground = true }.Start();
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
-      if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) Captures.Viser(); else OuvrirRecherche(); }
+      if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
       else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
       return IntPtr.Zero;
     }
@@ -135,6 +135,7 @@ namespace Limpide {
       bool b = barre != null; Memo.Veiller((b || Seul == "Agenda" || Fonctions.Ouvertes.Any(x => x.Id == "Agenda")) && Fonctions.Active("Agenda"));
       bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
       if (Fonctions.Active("Captures")) foreach (var r in new[] { ("Impr. écran", 0u), ("Ctrl + Impr. écran", 2u) }) if (Natif.RegisterHotKey(messages.Handle, 4, r.Item2 | 0x4000, 0x2C)) { ToucheCapture = r.Item1; break; }
+      Aspiration.Noter("touche de capture : " + (ToucheCapture ?? "aucune"));
     }
     public static void PoserRaccourci() {
       if (barre == null) return;

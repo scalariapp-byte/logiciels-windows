@@ -147,8 +147,10 @@ namespace Limpide {
       else if (i < n - 1 && p.X > cases[i + 1].X + Cote(cases[i + 1]) / 2) { cases.RemoveAt(i); cases.Insert(i + 1, tenue); }
     }
     bool Retire => bouge && tenue != null && Mouse.GetPosition(toile).Y < HauteurFenetre - HauteurFond - Bas - T * .45;
+    /// <summary>L'appli tenue est au-dessus de la corbeille : la lâcher, c'est la désinstaller.</summary>
+    bool Jeter { get { if (!bouge || tenue == null || tenue.Id[0] == ':' || Retire) return false; var k = cases.FirstOrDefault(c => c.Id == ":corbeille"); var x = Mouse.GetPosition(toile).X; return k != null && x >= k.X && x < k.X + Cote(k); } }
     void Lacher() {
-      var c = tenue; bool b = bouge, retire = Retire;
+      var c = tenue; bool b = bouge, retire = Retire; if (Jeter) { tenue = null; bouge = false; if (F.IsMouseCaptured) F.ReleaseMouseCapture(); Relire(); Animer(); _ = Enlever(c); return; }
       tenue = null; bouge = false;
       if (F.IsMouseCaptured) F.ReleaseMouseCapture();
       if (c == null) return;
@@ -157,6 +159,7 @@ namespace Limpide {
       vus.AddRange(Config.I.Dock.Where(id => !cases.Any(x => x.Id == id)));      // applis épinglées mais absentes pour l'instant (clé USB, mise à jour)
       Config.I.Dock = vus; Config.I.Ecrire(); Relire(); Animer();
     }
+    static async System.Threading.Tasks.Task Enlever(Case c) => await Desinstaller.Lancer(Applis.ParId(c.Id) ?? new Appli { Id = c.Id, Nom = c.Nom });
     void Cliquer(Case c) {
       if (c.H != IntPtr.Zero) { Fenetres.Activer(c.H); return; }
       if (c.Id == ":corbeille") { Enfoncer(c.Id, false); System.Diagnostics.Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
@@ -184,6 +187,7 @@ namespace Limpide {
         m.Items.Add(UI.Entree(c.Fen.Count > 0 && (c.Id[0] != ':' || c.Id == ":fichiers" || c.Id == ":navigateur") ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
         m.Items.Add(c.Epingle ? UI.Entree("Retirer du Dock", () => { Config.I.Dock.Remove(c.Id); Config.I.Ecrire(); Relire(); }) : UI.Entree("Garder dans le Dock", () => { Config.I.Dock.Add(c.Id); Config.I.Ecrire(); Relire(); }));
         if (c.Id[0] != ':' && !Masquees.Est(c.Id)) m.Items.Add(UI.Entree("Masquer cette appli", () => Masquees.Mettre(c.Id, true)));
+        if (Applis.ParId(c.Id) is Appli ap && Desinstaller.Possible(ap)) m.Items.Add(UI.Entree("Désinstaller…", () => { _ = Enlever(c); }));
         if (c.Id != ":applis" && (!c.Id.StartsWith(":b:") || Programme.Noms.Contains(c.Id.Substring(3)))) m.Items.Add(UI.Entree("Où s'ouvre cette appli…", () => Places.Editer(Places.Cle(c.Id), c.Nom)));
         if (c.Fen.Count > 0) { m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Quitter", () => { foreach (var f in c.Fen.ToList()) Fenetres.Fermer(f.H); })); }
       }
@@ -236,7 +240,7 @@ namespace Limpide {
       if (!loupe && dedans && !menuOuvert && glisse == 0) survol = cases.FirstOrDefault(c => m.X >= c.X && m.X < c.X + Cote(c) && m.Y > sol - HauteurFond);
       foreach (var c in cases) { bool vu = c == (bouge ? tenue : survol); if (vu == c.Vu) continue; c.Vu = c.Touche.Survolee = vu; if (c.Eclat != null) UI.Eclairer(c.Eclat, vu); }
       if (survol != null) {
-        nomBulle.Text = bouge && Retire ? "Retirer du Dock" : (bouge ? tenue : survol).Nom; var b = bouge ? tenue : survol;
+        nomBulle.Text = Jeter ? "Désinstaller" : bouge && Retire ? "Retirer du Dock" : (bouge ? tenue : survol).Nom; var b = bouge ? tenue : survol;
         bulle.Visibility = Visibility.Visible; bulle.Measure(new Size(600, 100));
         Canvas.SetLeft(bulle, b.X + Cote(b) / 2 - bulle.DesiredSize.Width / 2); Canvas.SetTop(bulle, Math.Max(0, Canvas.GetTop(b.Vue) - bulle.DesiredSize.Height - 8));
       } else bulle.Visibility = Visibility.Collapsed;

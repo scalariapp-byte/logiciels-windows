@@ -33,7 +33,7 @@ namespace Limpide {
       WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
       SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } };
       var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(218) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-      StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
+      UI.Borner(this); StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
       var flanc = new Border(); flanc.SetResourceReference(Border.BackgroundProperty, "Flanc");
       var f = new DockPanel { LastChildFill = false }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 15, 0, 0) };
       foreach (var b in Feux(this)) feux.Children.Add(b); if (Programme.Seul != null) { var pa = Theme.Petit(); pa.Width = pa.Height = 26; pa.Margin = new Thickness(8, 0, 0, 0); feux.Children.Add(pa); }
@@ -146,7 +146,7 @@ namespace Limpide {
         UI.Ligne(null, "Miniatures des fenêtres réduites", "Chaque fenêtre réduite reste visible en petit, à droite du Dock.", UI.Inter(c.Miniatures, v => { c.Miniatures = v; c.Ecrire(); Programme.Dock?.Relire(); }, "Miniatures des fenêtres réduites")),
         UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.Dock?.Placer(); }, "Masquer automatiquement")),
       }));
-      var aide = UI.Texte("Glisse une icône pour la déplacer, ou vers le haut pour la retirer. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
+      var aide = UI.Texte("Glisse une icône pour la déplacer, vers le haut pour la retirer, ou sur la corbeille pour désinstaller l'appli. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
       Rubrique(s, "Recherche");
       var choix = new StackPanel { Orientation = Orientation.Horizontal };
       foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }

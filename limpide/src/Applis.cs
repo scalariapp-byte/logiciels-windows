@@ -30,12 +30,18 @@ namespace Limpide {
     public static void Demarrer(bool tout = true) {
       var t = new Thread(() => { foreach (var a in Travaux.GetConsumingEnumerable()) try { a(); } catch (Exception e) { Journal.Note("applis", e); } }) { IsBackground = true, Name = "applis" };
       t.SetApartmentState(ApartmentState.STA); t.Start();
-      if (tout) Recharger();
+      if (tout) { Recharger(); Guetter(); }
+    }
+    static readonly List<FileSystemWatcher> guets = new List<FileSystemWatcher>(); static Timer calme;
+    /// <summary>Une appli installée ou enlevée change le menu Démarrer : la liste se remet à jour deux secondes après.</summary>
+    static void Guetter() {
+      calme = new Timer(_ => Recharger()); foreach (var d in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs }) try { var g = new FileSystemWatcher(Environment.GetFolderPath(d), "*.lnk") { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName }; void Va(object s, FileSystemEventArgs e) => calme.Change(2000, Timeout.Infinite); g.Created += Va; g.Deleted += Va; g.Renamed += (s, e) => Va(s, e); g.EnableRaisingEvents = true; guets.Add(g); } catch (Exception e) { Journal.Note("applis", e); }
     }
     public static void Recharger() => Travaux.Add(() => {
       var l = DuSysteme();
       if (l.Count < 3) l.AddRange(DuMenu());
-      Toutes = l.GroupBy(a => a.Id).Select(g => g.First()).OrderBy(a => a.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
+      var neuf = l.GroupBy(a => a.Id).Select(g => g.First()).OrderBy(a => a.Nom, StringComparer.CurrentCultureIgnoreCase).ToList();
+      if (!neuf.Select(a => a.Id + a.Nom).SequenceEqual(Toutes.Select(a => a.Id + a.Nom))) Toutes = neuf;
       Application.Current?.Dispatcher.BeginInvoke(new Action(() => Change?.Invoke()));
     });
 
