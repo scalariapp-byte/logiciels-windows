@@ -34,6 +34,7 @@ namespace Limpide {
         var b = UI.Bouton(l, () => Aller(n)); b.Height = 36; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
       }
       Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
+      Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
       Aller(0);
     }
     static Button Feu(string couleur, string nom, string trace, Action a) {
@@ -148,7 +149,7 @@ namespace Limpide {
       if (l.Count == 0) { s.Children.Add(UI.Carte(UI.Texte("Aucun programme ne se lance tout seul.", 13.5, "Gris"))); return; }
       s.Children.Add(UI.Groupe(l.Select(x => {
         var i = new Image { Width = 30, Height = 30 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); var exe = x.Exe; if (exe.Length > 2 && exe[1] == ':') Applis.Icone(exe, src => i.Source = src);
-        CheckBox c = null; c = UI.Inter(x.Actif, async v => { c.IsEnabled = false; await Demarrage.Changer(x, v); c.IsChecked = x.Actif; c.IsEnabled = true; }, x.Nom);
+        CheckBox c = null; c = UI.Inter(x.Actif, async v => { c.IsEnabled = false; await Demarrage.Changer(x, v); UI.Fixer(c, x.Actif); c.IsEnabled = true; }, x.Nom);
         var nom = x.Genre == "StartupFolder" ? System.IO.Path.GetFileNameWithoutExtension(x.Nom) : x.Nom; var qui = exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(exe) ? Applis.NomExe(exe) : "";
         return (UIElement)UI.Ligne(i, nom, (qui != nom && qui != "" ? qui : "") + (x.Machine ? (qui != nom && qui != "" ? " · " : "") + "Tous les comptes, Windows demandera l'autorisation" : ""), c);
       })));
@@ -164,7 +165,7 @@ namespace Limpide {
     }
     static CheckBox Essayer(Reglage r, UIElement note) {
       CheckBox c = null;
-      c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); MessageBox.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } c.IsChecked = r.Actif; }, r.Titre);
+      c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); MessageBox.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } UI.Fixer(c, r.Actif); }, r.Titre);
       return c;
     }
 

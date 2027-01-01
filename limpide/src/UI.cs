@@ -79,9 +79,13 @@ namespace Limpide {
       var c = new CheckBox { IsChecked = oui, VerticalAlignment = VerticalAlignment.Center };
       c.SetResourceReference(FrameworkElement.StyleProperty, "Inter");
       System.Windows.Automation.AutomationProperties.SetName(c, nom);
-      c.Click += (s, e) => change(c.IsChecked == true);
+      // Checked plutôt que Click : les lecteurs d'écran basculent sans cliquer.
+      c.Checked += (s, e) => { if (!fixe) change(true); }; c.Unchecked += (s, e) => { if (!fixe) change(false); };
       return c;
     }
+    static bool fixe;
+    /// <summary>Remet un interrupteur sur l'état réel, sans déclencher son action.</summary>
+    public static void Fixer(CheckBox c, bool oui) { fixe = true; try { c.IsChecked = oui; } finally { fixe = false; } }
     public static Slider Curseur(double min, double max, double v, Action<double> change, string nom) {
       var s = new Slider { Minimum = min, Maximum = max, Value = v, SmallChange = (max - min) / 20, LargeChange = (max - min) / 10 };
       s.SetResourceReference(FrameworkElement.StyleProperty, "Curseur");

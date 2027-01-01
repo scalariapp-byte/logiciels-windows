@@ -31,6 +31,8 @@ function Bouton($fenetre, $nom) {
 function Cliquer($fenetre, $nom) { $b = Bouton $fenetre $nom; if (-not $b) { throw "bouton introuvable : $nom" }; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 $cfg = "$env:LOCALAPPDATA\Limpide"; $inst = "$env:LOCALAPPDATA\Programs\Limpide\Limpide.exe"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
+try { Set-DisplayResolution -Width 1600 -Height 900 -Force; Start-Sleep 3 } catch { "info    résolution inchangée" }
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 "Écran : $([Windows.Forms.Screen]::PrimaryScreen.Bounds)   Windows $([Environment]::OSVersion.Version)"
 Ok (Barre) 'au départ, la barre des tâches est là'
 $avant = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -52,12 +54,24 @@ Touches 0x12, 0x20; Ok (Attendre { Visible 'Recherche Limpide' } 4) 'Alt + Espac
 [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('12,5x8'); Start-Sleep 1; Photo '4-calcul'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('{ESC}')
 Ok (Attendre { -not (Visible 'Recherche Limpide') } 3) 'Échap la referme'
 Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle' } 4) 'centre de contrôle'; Start-Sleep 1; Photo '5-centre'
-Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+Cliquer 'Limpide, barre des menus' 'Rechercher'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+# Plein écran (jeu, vidéo) : les barres s'effacent
+$f = Start-Process powershell '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''PleinEcranEssai''; $f.FormBorderStyle = ''None''; $f.WindowState = ''Maximized''; $f.TopMost = $true; $f.Add_Shown({ $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.Activate() }); [Windows.Forms.Application]::Run($f)"' -PassThru
+if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'PleinEcranEssai')) | Out-Null }
+Ok (Attendre { -not (Visible 'Limpide, Dock') -and -not (Visible 'Limpide, barre des menus') } 8) 'plein écran : barre et Dock effacés'
+Stop-Process -Id $f.Id -Force; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') } 8) 'plein écran fini : ils reviennent'
+# L'Explorateur plante et redémarre
+Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shell_TrayWnd', [NullString]::Value) -ne [IntPtr]::Zero } 20) "l'Explorateur redémarre"; Start-Sleep 7
+$wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and $wa.Y -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la fenêtre'
 $i = 7; foreach ($x in 'Accueil', 'Bureau', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
-Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; Photo '13-sombre'
-(Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Cliquer 'Limpide' 'Fermer'
+Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; Ok ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 0) 'mode sombre activé'; Photo '13-sombre'
+(Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
+Cliquer 'Limpide' 'Windows'; Start-Sleep 1; (Bouton 'Limpide' 'Menus instantanés').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
+Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -eq '40') 'un réglage Windows activé depuis la fenêtre'
+Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'
 Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
@@ -65,13 +79,13 @@ Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sl
 Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
 Start-Sleep 2; $ap = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; Ok ($ap.Equals($avant)) "zone de travail d'origine retrouvée ($ap)"; Photo '14-rendu'
 # Installation puis désinstallation
-Remove-Item "$cfg\*" -Recurse -Force; $p = Start-Process $Exe -PassThru
+$c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'
 Cliquer 'Limpide' 'Activer le bureau'
 Ok (Attendre { (Test-Path $inst) -and (Visible 'Limpide, Dock') } 20) 'activé et installé pour ce compte'
 Ok ((Get-Process Limpide | Where-Object Path -eq $inst).Count -ge 1) 'tourne depuis le dossier installé'; Ok ((Get-ItemProperty $run).Limpide -like '*--discret') "s'ouvre avec Windows"
 Start-Process $inst '--desinstaller --oui' -Wait
-Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé'; Ok (Barre) 'désinstallé : barre des tâches de retour'
+Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé'; Ok (Barre) 'désinstallé : barre des tâches de retour'; Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -ne '40') "désinstallé : réglage Windows d'origine remis"
 Ok (-not (Get-ItemProperty $run).Limpide -and -not (Test-Path $cfg)) 'désinstallé : plus aucune trace'
 if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" }
 "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }
