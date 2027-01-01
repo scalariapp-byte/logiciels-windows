@@ -25,7 +25,8 @@ namespace Limpide {
   /// </summary>
   static class Moteur {
     static CoreWebView2Environment env;
-    public static string Cookies() { var t = Encoding.UTF8.GetString(Pieces.Lire("cookies.js") ?? new byte[0]); var h = Carnet.I.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
+    /// <summary>Un de nos petits scripts, avec la liste des sites où l'utilisateur a coupé la protection.</summary>
+    public static string Script(string nom) { var t = Encoding.UTF8.GetString(Pieces.Lire(nom) ?? new byte[0]); var h = Carnet.I.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
     public static string Licence => Encoding.UTF8.GetString(Pieces.Lire("WebView2.txt") ?? new byte[0]);
     public static string Dossier => Path.Combine(Config.Dossier, "Navigateur");
 
@@ -45,7 +46,7 @@ namespace Limpide {
   /// <summary>Ce qu'on tape dans la barre, et les sites de pub et de pistage.</summary>
   static class Toiles {
     public static readonly (string nom, string url)[] Chercheurs = { ("DuckDuckGo", "https://duckduckgo.com/?q="), ("Google", "https://www.google.com/search?q="), ("Qwant", "https://www.qwant.com/?q="), ("Bing", "https://www.bing.com/search?q=") };
-    public static string Comprendre(string t, string chercheur) {
+    public static string Comprendre(string t, string chercheur, bool epure = false) {
       t = (t ?? "").Trim(); if (t == "") return null;
       if (t.IndexOf(' ') < 0) {
         if (Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "file")) return u.AbsoluteUri;
@@ -53,7 +54,7 @@ namespace Limpide {
         bool ip = m.Length == 4 && m.All(x => byte.TryParse(x, out _)), ici = h.Equals("localhost", StringComparison.OrdinalIgnoreCase);
         if (ip || ici || m.Length > 1 && m.All(x => x.Length > 0 && x.All(c => char.IsLetterOrDigit(c) || c == '-')) && m.Last().Length > 1 && m.Last().All(char.IsLetter)) { var x = (ip || ici ? "http://" : "https://") + t; if (Uri.TryCreate(x, UriKind.Absolute, out var v)) return v.AbsoluteUri; }
       }
-      return (Chercheurs.Any(c => c.url == chercheur) ? chercheur : Chercheurs[0].url) + Uri.EscapeDataString(t);
+      var ou = Chercheurs.Any(c => c.url == chercheur) ? chercheur : Chercheurs[0].url; return ou + Uri.EscapeDataString(t) + (epure && ou.StartsWith("https://www.google.") ? "&udm=14" : "");       // le filtre « Web » de Google : des liens, sans résumé ni carrousel
     }
     /// <summary>Les mots cherchés, si cette page est celle des résultats d'un moteur de recherche ou de YouTube.</summary>
     public static string Cherche(string url) {
@@ -81,8 +82,8 @@ namespace Limpide {
   /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
   [DataContract] sealed class Carnet {
     [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Recherches = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
-    [DataMember] public bool Refuser = true, SansAvis = true, SansLecture = true, MotsDePasse = true, Strict, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
-    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = SansLecture = MotsDePasse = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
+    [DataMember] public bool Refuser = true, SansAvis = true, Epure = true, SansLecture = true, MotsDePasse = true, Strict, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
+    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = Epure = SansLecture = MotsDePasse = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
     static Carnet un; public static Carnet I => un ?? (un = Lire()); static string Fichier => Path.Combine(Moteur.Dossier, "carnet.json");
     static Carnet Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }
