@@ -15,7 +15,7 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Thèmes", "palette"), ("Mises à jour", "maj"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Thèmes", "palette"), ("AirPlay", "airplay"), ("Mises à jour", "maj"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
 
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
@@ -29,16 +29,18 @@ namespace Limpide {
       StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
       var flanc = new Border(); flanc.SetResourceReference(Border.BackgroundProperty, "Flanc");
       var f = new DockPanel { LastChildFill = false }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 15, 0, 0) };
-      feux.Children.Add(Feu("Fermer", "M7.6,7.6 L16.4,16.4 M16.4,7.6 L7.6,16.4", Close)); feux.Children.Add(Feu("Réduire", "M7,12 L17,12", () => WindowState = WindowState.Minimized)); feux.Children.Add(Feu("Agrandir", "M7,12 L17,12 M12,7 L12,17", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
+      foreach (var b in Feux(this)) feux.Children.Add(b);
       DockPanel.SetDock(feux, Dock.Top); f.Children.Add(feux); DockPanel.SetDock(menu, Dock.Top); f.Children.Add(menu); flanc.Child = f; g.Children.Add(flanc);
       for (int i = 0; i < Pages.Length; i++) {
         int n = i; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(Pages[i].ic, 19, "Herite")); var t = UI.Texte(Pages[i].nom, 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
-        var b = UI.Bouton(l, () => Aller(n)); b.Height = 46; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 48)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
+        var b = UI.Bouton(l, () => Aller(n)); b.Height = 41; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 43)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
       }
       var toile = Toile.Fondue(1, 0, .5, 1.25, .75); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
       Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
       Aller(0);
     }
+    /// <summary>Fermer, réduire, agrandir.</summary>
+    public static IEnumerable<Button> Feux(Window w) { yield return Feu("Fermer", "M7.6,7.6 L16.4,16.4 M16.4,7.6 L7.6,16.4", w.Close); yield return Feu("Réduire", "M7,12 L17,12", () => w.WindowState = WindowState.Minimized); yield return Feu("Agrandir", "M7,12 L17,12 M12,7 L12,17", () => w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized); }
     static Button Feu(string nom, string trace, Action a) {
       var signe = new System.Windows.Shapes.Path { Data = Geometry.Parse(trace), StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round }; signe.SetResourceReference(Shape.StrokeProperty, "Texte"); var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(signe);
       var b = UI.Bouton(new Viewbox { Child = c }, a, "Touche"); b.Width = b.Height = 26; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 3, 0); b.ToolTip = nom; b.IsTabStop = false; WindowChrome.SetIsHitTestVisibleInChrome(b, true); System.Windows.Automation.AutomationProperties.SetName(b, nom); return b;
@@ -49,7 +51,7 @@ namespace Limpide {
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Themes, Logiciels, Menage, Lancements, Options, Avances, Retour }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Themes, LeAirPlay, Logiciels, Menage, Lancements, Options, Avances, Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() => Aller(page);
@@ -156,6 +158,7 @@ namespace Limpide {
       var c = Config.I; Intro(s, "Ce que macOS et Linux ont depuis longtemps." + (c.BureauActif ? "" : " Ils marchent quand le bureau Limpide est activé."));
       UIElement I(string t, string d, bool v, Action<bool> f) => UI.Ligne(null, t, d, UI.Inter(v, x => { f(x); c.Ecrire(); Gestes.Regler(); }, t));
       s.Children.Add(UI.Groupe(new[] {
+        I("Fichiers de Limpide", "Win + E et les dossiers du Dock ouvrent l'explorateur de Limpide, plus léger. Celui de Windows reste là.", c.NosFichiers, v => c.NosFichiers = v),
         I("Aperçu avec Espace", "Dans l'Explorateur ou sur le bureau : photo, PDF, vidéo ou texte, sans l'ouvrir. Les flèches passent au fichier suivant.", c.Apercu, v => c.Apercu = v),
         I("Accents par appui long", "Garde E enfoncé, puis tape le chiffre sous é, è ou ê.", c.Accents, v => c.Accents = v),
         I("Alt + glisser", "Déplace une fenêtre en l'attrapant n'importe où. Laissé à Photoshop, Blender et aux autres logiciels de dessin, qui s'en servent.", c.AltGlisser, v => c.AltGlisser = v),
@@ -172,6 +175,19 @@ namespace Limpide {
       s.Children.Add(UI.Groupe(new[] { R("Fenêtre suivante de la même appli", c.BureauActif && !Programme.SuivantePose ? "Raccourci déjà pris par un autre programme." : null, "Alt + ² (sous Échap)"), R("Toujours devant", "Garde la fenêtre au-dessus des autres. Aussi dans le menu qui porte son nom, en haut.", (Programme.ToucheDevant ?? "").Replace("+", " + ")),
         UI.Ligne(null, "Empêcher la veille", "Pour un long téléchargement ou un film. S'arrête tout seul sous 15 % de batterie.", UI.Inter(Eveil.Actif, Eveil.Mettre, "Empêcher la veille")) }));
       var ecoute = UI.Texte("Ces gestes écoutent le clavier et la souris sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.", 12.5, "Gris"); ecoute.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(ecoute);
+    }
+
+    // ---- AirPlay ----
+    static bool airplayEnCours;
+    void LeAirPlay(StackPanel s) {
+      Intro(s, "Affiche l'écran de ton iPhone, iPad ou Mac sur ce PC, avec le son.");
+      bool la = AirPlay.Chemin() != null; var dit = UI.Texte(la ? (AirPlay.Actif ? "Ce PC est visible" : "Désactivé") : "Un petit logiciel à ajouter", 15, "Texte", true); FrameworkElement droite; StackPanel d = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+      var det = UI.Texte(la ? "Sous le nom « " + AirPlay.Nom + " »." : "UxPlay, gratuit et libre, fait par d'autres. Avec lui vient Bonjour, le service d'Apple qui rend le PC visible. Windows te demandera ton accord.", 12.5, "Gris"); det.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(dit); d.Children.Add(det);
+      if (la) { CheckBox c = null; c = UI.Inter(AirPlay.Actif, async v => { if (!v) { AirPlay.Arreter(); dit.Text = "Désactivé"; return; } dit.Text = "Démarrage…"; bool ok = await AirPlay.Demarrer(); UI.Fixer(c, ok); dit.Text = ok ? "Ce PC est visible" : AirPlay.Bonjour ? "UxPlay n'a pas démarré" : "Il manque Bonjour, le service d'Apple"; }, "Recevoir en AirPlay"); droite = c; }
+      else { Button b = null; b = UI.Bouton("Installer", async () => { if (airplayEnCours) return; airplayEnCours = true; b.IsEnabled = false; dit.Text = "Installation…"; bool ok = false; try { ok = await AirPlay.Installer(); } catch (Exception e) { Journal.Note("airplay", e); } airplayEnCours = false; if (ok) { await AirPlay.Demarrer(); if (Pages[page].nom == "AirPlay") Rafraichir(); } else { dit.Text = "Pas réussi. Vérifie ta connexion, puis réessaie."; b.IsEnabled = true; } }, "Principal"); b.IsEnabled = !airplayEnCours && MisesAJour.Possible; if (airplayEnCours) dit.Text = "Installation…"; else if (!MisesAJour.Possible) det.Text = "Il faut d'abord winget : voir la page Mises à jour."; droite = b; }
+      var h = new DockPanel(); DockPanel.SetDock(droite, Dock.Right); h.Children.Add(droite); h.Children.Add(d); s.Children.Add(UI.Carte(h));
+      Rubrique(s, "Sur l'iPhone"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "1. Le même Wi-Fi que ce PC", null, null), UI.Ligne(null, "2. Centre de contrôle, puis Recopie de l'écran", "Les deux rectangles l'un sur l'autre.", null), UI.Ligne(null, "3. Choisis « " + AirPlay.Nom + " »", "L'écran s'ouvre dans une fenêtre, comme une appli.", null) }));
+      var aide = UI.Texte("La première fois, accepte le message du pare-feu, pour les réseaux privés. Tant que c'est actif, toute personne sur ton Wi-Fi peut envoyer son écran ici : coupe-le quand tu as fini. Les vidéos protégées, comme Netflix, restent noires.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide);
     }
 
     // ---- Mises à jour ----

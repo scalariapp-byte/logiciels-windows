@@ -77,7 +77,7 @@ namespace Limpide {
 
     /// <summary>Le Dock de départ : Explorateur, ce qui est épinglé à la barre des tâches, un navigateur, Paramètres.</summary>
     public static List<string> DockDeDepart() {
-      var ids = new List<string> { Explorateur, ":applis" };
+      var ids = new List<string> { ":fichiers", ":applis" };
       var ep = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
       try { foreach (var f in Directory.GetFiles(ep, "*.lnk")) { var a = Trouver("", Cible(f)) ?? Toutes.FirstOrDefault(x => x.Nom == Path.GetFileNameWithoutExtension(f)); if (a != null) ids.Add(a.Id); } } catch { }
       foreach (var n in new[] { "chrome.exe", "firefox.exe", "msedge.exe" }) {
@@ -105,6 +105,8 @@ namespace Limpide {
       Programme.Dock?.Enfoncer(id);             // sa touche s'enfonce, d'où que vienne l'ordre
       try {
         if (id == ":applis") { Programme.OuvrirLanceur(); return; }
+        if (id == ":fichiers") { Programme.OuvrirFichiers(null, Fichiers.Ouvertes.Count > 0); return; }
+        if (Config.I.NosFichiers && id.Length > 2 && id[1] == ':' && Directory.Exists(id)) { Programme.OuvrirFichiers(id, true); return; }
         if (id == ":limpide") { Programme.OuvrirPrincipal(); return; }
         if (id.Length > 2 && id[1] == ':' || id.Contains("://") || id.StartsWith("ms-")) Process.Start(new ProcessStartInfo(id) { UseShellExecute = true });
         else Process.Start("explorer.exe", "shell:AppsFolder\\" + id);
@@ -138,6 +140,11 @@ namespace Limpide {
       } catch { }
       try { if (fichier) using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(id)) { var s = Imaging.CreateBitmapSourceFromHIcon(ic.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; } } catch { }
       return DeRechange;
+    }
+    /// <summary>Miniature d'un fichier, à la taille exacte où elle s'affiche.</summary>
+    internal static ImageSource Vignette(string p, int taille) {
+      var iid = typeof(Natif.IShellItemImageFactory).GUID; if (Natif.SHCreateItemFromParsingName(p, IntPtr.Zero, ref iid, out var f) != 0 || f == null) return null;
+      try { if (f.GetImage(new Natif.SIZE { cx = taille, cy = taille }, 0, out var h) != 0) return null; try { return Bitmap(h); } finally { Natif.DeleteObject(h); } } finally { Marshal.ReleaseComObject(f); }
     }
     /// <summary>Icône de programme ordinaire : une touche n'est jamais vide.</summary>
     internal static readonly ImageSource DeRechange = Ordinaire();

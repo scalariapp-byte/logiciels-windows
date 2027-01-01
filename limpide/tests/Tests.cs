@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -134,6 +134,22 @@ static class Tests {
       using (var b = new System.Drawing.Bitmap(800, 400)) b.Save(f, System.Drawing.Imaging.ImageFormat.Png); var i = Apercu.LireImage(f, 200, 200); Ok(i.Item2 == 800 && i.Item3 == 400 && i.Item1.PixelWidth == 200, "aperçu : image réduite, dimensions d'origine");
     } finally { File.Delete(f); }
     Ok(Config.I.LesCoins.Length == 4 && new Config { Coins = "n'importe quoi" }.LesCoins.Length == 4, "coins : toujours quatre");
+  }
+
+  static void LExplorateur() {
+    var d = Path.Combine(Path.GetTempPath(), "limpide-fichiers-" + Guid.NewGuid()); Directory.CreateDirectory(d + @"\sous\profond"); Directory.CreateDirectory(d + @"\vers");
+    bool F(Disque.Acte a, string q, string v) => Disque.Faire(a, new[] { q }, v, IntPtr.Zero, true).Result;
+    try {
+      foreach (var n in new[] { "photo 10.txt", "photo 2.txt", "été.txt", @"sous\profond\Été caché.txt" }) File.WriteAllText(Path.Combine(d, n), n); File.WriteAllText(d + @"\secret.txt", "x"); File.SetAttributes(d + @"\secret.txt", FileAttributes.Hidden);
+      var l = Disque.Lister(d, false); Disque.Trier(l, 0, false); Ok(string.Join(",", l.Select(e => e.Nom)) == "sous,vers,été.txt,photo 2.txt,photo 10.txt", "fichiers : dossiers d'abord, 2 avant 10 : " + string.Join(",", l.Select(e => e.Nom)));
+      Ok(Disque.Lister(d, true).Count == 6 && l.Single(e => e.Nom == "photo 2.txt").Taille == 11 && Math.Abs((DateTime.FromFileTime(l[2].Date) - DateTime.Now).TotalMinutes) < 2, "fichiers : cachés sur demande, taille et date justes");
+      Ok(Disque.Lister(d + @"\vers", false).Count == 0, "fichiers : dossier vide"); var r = Disque.Chercher(d, "ete", false, default); Ok(r.Count == 2 && r.Any(e => e.Nom == @"sous\profond\Été caché.txt"), "fichiers : recherche dans les sous-dossiers, sans accents");
+      Ok(F(Disque.Acte.Copier, d + @"\été.txt", d + @"\vers") && File.ReadAllText(d + @"\vers\été.txt") == "été.txt" && File.Exists(d + @"\été.txt"), "fichiers : copier"); Ok(F(Disque.Acte.Copier, d + @"\été.txt", d) && Directory.GetFiles(d, "été*").Length == 2, "fichiers : copier sur place garde les deux");
+      Ok(F(Disque.Acte.Deplacer, d + @"\photo 2.txt", d + @"\vers") && File.Exists(d + @"\vers\photo 2.txt") && !File.Exists(d + @"\photo 2.txt"), "fichiers : déplacer"); Ok(F(Disque.Acte.Renommer, d + @"\photo 10.txt", "nouveau.txt") && File.ReadAllText(d + @"\nouveau.txt") == "photo 10.txt", "fichiers : renommer");
+      Ok(F(Disque.Acte.Jeter, d + @"\nouveau.txt", null) && !File.Exists(d + @"\nouveau.txt"), "fichiers : jeter"); bool bac = false; try { bac = Directory.EnumerateFiles(@"C:\$Recycle.Bin\" + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value, "$I*").Any(f => System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(f)).Contains(Path.GetFileName(d))); } catch (Exception e) { Console.WriteLine(e.Message); } Ok(bac, "fichiers : et il est bien dans la corbeille");
+      Ok(!F(Disque.Acte.Copier, d + @"\absent.txt", d + @"\vers"), "fichiers : un fichier absent ne passe pas pour copié"); Ok(Disque.Libre(d, "vers") == d + @"\vers 2", "fichiers : nom libre");
+      var g = d + @"\gros"; Directory.CreateDirectory(g); for (int i = 0; i < 20000; i++) File.Create(g + @"\f" + i + ".txt").Dispose(); long m = GC.GetTotalMemory(true); var t = Stopwatch.StartNew(); var q = Disque.Lister(g, false); var lu = t.ElapsedMilliseconds; Disque.Trier(q, 0, false); Console.WriteLine($"info    20 000 fichiers : lus en {lu} ms, triés en {t.ElapsedMilliseconds - lu} ms, {(GC.GetTotalMemory(true) - m) / 1024} Ko"); Ok(q.Count == 20000 && q[10].Nom == "f10.txt" && t.ElapsedMilliseconds < 3000, "fichiers : grand dossier");
+    } finally { Directory.Delete(d, true); }
   }
 
   static void Recherches() {

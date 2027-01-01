@@ -116,11 +116,17 @@ namespace Limpide {
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
     public static void OuvrirPrincipal(string page) => OuvrirPrincipal(Principal.Rang(page));
     static void OuvrirPrincipal(int page) {
-      if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
+      if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null && Fichiers.Ouvertes.Count == 0) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
       principal.Activate();
     }
+    /// <summary>neuve : une fenêtre de plus ; sinon on reprend celle qui est ouverte.</summary>
+    public static void OuvrirFichiers(string dossier = null, bool neuve = false) {
+      if (!neuve && Fichiers.Ouvertes.Count > 0) { Fenetres.Activer(UI.Poignee(Fichiers.Ouvertes.Last())); return; }
+      var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
+    }
+    public static void FichiersFermes() { if (barre == null && principal == null && Fichiers.Ouvertes.Count == 0) Quitter(null); }
     public static void Sombre(bool v) => Reglage.Sombre = v;
 
     /// <summary>Remontre un instant la vraie barre des tâches, pour ses icônes (antivirus, VPN, Discord…).</summary>
@@ -138,6 +144,7 @@ namespace Limpide {
     }
 
     public static void Quitter(Action apres) {
+      AirPlay.Arreter();
       FermerBureau();
       if (principal != null) { var p = principal; principal = null; p.Hide(); }
       try { unique.ReleaseMutex(); } catch { }

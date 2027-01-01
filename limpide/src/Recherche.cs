@@ -31,6 +31,8 @@ namespace Limpide {
       ("Éteindre le PC", "eteindre arreter", "eclair", () => Barre.Confirmer("Éteindre le PC maintenant ?", "/s /t 0")), ("Redémarrer le PC", "redemarrer relancer", "retour", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0")),
       ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal("Nettoyage")),
       ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal("Démarrage")),
+      ("Fichiers", "fichiers explorateur dossiers documents telechargements", "dossier", () => Programme.OuvrirFichiers(null, true)),
+      ("AirPlay : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "airplay", () => Programme.OuvrirPrincipal("AirPlay")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
       ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
       ("Gestes et raccourcis", "gestes coins actifs apercu accents alt glisser espace", "main", () => Programme.OuvrirPrincipal("Gestes")),

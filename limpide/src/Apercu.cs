@@ -59,7 +59,7 @@ namespace Limpide {
     }
     /// <summary>Après une flèche ou une lettre : montre le nouveau fichier choisi.</summary>
     public static void Suivre() {
-      if (suite == null) { suite = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) }; suite.Tick += async (s, e) => { suite.Stop(); if (!Ouvert) return; int ce = tour; var p = await Choisi(explorateur); if (Ouvert && ce == tour && p != null && p != chemin) Montrer(p); }; }
+      if (Fichiers.Ouvertes.Any(f => UI.Poignee(f) == explorateur)) return; if (suite == null) { suite = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) }; suite.Tick += async (s, e) => { suite.Stop(); if (!Ouvert) return; int ce = tour; var p = await Choisi(explorateur); if (Ouvert && ce == tour && p != null && p != chemin) Montrer(p); }; }
       suite.Stop(); suite.Start();
     }
     public static void Fermer() { tour++; if (!Ouvert && F == null) return; Ouvert = false; garde?.Stop(); suite?.Stop(); Couper(); chemin = null; var f = F; F = null; f?.Close(); Memoire.Alleger(); }
@@ -68,6 +68,8 @@ namespace Limpide {
     // ---- La fenêtre ----
     static readonly string[] Images = { ".jpg", ".jpeg", ".jfif", ".png", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".webp", ".heic", ".heif", ".avif" }, Films = { ".mp4", ".m4v", ".mov", ".avi", ".wmv", ".mkv", ".webm", ".mpg", ".mpeg" }, Sons = { ".mp3", ".wav", ".wma", ".m4a", ".aac", ".flac" },
       Textes = { ".txt", ".md", ".log", ".csv", ".json", ".xml", ".html", ".htm", ".css", ".js", ".ts", ".cs", ".py", ".java", ".c", ".cpp", ".h", ".ini", ".cfg", ".conf", ".yml", ".yaml", ".toml", ".bat", ".cmd", ".ps1", ".sh", ".sql", ".php", ".svg", ".srt", ".reg", ".gitignore" };
+    /// <summary>Depuis notre explorateur, qui sait déjà quel fichier est choisi.</summary>
+    public static void Montrer(IntPtr fenetre, string p) { explorateur = fenetre; if (p != chemin) Montrer(p); }
     static async void Montrer(string p) {
       int ce = ++tour; chemin = p; Ouvert = true; Couper();
       var ec = UI.Ecran(); double ml = ec.Width * .72, mh = ec.Height * .74; var x = System.IO.Path.GetExtension(p).ToLowerInvariant(); FrameworkElement vue = null; string detail = null;

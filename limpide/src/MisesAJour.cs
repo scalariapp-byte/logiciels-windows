@@ -21,6 +21,7 @@ namespace Limpide {
       using (var p = Process.Start(s)) { var t = p.StandardOutput.ReadToEndAsync(); if (!p.WaitForExit(minutes * 60000)) return (-1, ""); return (p.ExitCode, t.Wait(5000) ? t.Result : ""); }       // trop long : on n'interrompt pas une installation en cours
     });
     public static async Task<List<MiseAJour>> Chercher() { var r = await Lancer("upgrade", 3); var l = Analyser(r.texte); if (l.Count == 0 && r.code != 0 && r.code != unchecked((int)0x8A15002B) && r.code != unchecked((int)0x8A150014)) throw new InvalidOperationException("winget " + r.code.ToString("x")); return l; }
+    public static async Task<bool> Ajouter(string id) => Possible && (await Lancer($"install --id {id} --exact --silent --accept-package-agreements", 20)).code == 0;
     public static async Task<bool> Installer(MiseAJour m) {
       bool coupe = m.Id.EndsWith("…"); if (!Regex.IsMatch(m.Id, @"^[\w.+\-\\{}]+…?$")) return false;       // l'identifiant finit sur une ligne de commande
       var r = await Lancer($"upgrade --id \"{m.Id.TrimEnd('…')}\" {(coupe ? "" : "--exact ")}--silent --accept-package-agreements", 30); return r.code == 0;

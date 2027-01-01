@@ -47,7 +47,7 @@ namespace Limpide {
     /// <summary>Met l'écoute en accord avec les réglages. Appelé à chaque relevé des fenêtres : ne fait rien si rien n'a changé.</summary>
     public static void Regler() {
       var c = Config.I; bool actif = Programme.Dock != null && !Fenetres.PleinEcran; ecran = Natif.EcranPrincipal(out _);
-      lettres = actif && (c.Apercu || c.Accents); souris = actif && (c.AltGlisser || c.LesCoins.Any(x => x != "rien"));
+      lettres = actif && (c.Apercu || c.Accents || c.NosFichiers); souris = actif && (c.AltGlisser || c.LesCoins.Any(x => x != "rien"));
       var s = lettres + "|" + souris; if (s == signature) return; signature = s;
       if (fil != null) { PostThreadMessage(numero, 0x12, IntPtr.Zero, IntPtr.Zero); fil.Join(1000); fil = null; }
       if (!lettres && !souris) return;
@@ -88,6 +88,7 @@ namespace Limpide {
       if (t.vk >= 0xA0 && t.vk <= 0xA5 || t.vk >= 0x10 && t.vk <= 0x12) return false;      // Maj, Ctrl, Alt seules
       bool seule = !Bas(0x11) && !Bas(0x12) && !Bas(0x5B) && !Bas(0x5C);
 
+      if (t.vk == 0x45 && Config.I.NosFichiers && (Bas(0x5B) || Bas(0x5C)) && !Bas(0x11) && !Bas(0x12) && !Bas(0x10)) { if (!repete) { Neutre(); Dire(() => Programme.OuvrirFichiers(null, true)); } tenu = t.vk; return true; }       // Win + E
       if (Accents.Ouvert) {
         if (repete) return true;
         int rang = t.vk >= 0x31 && t.vk <= 0x39 ? (int)t.vk - 0x31 : t.vk >= 0x61 && t.vk <= 0x69 ? (int)t.vk - 0x61 : -1;
@@ -140,6 +141,8 @@ namespace Limpide {
       }
       return false;
     }
+    /// <summary>Touche sans effet : sinon, relâcher Alt ouvrirait le menu de la fenêtre, et relâcher Win le menu Démarrer.</summary>
+    static void Neutre() { ENTREE K(uint d) => new ENTREE { type = 1, s = new SAISIE { clavier = new CLAVIER { vk = 0xE8, drapeaux = d, extra = Marque } } }; SendInput(2, new[] { K(0), K(2) }, Marshal.SizeOf(typeof(ENTREE))); }
     static ENTREE Clic(uint d) => new ENTREE { type = 0, s = new SAISIE { souris = new SOURIS { drapeaux = d, extra = Marque } } };
     static bool Prendre(int x, int y) {
       var h = GetAncestor(WindowFromPoint(new Natif.POINT { X = x, Y = y }), 2); if (h == IntPtr.Zero) return false;
@@ -152,8 +155,7 @@ namespace Limpide {
     static void Glisser(int x, int y, bool fin) {
       if (!glisse) {
         if (Math.Abs(x - px) < 5 && Math.Abs(y - py) < 5) return;
-        glisse = true; var e = new[] { new ENTREE { type = 1, s = new SAISIE { clavier = new CLAVIER { vk = 0xE8, extra = Marque } } }, new ENTREE { type = 1, s = new SAISIE { clavier = new CLAVIER { vk = 0xE8, drapeaux = 2, extra = Marque } } } };
-        SendInput(2, e, Marshal.SizeOf(typeof(ENTREE)));       // touche sans effet : sinon relâcher Alt ouvrirait le menu de la fenêtre
+        glisse = true; Neutre();
         Natif.SetForegroundWindow(prise);
         if (agrandie) {       // elle reprend sa taille normale, sous la souris
           double part = (double)(px - ox) / Math.Max(1, lx); int dy = py - oy; Natif.ShowWindow(prise, 9);

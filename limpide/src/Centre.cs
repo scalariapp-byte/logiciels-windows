@@ -76,6 +76,10 @@ namespace Limpide {
       g.Children.Add(Tuile("tasse", "Rester éveillé", Eveil.Actif ? "Veille empêchée" : "Désactivé", Eveil.Actif, () => { Eveil.Mettre(!Eveil.Actif); F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
       var act = Fenetres.Active; bool dev = Fenetres.Ouvertes.Any(x => x.H == act) && Fenetres.Devant(act);
       g.Children.Add(Tuile("epingle", "Toujours devant", Fenetres.Ouvertes.Any(x => x.H == act) ? (Fenetres.NomActif.Length > 15 ? Fenetres.NomActif.Substring(0, 14) + "…" : Fenetres.NomActif) : "Aucune fenêtre", dev, () => { Fenetres.Epingler(act); F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
+      g.Children.Add(Tuile("airplay", "AirPlay", AirPlay.Actif ? "Visible : " + (AirPlay.Nom.Length > 9 ? AirPlay.Nom.Substring(0, 8) + "…" : AirPlay.Nom) : "Désactivé", AirPlay.Actif, async () => {
+        if (AirPlay.Actif) AirPlay.Arreter(); else if (AirPlay.Chemin() == null || !await AirPlay.Demarrer()) { Cacher(); Programme.OuvrirPrincipal("AirPlay"); return; }
+        F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
+      g.Children.Add(Tuile("dossier", "Fichiers", "Ouvrir", false, () => { Cacher(); Programme.OuvrirFichiers(null, true); }));
       s.Children.Add(g);
 
       void Glissiere(string ic, string nom, double v, Action<double> f) {
