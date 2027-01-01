@@ -56,6 +56,7 @@ namespace Limpide {
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
         if (!Config.I.BureauActif || !discret) OuvrirPrincipal();
+        int q = Array.IndexOf(a, "--fichiers"); if (q >= 0) OuvrirFichiers(q + 1 < a.Length ? a[q + 1] : null, true);
         int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(a[p + 1]);
       };
       app.Run();

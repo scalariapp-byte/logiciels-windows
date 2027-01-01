@@ -16,6 +16,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
@@ -113,11 +114,13 @@ Touches 0x20; Ok (Attendre { -not (Visible 'Aperçu') } 3) 'Espace referme'; (Ne
 # ---- Explorateur de fichiers : d'abord celui de Windows, puis le nôtre, sur le même dossier ----
 function Poids($q) { [math]::Round((Get-Process $q -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB, 1) }
 $sys = "$env:WINDIR\System32"; $w0 = Poids explorer; Start-Process explorer "`"$sys`""; Start-Sleep 9; $w1 = Poids explorer; (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationURL -like '*System32*' } | ForEach-Object { $_.Quit() }; Start-Sleep 2
-$l0 = [math]::Round((Get-Process -Id $p.Id).PrivateMemorySize64 / 1MB, 1); Touches 0x5B, 0x45; Ok (Attendre { Visible "$env:USERNAME – Fichiers" } 6) 'Win + E ouvre Fichiers'; Start-Sleep 2; Photo '40-fichiers'; Montrer '40-fichiers'
+# La machine d'essai ouvre parfois ses propres boîtes de dialogue, qui prendraient les touches
+function Devant($t) { foreach ($x in 'System Properties', 'Performance Options', 'Virtual Memory') { $h = [W]::FindWindow([NullString]::Value, $x); if ($h -ne [IntPtr]::Zero) { [W]::PostMessage($h, 0x10, 0, 0) | Out-Null; Start-Sleep 1 } }; $h = [W]::FindWindow([NullString]::Value, $t); [W]::SetForegroundWindow($h) | Out-Null; Start-Sleep -Milliseconds 400; if ([W]::GetForegroundWindow() -ne $h) { "info    $t n'est pas devant : $([W]::Classe([W]::GetForegroundWindow()))" } }
+Devant 'Shell'; $l0 = [math]::Round((Get-Process -Id $p.Id).PrivateMemorySize64 / 1MB, 1); Touches 0x5B, 0x45; Ok (Attendre { Visible "$env:USERNAME – Fichiers" } 6) 'Win + E ouvre Fichiers'; Start-Sleep 2; Photo '40-fichiers'; Montrer '40-fichiers'
 function Vers($d) { Touches 0x11, 0x4C; Start-Sleep -Milliseconds 400; [Windows.Forms.Clipboard]::SetText($d); Touches 0x11, 0x56; Start-Sleep -Milliseconds 300; Touches 0x0D }
-Vers $sys; Ok (Attendre { Visible 'System32 – Fichiers' } 5) 'un chemin tapé y mène'; Start-Sleep 8; Photo '41-system32'; Montrer '41-system32'; $l1 = [math]::Round((Get-Process -Id $p.Id).PrivateMemorySize64 / 1MB, 1)
+Devant "$env:USERNAME – Fichiers"; Vers $sys; Ok (Attendre { Visible 'System32 – Fichiers' } 5) 'un chemin tapé y mène'; Start-Sleep 8; Photo '41-system32'; Montrer '41-system32'; $l1 = [math]::Round((Get-Process -Id $p.Id).PrivateMemorySize64 / 1MB, 1)
 "info    System32 ouvert : Explorateur de Windows $w0 > $w1 Mo (+$([math]::Round($w1 - $w0, 1))) ; Fichiers $l0 > $l1 Mo (+$([math]::Round($l1 - $l0, 1)))"
-Vers $d; Ok (Attendre { Visible 'apercu-limpide – Fichiers' } 5) 'dossier d''essai'; Start-Sleep 2; Touches 0x23; Start-Sleep 1; Touches 0x24; Touches 0x28; Start-Sleep 1; Photo '42-essai'; Montrer '42-essai'
+Devant 'System32 – Fichiers'; Vers $d; if (-not (Attendre { Visible 'apercu-limpide – Fichiers' } 6)) { Photo '42-essai'; Montrer '42-essai'; throw 'dossier d essai non ouvert' }; Ok $true "dossier d'essai"; Start-Sleep 2; Touches 0x23; Start-Sleep 1; Touches 0x24; Touches 0x28; Start-Sleep 1; Photo '42-essai'; Montrer '42-essai'
 Touches 0x20; Ok (Attendre { Visible 'Aperçu' } 5) 'Fichiers : Espace montre'; Start-Sleep 1; Photo '43-apercu'; Touches 0x28; Start-Sleep 1; Ok (Visible 'Aperçu') 'Fichiers : les flèches suivent'; Touches 0x20; Ok (Attendre { -not (Visible 'Aperçu') } 3) 'Fichiers : Espace referme'
 Touches 0x11, 0x43; Start-Sleep 1; Touches 0x11, 0x56; Ok (Attendre { (Get-ChildItem "$d\2 note*").Count -eq 2 } 8) "Fichiers : copier, coller ($((Get-ChildItem $d).Name -join ', '))"; Start-Sleep 2
 Touches 0x71; Start-Sleep 1; Photo '44-renommer'; Montrer '44-renommer'; [Windows.Forms.SendKeys]::SendWait('renommee{ENTER}'); Ok (Attendre { Test-Path "$d\renommee.txt" } 8) "Fichiers : renommer garde l'extension"; Start-Sleep 2
