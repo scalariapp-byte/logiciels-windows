@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    var tous = new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
+    var tous = new Action[] { LesTouches, LeRepos, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
@@ -305,6 +305,19 @@ static class Tests {
   }
   static T Attendre<T>(System.Threading.Tasks.Task<T> t) { var f = new System.Windows.Threading.DispatcherFrame(); t.ContinueWith(_ => f.Continue = false); System.Windows.Threading.Dispatcher.PushFrame(f); return t.Result; }
   // Chacun à part, pour savoir lequel gêne la fermeture
+  static void LesTouches() {
+    var couleurs = new[] { "#F1F2F4", "#8B9099", "#26282C", "#C4373C", "#E8B93A", "#3E9C5B", "#3A74D0", "#DB6A9C" }; double pire = 99; string ou = ""; var mauvais = new List<string>();
+    foreach (var t in Theme.Tous) { Ok(t.Normale.Length == 6 && t.Choisie.Length == 6 && t.Couleurs.Count == 16, "thème complet : " + t.Nom); if (Teinte.Contraste(Teinte.C(t.Couleurs["Texte"]), Teinte.C(t.Couleurs["Fond"])) < 7 || Teinte.Contraste(Teinte.C(t.Couleurs["Gris"]), Teinte.C(t.Couleurs["Fond"])) < 4.5 || Teinte.Contraste(Teinte.C(t.Couleurs["SurAccent"]), Teinte.C(t.Couleurs["Accent"])) < 4) mauvais.Add(t.Nom); foreach (var c in couleurs) foreach (var k in new[] { -1.0, -.4, 0, .5, 1 }) { var p = Teinte.Peindre(t.Normale, new Clavier { Couleur = c, Clarte = k }); double x = Math.Min(Teinte.Contraste(Teinte.C(p[5]), Teinte.C(p[2])), Teinte.Contraste(Teinte.C(p[5]), Teinte.C(p[3]))); if (x < pire) { pire = x; ou = t.Nom + " " + c + " " + k; } } }
+    Ok(mauvais.Count == 0, "thèmes : textes lisibles partout " + string.Join(", ", mauvais)); Ok(pire >= 3.4, $"touches colorées : l'encre reste lisible, au pire {pire:0.0} ({ou})"); Ok(Teinte.Peindre(Theme.Tous[0].Normale, null) == null && Teinte.Peindre(Theme.Tous[0].Normale, new Clavier()) == null, "touches : sans réglage, rien ne change");
+    var (h, s, v) = Teinte.Tsl(Teinte.C("#3A74D0")); Ok(Teinte.S(Teinte.De(h, s, v)) == "#FF3A74D0", "couleur : aller et retour");
+    var j = new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(Config), new System.Runtime.Serialization.Json.DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true }); Config Lu(string x) => (Config)j.ReadObject(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(x))); var c0 = Lu("{\"Theme\":\"blocs\",\"Claviers\":{\"toile\":{\"Couleur\":\"#C4373C\"}}}"); Ok(c0.Claviers["toile"].Force == 1 && c0.Repos && c0.Eveilles.Count == 0 && c0.FondAvant == null && Theme.ParId(c0.Theme).Id == "toile", "anciens réglages lus, thème disparu remplacé");
+  }
+  static void LeRepos() {
+    Conso.Releve R(long parent, long ne) => new Conso.Releve { Parent = parent, Naissance = ne, Image = "x" }; var tous = new Dictionary<long, Conso.Releve> { [10] = R(1, 5), [11] = R(10, 6), [12] = R(11, 7), [13] = R(10, 8), [14] = R(13, 9), [15] = R(10, 2) };
+    Ok(Repos.Famille(new long[] { 10, 99 }, tous, new HashSet<long> { 13 }).SetEquals(new long[] { 10, 11, 12 }), "repos : la famille d'un programme, sans l'appli qu'il a lancée ni un numéro repris");
+    Ok(Repos.Exclu(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\explorer.exe") && Repos.Exclu(@"C:\x\obs64.exe") && !Repos.Exclu(@"C:\x\chrome.exe"), "repos : Windows et la capture vidéo laissés tranquilles");
+    var r = Conso.Relever(); long moi = System.Diagnostics.Process.GetCurrentProcess().Id; Ok(IntPtr.Size != 8 || r[moi].Presente > 5 << 20 && r.ContainsKey(r[moi].Parent), "repos : mémoire présente et parent lus"); Ok(Sons.Actifs() != null, "repos : sons en cours lus");
+  }
   static void SeulLeTexte() => AuSec(() => Attendre(Lecture.Lire(Ecran.Photo(new System.Windows.Int32Rect(0, 0, 320, 200)))));
   static void SeulLeFilm() => AuSec(() => { var d = Neuf(); var f = new Film(new System.Windows.Int32Rect(0, 0, 320, 240), d + @"\v.mp4"); System.Threading.Thread.Sleep(1500); f.Arreter().Wait(20000); });
   static void SeulLePdf() => AuSec(() => { var p = Neuf() + @"\a.pdf"; PageTournees(p); Attendre(Attendre(PagesPdf.Ouvrir(p)).Page(0, 200)); });

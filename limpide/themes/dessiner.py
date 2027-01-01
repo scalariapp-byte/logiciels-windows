@@ -161,5 +161,12 @@ def redless():
     sauver('redless-touches', neon(*T, 61, [(1012, 262, 76, V), (1120, 330, 66, R), (900, 226, 66, V), (1240, 236, 72, V), (770, 320, 66, R), (1370, 320, 66, B), (630, 232, 70, V), (1510, 226, 66, R), (480, 330, 66, O), (1660, 330, 70, V), (1060, 470, 66, V), (900, 480, 60, R), (1060, 90, 62, R), (1200, 110, 62, V), (300, 210, 66, V), (1850, 240, 66, V), (160, 420, 66, R), (700, 90, 60, V), (1420, 480, 62, V), (1960, 450, 60, R)], .62))
     sauver('redless-fond', neon(*F, 62, [(1190, 70, 110, V), (1330, 150, 96, V), (1080, 230, 90, R), (1230, 330, 84, V), (1370, 430, 70, R), (930, 110, 64, B), (1120, 520, 60, V), (1290, 640, 50, V)], .66))
 
-TOUS = dict(redless=redless, trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, planche=planche)
+# ---- Fonds d'écran, dans fonds/ ----
+def grands():
+    W = (2560, 1440); V, R, B = '#2bff8a', '#ff2d55', '#36c9ff'
+    def g(nom, a, q=84): im = a if isinstance(a, Image.Image) else Image.fromarray(np.clip(a, 0, 255).astype('uint8')); im.convert('RGB').save(f'{ICI}/../fonds/{nom}.jpg', quality=q, optimize=True, progressive=True)
+    g('trou', trou(*W, 1650, 560, 70, .33, 4)); g('pluie', vitre(*W, 13, 1500, 48)); g('automne', tas(*W, 6, 620, 230, 470, lambda r: (int(r.integers(0, W[0])), int(r.integers(0, W[1])))), 76)
+    g('redless', neon(*W, 62, [(1900, 150, 180, V), (2130, 300, 156, V), (1720, 430, 146, R), (1970, 560, 136, V), (2200, 720, 116, R), (1480, 240, 104, B), (1790, 830, 98, V), (2070, 960, 84, V)], .66))
+
+TOUS = dict(grands=grands, redless=redless, trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, planche=planche)
 for n in sys.argv[1:] or TOUS: TOUS[n](); print(n)

@@ -25,10 +25,10 @@ namespace Limpide {
       ["msedge.exe"] = ("Microsoft Edge", "S'il n'est pas ouvert, coupe-le dans la page Avancé."), ["audiodg.exe"] = ("Son de Windows", null), ["csrss.exe"] = ("Cœur de Windows", null), ["lsass.exe"] = ("Connexion et mots de passe", null), ["WmiPrvSE.exe"] = ("Informations sur le matériel", null), ["spoolsv.exe"] = ("Impression", null),
     };
 
-    class Releve { public string Image; public long Octets, Temps, Naissance; }
+    internal class Releve { public string Image; public long Octets, Temps, Naissance, Parent, Presente; }       // Presente : ce qui est vraiment dans la mémoire vive
     Dictionary<long, Releve> avant; DateTime quand;
 
-    static Dictionary<long, Releve> Relever() {
+    internal static Dictionary<long, Releve> Relever() {
       var l = new Dictionary<long, Releve>();
       if (IntPtr.Size != 8) {                     // Windows 32 bits : la structure est différente, on se contente de la mémoire
         foreach (var p in Process.GetProcesses()) using (p) try { if (p.Id != 0) l[p.Id] = new Releve { Image = p.ProcessName + ".exe", Octets = p.PrivateMemorySize64 }; } catch { }
@@ -43,7 +43,7 @@ namespace Limpide {
           if (r != 0) return l;
           for (var p = t; ; p += Marshal.ReadInt32(p)) {
             long pid = Marshal.ReadInt64(p, 80); var nom = Marshal.ReadIntPtr(p, 64);
-            if (pid != 0) l[pid] = new Releve { Image = nom == IntPtr.Zero ? "System" : Marshal.PtrToStringUni(nom, (ushort)Marshal.ReadInt16(p, 56) / 2), Octets = Marshal.ReadInt64(p, 8), Naissance = Marshal.ReadInt64(p, 32), Temps = Marshal.ReadInt64(p, 40) + Marshal.ReadInt64(p, 48) };
+            if (pid != 0) l[pid] = new Releve { Image = nom == IntPtr.Zero ? "System" : Marshal.PtrToStringUni(nom, (ushort)Marshal.ReadInt16(p, 56) / 2), Octets = Marshal.ReadInt64(p, 8), Parent = Marshal.ReadInt64(p, 88), Presente = Marshal.ReadInt64(p, 144), Naissance = Marshal.ReadInt64(p, 32), Temps = Marshal.ReadInt64(p, 40) + Marshal.ReadInt64(p, 48) };
             if (Marshal.ReadInt32(p) == 0) return l;
           }
         } finally { Marshal.FreeHGlobal(t); }

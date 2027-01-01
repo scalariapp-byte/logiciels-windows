@@ -126,6 +126,7 @@ namespace Limpide {
     public static Button Bouton(object contenu, Action clic, string style = "Plat") {
       var b = new Button { Content = contenu, FontFamily = Police, FontSize = 13 };
       b.SetResourceReference(FrameworkElement.StyleProperty, style);
+      if (style == "Touche" || style == "Second") b.Resources.MergedDictionaries.Add(Theme.SurTouche);
       b.Click += (s, e) => clic();
       return b;
     }

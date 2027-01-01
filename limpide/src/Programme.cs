@@ -20,16 +20,21 @@ namespace Limpide {
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
     public static DockBas Dock; public static bool RaccourciPose, SuivantePose; public static string ToucheDevant; public static ImageSource Logo;
 
+    // Entre la fin de l'ancien et le début du nouveau, le gardien patiente au lieu de faire réapparaître la barre des tâches.
+    const string RELAIS = "Limpide.Relais"; static Mutex relais; static bool enSilence;
+    public static bool EnRelais { get { if (!Mutex.TryOpenExisting(RELAIS, out var m)) return false; m.Dispose(); return true; } }
+    /// <summary>Limpide laisse sa place à un Limpide neuf, qui n'a rien accumulé. Seulement quand personne ne regarde et que rien n'est en cours.</summary>
+    public static bool PeutSeRelayer => Seul == null && barre != null && principal == null && recherche == null && lanceur == null && !DesFenetres && !Principal.Occupe && !Copies.EnCours && !AirPlay.Actif && !Eveil.Actif && !Fenetres.DesEpinglees && !Fenetres.PleinEcran && !BarreWindows.EnApercu && Calme.E.Actif == null;
+    public static void Relayer() { enSilence = true; Quitter(() => Process.Start(new ProcessStartInfo(Installation.Ici, "--apres " + Process.GetCurrentProcess().Id + " --discret" + (Installation.Portable ? " --portable" : "")) { UseShellExecute = false })); }
+
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
     static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
     public static void FermerLAutre() { Signaler(QUITTER); for (int i = 0; i < 40 && DejaOuvert(); i++) Thread.Sleep(150); }
 
-    [STAThread]
-    static int Main(string[] a) {
+    public static int Lancer(string[] a) {
       Pieces.Brancher(); try { System.IO.Directory.CreateDirectory(Config.Dossier); System.Runtime.ProfileOptimization.SetProfileRoot(Config.Dossier); System.Runtime.ProfileOptimization.StartProfile((Seul ?? "Limpide") + ".demarrage"); } catch { }       // Windows retient ce qui sert au démarrage, et le prépare sur plusieurs cœurs la fois d'après
       try {
-        if (a.Length > 1 && a[0] == "--apres") { try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(10000); } catch (ArgumentException) { } a = a.Skip(2).ToArray(); }       // relancé par lui-même : l'ancien finit de se fermer
-        if (a.Length > 1 && a[0] == "--gardien") { BarreWindows.Garder(int.Parse(a[1])); return 0; }
+        if (a.Length > 1 && a[0] == "--apres") { relais = new Mutex(true, RELAIS); try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(10000); } catch (ArgumentException) { } a = a.Skip(2).ToArray(); }       // relancé par lui-même : l'ancien finit de se fermer
         if (a.Length == 2 && a[0] == "--admin") return Avance.Executer(a[1]) ? 0 : 1;
         if (a.Length == 4 && a[0] == "--demarrage") { Demarrage.Ecrire(true, a[1], Encoding.UTF8.GetString(Convert.FromBase64String(a[3])), a[2] == "1"); return 0; }
         if (Seul != null) return LancerSeul(a);
@@ -40,7 +45,7 @@ namespace Limpide {
           if (!Installation.Pareil() && !Installation.PlusVieux()) { FermerLAutre(); Installation.Copier(); }
           Process.Start(new ProcessStartInfo(Installation.Cible, string.Join(" ", a.Select(x => "\"" + x.Replace("\"", "") + "\""))) { UseShellExecute = false }); return 0;
         }
-        unique = new Mutex(true, NOM, out var premier);
+        unique = new Mutex(true, NOM, out var premier); relais?.Dispose(); relais = null;
         if (!premier) { int w = Array.IndexOf(a, "--web"); if (w >= 0) Demander("App", "Navigateur", w + 1 < a.Length ? a[w + 1] : null); else if (a.Contains("--parametres")) Demander("App", "Parametres", null); else if (Array.IndexOf(a, "--appli") is int ap && ap >= 0 && ap + 1 < a.Length && Noms.Contains(a[ap + 1])) Demander("App", a[ap + 1], ap + 2 < a.Length ? a[ap + 2] : null); else if (!discret) Signaler(MONTRER); return 0; }
         Ouvrir(discret, a);
         return 0;
@@ -126,14 +131,14 @@ namespace Limpide {
       Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
       barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
-      BarreWindows.Rendre();
+      if (!enSilence) BarreWindows.Rendre();
     }
     public static void RangerBarre() => barre?.Ranger();
     public static string ToucheCapture;
     /// <summary>Ce qui attend en silence : la touche de capture, les rappels. Rien ne tourne pour une fonction coupée.</summary>
     public static void Veilleurs() {
       bool b = barre != null; Memo.Veiller((b || Seul == "Agenda" || Fonctions.Ouvertes.Any(x => x.Id == "Agenda")) && Fonctions.Active("Agenda"));
-      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
+      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Repos.Veiller(b); Memoire.Veiller(b); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
       if (Fonctions.Active("Captures")) foreach (var r in new[] { ("Impr. écran", 0u), ("Ctrl + Impr. écran", 2u) }) if (Natif.RegisterHotKey(messages.Handle, 4, r.Item2 | 0x4000, 0x2C)) { ToucheCapture = r.Item1; break; }
       Aspiration.Noter("touche de capture : " + (ToucheCapture ?? "aucune"));
     }

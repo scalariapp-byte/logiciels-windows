@@ -44,6 +44,10 @@ namespace Limpide {
       var gros = new Pen(encre, 1.35 / echelle); var fin = new Pen(encre, 1 / echelle); gros.Freeze(); fin.Freeze();
       d.DrawGeometry(null, gros, rayons); d.DrawGeometry(null, fin, fils);
     }
+    /// <summary>Une grande toile, avec l'ombre qui la décolle du fond.</summary>
+    public static void Tendre(DrawingContext d, Point ou, double echelle) {
+      d.PushTransform(new TranslateTransform(ou.X, ou.Y)); d.PushTransform(new ScaleTransform(echelle, echelle)); d.PushTransform(new TranslateTransform(1.2, 2.4)); Tracer(d, noir, 1); d.Pop(); d.PushOpacity(.72); Tracer(d, Brushes.White, 1); d.Pop(); d.Pop(); d.Pop();
+    }
     protected override void OnRender(DrawingContext d) {
       var r = new Rect(RenderSize); if (r.Width < 1 || r.Height < 1) return;
       double coin = Coin * Theme.Actuel.Arrondi; d.PushClip(new RectangleGeometry(r, coin, coin));
@@ -106,6 +110,7 @@ namespace Limpide {
 
     /// <summary>Thème montré par cette touche ; null = celui du bureau.</summary>
     public Theme Habit;
+    public Touche() { Resources.MergedDictionaries.Add(Theme.SurTouche); }
 
     static Thickness Flancs(double h, double bas) => new Thickness(h * .12, h * (.05 + .09 * bas), h * .12, h * (.2 - .09 * bas));      // 0 = relevée, 1 = enfoncée ; le dessus descend sans changer de taille
     protected override Size MeasureOverride(Size c) {
@@ -122,7 +127,7 @@ namespace Limpide {
     }
     protected override void OnRender(DrawingContext d) {
       double l = RenderSize.Width, h = RenderSize.Height; if (l < 6 || h < 6) return;
-      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), lueur = (double)GetValue(LueurProperty); var f = Flancs(h, bas); double coin = Math.Min(9, h * .15) * th.Arrondi;
+      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), lueur = Math.Max(th.Lumiere.Veille, (double)GetValue(LueurProperty)); var f = Flancs(h, bas); double coin = Math.Min(9, h * .15) * th.Arrondi;
       var tout = new Rect(.5, .5, l - 1, h - 1); var haut = new Rect(f.Left, f.Top, Math.Max(1, l - f.Left - f.Right), Math.Max(1, h - f.Top - f.Bottom));
       bool decor = h >= 30; ImageBrush motif = null;                      // trop petit : un bout de motif ressemblerait à une rayure
       if (decor) { var o = GetOrigine(this); motif = Toile.Morceau(th.Touches(), new Rect(o.X, o.Y, l, h)); }

@@ -25,6 +25,11 @@ public static class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, System.Text.StringBuilder l);
   public static string Texte(IntPtr h) { var s = new System.Text.StringBuilder(2000); SendMessage(FindWindowEx(h, IntPtr.Zero, "Edit", null), 0xD, (IntPtr)2000, s); return s.ToString(); }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool SystemParametersInfo(uint a, uint n, System.Text.StringBuilder s, uint f);
+  public static string Fond() { var s = new System.Text.StringBuilder(520); SystemParametersInfo(0x73, 520, s, 0); return s.ToString(); }
+  [StructLayout(LayoutKind.Sequential)] struct FREIN { public uint V, M, E; }
+  [DllImport("kernel32.dll")] static extern bool GetProcessInformation(IntPtr p, int q, ref FREIN f, int t);
+  public static uint Frein(IntPtr p) { var f = new FREIN { V = 1 }; return GetProcessInformation(p, 4, ref f, 12) ? f.E : 99; }
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
 }
@@ -58,14 +63,14 @@ try { Set-DisplayResolution -Width 1600 -Height 900 -Force; Start-Sleep 3 } catc
 Ok (Barre) 'au départ, la barre des tâches est là'
 $zoneAvant = [W]::Zone()
 New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true}' | Set-Content "$cfg\config.json" -Encoding ascii
-$env:LIMPIDE_ESSAI = '1'; $p = Start-Process $Exe '--portable --discret' -PassThru
+$env:LIMPIDE_ESSAI = '1'; $env:LIMPIDE_REPOS = '15'; $p = Start-Process $Exe '--portable --discret' -PassThru
 Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') }) 'barre des menus et Dock affichés'
 Ok (Attendre { -not (Barre) } 5) 'barre des tâches cachée'; Start-Sleep 3; Ok (-not (Barre)) 'et elle le reste'
 Start-Sleep 5; Photo '1-bureau'
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json
 Ok ($c.Dock.Count -ge 3) "Dock de départ rempli : $($c.Dock -join ', ')"
 function Peser($quoi) { Start-Sleep 5; $p.Refresh(); $g = Get-Process Limpide | Where-Object Id -ne $p.Id; $m = [math]::Round($p.PrivateMemorySize64 / 1MB); "info    mémoire, $quoi : $m Mo réservés, $([math]::Round($p.WorkingSet64 / 1MB)) Mo en RAM ; gardien $([math]::Round(($g | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)) Mo" }
-Peser 'bureau seul'
+Peser 'bureau seul'; $ga = Get-Process Limpide | Where-Object Id -ne $p.Id | Select-Object -First 1; Ok ($ga.PrivateMemorySize64 -lt 16MB) "gardien minuscule : $([math]::Round($ga.PrivateMemorySize64 / 1MB, 1)) Mo réservés, $([math]::Round($ga.WorkingSet64 / 1MB, 1)) en mémoire vive"
 # ---- System32 dans l'explorateur de Windows, puis dans le nôtre, sans rien avoir ouvert avant ----
 function Poids($q) { [math]::Round((Get-Process $q -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB, 1) }
 $sys = "$env:WINDIR\System32"; $w0 = Poids explorer; Start-Process explorer "`"$sys`""; Start-Sleep 9; $w1 = Poids explorer; (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationURL -like '*System32*' } | ForEach-Object { $_.Quit() }; Start-Sleep 2
@@ -211,7 +216,14 @@ Cliquer 'Limpide' 'Mises à jour'; Start-Sleep 1; if (Bouton 'Limpide' 'Chercher
 # Les applis de Windows habillées, puis masquées
 try { $av = Start-Process notepad -PassThru; Start-Process calc; Start-Sleep 5; Photo '48-habillees'; Montrer '48-habillees'; Get-Process notepad, calc*, CalculatorApp, win32calc -ErrorAction SilentlyContinue | Stop-Process -Force
   Cliquer 'Limpide' 'Masquer'; Start-Sleep 3; Photo '49-masquer'; Montrer '49-masquer'; $un = 'File Explorer', 'Explorateur de fichiers', 'Notepad', 'Bloc-notes' | Where-Object { Bouton 'Limpide' "Afficher $_" } | Select-Object -First 1; "info    on masque : $un"; (Bouton 'Limpide' "Afficher $un").GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Ok (@((Get-Content "$cfg\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json).Masquees).Count -eq 1) "masquer : $un"; (Bouton 'Limpide' "Afficher $un").GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Ok (@((Get-Content "$cfg\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json).Masquees).Count -eq 0) "réafficher : $un" } catch { Ok $false "habiller et masquer : $_" }
-$ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Redless' = 'redless'; 'Toile' = 'toile' }
+$ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Redless' = 'redless'; 'Aurore' = 'aurore'; 'Abysses' = 'abysses'; 'Cerisier' = 'sakura'; 'Dunes' = 'dunes'; 'Marbre noir' = 'marbre'; 'Nébuleuse' = 'nebuleuse'; 'Papier découpé' = 'papier'; 'Toile' = 'toile' }
+# ---- Couleur des touches, éclairage et fond d'écran ----
+try {
+  $f0 = [W]::Fond(); function LaConfig { Get-Content "$cfg\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json }; Cliquer 'Limpide' 'Thèmes'; Start-Sleep 2; Cliquer 'Limpide' 'Touches : Bleu'; Cliquer 'Limpide' 'Lumière : Turquoise'; (Bouton 'Limpide' 'Toujours allumé').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; Photo '96-touches'; Montrer '96-touches'
+  $c = (LaConfig).Claviers.PSObject.Properties | Select-Object -First 1; Ok ($c.Value.Couleur -eq '#3A74D0' -and $c.Value.Lueur -eq '#3CF5E6' -and $c.Value.Toujours) "touches bleues, lumière turquoise, toujours allumées ($($c.Name))"; Cliquer 'Limpide' 'Comme au début'; Start-Sleep 1; Ok (@((LaConfig).Claviers.PSObject.Properties).Count -eq 0) 'touches comme au début'
+  Cliquer 'Limpide' "Fond d'écran Aurore"; Start-Sleep 3; Ok ([W]::Fond() -like '*\fonds\aurore.jpg') "fond d'écran posé : $([W]::Fond())"; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; Photo '97-fond'; Montrer '97-fond'; Start-Process $Exe '--portable' -Wait; Start-Sleep 1; Cliquer 'Limpide' "Fond d'écran Toile"; Start-Sleep 3; Ok ([W]::Fond() -like '*\fonds\toile.jpg') "fond composé : toile"
+  Cliquer 'Limpide' 'Le remettre'; Start-Sleep 2; Ok ([W]::Fond() -eq $f0) "fond d'écran d'origine remis ($f0)"
+} catch { Ok $false "touches et fonds : $($_.Exception.Message)" }
 # Chaque bouton à sa place, chaque appli à la sienne
 try {
   $b = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; function Menu($t) { Start-Sleep -Milliseconds 700; $x = [Windows.Automation.AutomationElement]::RootElement.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::MenuItem))) | Where-Object { $_.Current.Name -eq $t } | Select-Object -First 1; if (-not $x) { throw "entrée introuvable : $t" }; $x.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
@@ -244,9 +256,25 @@ Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre {
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
 Ok ($p.PrivateMemorySize64 -lt 200MB) 'mémoire raisonnable au repos'
+# ---- Un gros logiciel oublié se met au repos, et repart quand on y revient ----
+try {
+  Set-Content "$env:TEMP\gros.ps1" 'Add-Type -AssemblyName System.Windows.Forms; $g = New-Object "System.Collections.Generic.List[byte[]]"; 1..30 | ForEach-Object { $b = New-Object byte[] 10000000; for ($i = 0; $i -lt $b.Length; $i += 4096) { $b[$i] = 7 }; $g.Add($b) }; $f = New-Object Windows.Forms.Form; $f.Text = "gros logiciel"; $f.WindowState = "Minimized"; $f.ShowDialog()' -Encoding ascii
+  Copy-Item "$PSHOME\powershell.exe" "$env:TEMP\gros.exe" -Force; $gros = Start-Process "$env:TEMP\gros.exe" "-NoProfile -ExecutionPolicy Bypass -File `"$env:TEMP\gros.ps1`"" -PassThru; Ok (Attendre { [W]::FindWindow([NullString]::Value, 'gros logiciel') -ne [IntPtr]::Zero } 40) 'gros logiciel ouvert'; Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1 | ForEach-Object { [W]::SetForegroundWindow($_.MainWindowHandle) | Out-Null }; Start-Sleep 2; $gros.Refresh(); $m0 = [math]::Round($gros.WorkingSet64 / 1MB); $w0 = [W]::Frein($gros.Handle)
+  $dort = Attendre { [W]::Frein($gros.Handle) -eq 5 -or [W]::Frein($gros.Handle) -eq 1 } 80; Start-Sleep 3; $gros.Refresh(); $m1 = [math]::Round($gros.WorkingSet64 / 1MB); Ok ($dort -and $m1 -lt $m0 / 3 -and (Test-Path "$cfg\repos.txt")) "gros logiciel oublié, mis au repos : $m0 > $m1 Mo en mémoire vive (freins $w0 > $([W]::Frein($gros.Handle)))"
+  $h = [W]::FindWindow([NullString]::Value, 'gros logiciel'); [W]::ShowWindow($h, 9) | Out-Null; [W]::SetForegroundWindow($h) | Out-Null; Ok (Attendre { [W]::Frein($gros.Handle) -eq 0 } 5) 'rappelé devant, il repart aussitôt à pleine vitesse'; Ok (-not $gros.HasExited) 'et il n''a jamais été fermé'; $gros.Kill()
+} catch { Ok $false "repos : $($_.Exception.Message)" }
 # Plantage : on tue Limpide, le gardien doit rendre la barre
 "info    zone avant l'arrêt : $([W]::Zone())"; Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
 $t0 = Get-Date; $suite = @(); while (((Get-Date) - $t0).TotalSeconds -lt 5) { $z = [W]::Zone(); if ($z -ne $suite[-1]) { $suite += $z }; Start-Sleep -Milliseconds 50 }; "info    zone après l'arrêt : $($suite -join ' > ')"; Ok ([W]::Zone() -eq $zoneAvant) "zone de travail d'origine retrouvée ($([W]::Zone()), avant $zoneAvant)"; Photo '14-rendu'
+# ---- Limpide a grossi, personne n'est là : il laisse sa place à un Limpide neuf ----
+try {
+  $env:LIMPIDE_RELAIS = '1'; $p = Start-Process $Exe '--portable --discret' -PassThru; Ok (Attendre { Visible 'Limpide, Dock' } 20) 'bureau rouvert'; Start-Sleep 14; $p.Refresh(); $r0 = [math]::Round($p.PrivateMemorySize64 / 1MB)
+  Start-Process $Exe '--portable' -Wait; Start-Sleep 2; foreach ($x in 'Thèmes', 'Fonctionnalités', 'Accueil', 'Thèmes') { Cliquer 'Limpide' $x; Start-Sleep 2 }; $p.Refresh(); $r1 = [math]::Round($p.PrivateMemorySize64 / 1MB); Cliquer 'Limpide' 'Fermer'
+  $vue = 0; $neuf = $false; $fin = (Get-Date).AddSeconds(75); while ((Get-Date) -lt $fin) { if (Barre) { $vue++ }; if ($p.HasExited -and (Visible 'Limpide, Dock')) { $neuf = $true; break }; Start-Sleep -Milliseconds 100 }; 1..30 | ForEach-Object { if (Barre) { $vue++ }; Start-Sleep -Milliseconds 100 }; Start-Sleep 8
+  $q = Get-Process Limpide | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 1; Ok ($neuf -and $q.Id -ne $p.Id) "renouvelé tout seul : $r0 Mo au départ, $r1 après usage, $([math]::Round($q.PrivateMemorySize64 / 1MB)) après ; barre de Windows aperçue $vue fois"; Ok (-not (Barre) -and (Visible 'Limpide, barre des menus')) 'le bureau est en place, la barre de Windows cachée'; Ok (@(Get-Process Limpide).Count -eq 2) 'un Limpide et un gardien, pas plus'
+  if (Test-Path "$cfg\aspiration.txt") { Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'renouvellement|au repos|réveillé' | Select-Object -Last 8 | ForEach-Object { "info    $_" } }
+} catch { Ok $false "renouvellement : $($_.Exception.Message)" }
+$env:LIMPIDE_RELAIS = $null; Get-Process Limpide | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 1 | Stop-Process -Force; Ok (Attendre { Barre } 10) 'barre de Windows rendue'; Start-Sleep 2
 # Installation puis désinstallation
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'

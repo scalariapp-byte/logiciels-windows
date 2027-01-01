@@ -201,6 +201,7 @@ namespace Limpide {
     }
 
     // ---- Mises à jour ----
+    public static bool Occupe => installe || airplayEnCours;
     static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
     static UIElement LigneMaj(Action refaire) {
       var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Vérifier", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) MessageBox.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); MessageBox.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
@@ -234,6 +235,7 @@ namespace Limpide {
     // ---- Thèmes ----
     void Themes(StackPanel s) {
       Intro(s, "Un clic et tout le bureau change : Dock, barre, recherche et fenêtres.");
+      void Encore() { double y = vue.VerticalOffset; Rafraichir(); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 0, -5, 0) };
       foreach (var t in Theme.Tous) {
         var clavier = new Canvas { Width = 168, Height = 88 };            // un coin de clavier, autour du coeur du décor
@@ -243,9 +245,11 @@ namespace Limpide {
         }
         var c = new StackPanel(); c.Children.Add(new Viewbox { Child = clavier }); var n = UI.Texte(t.Nom, 14, "Texte", true); n.Margin = new Thickness(0, 11, 0, 1); c.Children.Add(n); var d = UI.Texte(t.Detail, 12, "Gris"); d.MinHeight = 32; d.VerticalAlignment = VerticalAlignment.Top; c.Children.Add(d);
         var carte = UI.Carte(c, 12); if (t == Theme.Actuel) { carte.BorderThickness = new Thickness(2); carte.Padding = new Thickness(11); carte.SetResourceReference(Border.BorderBrushProperty, "Accent"); }
-        var b = UI.Bouton(carte, () => { Config.I.Theme = t.Id; Config.I.Ecrire(); Theme.Appliquer(t.Id); double y = vue.VerticalOffset; Rafraichir(); vue.ScrollToVerticalOffset(y); }); b.Padding = new Thickness(0); b.Margin = new Thickness(5); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, "Thème " + t.Nom); g.Children.Add(b);
+        var b = UI.Bouton(carte, () => { Config.I.Theme = t.Id; Config.I.Ecrire(); Theme.Appliquer(t.Id); if (Config.I.FondAssorti) Fonds.Poser(t); Encore(); }); b.Padding = new Thickness(0); b.Margin = new Thickness(5); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, "Thème " + t.Nom); g.Children.Add(b);
       }
-      s.Children.Add(g);
+      Rubrique(s, "Tes touches, avec « " + Theme.Actuel.Nom + " »"); s.Children.Add(Teinte.Reglages(Encore));
+      Rubrique(s, "Les thèmes"); s.Children.Add(g);
+      Rubrique(s, "Fond d'écran"); Fonds.Page(s, Encore);
     }
 
     // ---- Problèmes ----
@@ -269,6 +273,7 @@ namespace Limpide {
     // ---- Alléger ----
     void Alleger(StackPanel s) {
       Intro(s, "Ce que Windows fait tourner sans te le demander. Les choix cochés ne t'enlèvent rien d'utile ; les autres ont un petit prix, écrit dessous. Tout se remet comme avant.");
+      if (Programme.Seul == null) { Rubrique(s, "Tes gros logiciels"); Repos.Page(s); Rubrique(s, "Windows"); }
       var sur = new[] { "edge", "widgets", "partage", "donnees", "inventaire", "services" }; var veut = new List<(CheckBox c, Reglage r, ReglagePC pc)>(); var faits = new List<string>(); var reste = new List<UIElement>(); Button go = null; var etat = UI.Texte("", 13.5, "Gris"); void Dire() { int n = veut.Count(x => x.c.IsChecked == true); go.IsEnabled = n > 0; etat.Text = veut.Count == 0 ? "Tout est déjà allégé" : n == 0 ? "Rien de coché" : n == 1 ? "1 choix" : n + " choix"; }
       void Poser(string t, string d, bool actif, bool coche, Reglage r, ReglagePC pc) { if (actif) { faits.Add(t); return; } var c = UI.Inter(coche, v => Dire(), t); veut.Add((c, r, pc)); reste.Add(UI.Ligne(null, t, d, c)); }
       foreach (var r in Reglage.Tous.Where(r => r.Titre.Contains("publicités") || r.Titre.Contains("jeux") || r.Titre.Contains("animations"))) Poser(r.Titre, r.Detail, r.Actif, !r.Titre.Contains("animations"), r, null); foreach (var r in Avance.Tous.Where(r => sur.Contains(r.Id) || r.Id == "fond")) Poser(r.Titre, r.Detail, r.Actif, sur.Contains(r.Id), null, r);
@@ -330,7 +335,7 @@ namespace Limpide {
     }
 
     // ---- Retour arrière ----
-    static UIElement LigneRemettre() => UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second"));
+    static UIElement LigneRemettre() => UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); Fonds.Rendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second"));
     internal static UIElement Remettre() => UI.Groupe(new[] { LigneRemettre() });
     void Retour(StackPanel s) {
       Intro(s, "Tout ce que Limpide change est réversible.");

@@ -32,9 +32,9 @@
 <img src="../docs/readme/limpide-themes.webp" width="820" alt="Les thèmes de Limpide">
 </p>
 
-<h3 align="center">Neuf thèmes, comme neuf claviers</h3>
+<h3 align="center">Seize thèmes, comme seize claviers</h3>
 
-<p align="center">Toile, Trou noir, Café renversé, Maille, Jean noir, Pluie, Automne, Planche-contact, Redless. Chaque icône est posée sur une touche en relief, et le décor passe d'une touche à l'autre. La touche s'éclaire sous la souris et s'enfonce quand tu lances l'appli. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
+<p align="center">Toile, Trou noir, Café renversé, Maille, Jean noir, Pluie, Automne, Planche-contact, Redless, Aurore, Abysses, Cerisier, Dunes, Marbre noir, Nébuleuse, Papier découpé. Chacun a son fond d'écran. Tu choisis aussi la couleur des touches, celle de la lumière et sa force. Chaque icône est posée sur une touche en relief, et le décor passe d'une touche à l'autre. La touche s'éclaire sous la souris et s'enfonce quand tu lances l'appli. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
 
 <br>
 
@@ -80,7 +80,11 @@
 
 <h3 align="center">Un entretien sans poudre aux yeux</h3>
 
-<p align="center">Ce qui consomme le plus, Windows compris et expliqué en clair. Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
+<p align="center">Ce qui consomme le plus, Windows compris et expliqué en clair. Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » : ça n'accélère rien.</p>
+
+<h3 align="center">Les gros logiciels oubliés se reposent</h3>
+
+<p align="center">Ouvert mais caché depuis 5 à 10 minutes, un gros logiciel rend la mémoire qu'il n'utilise pas et passe sur les cœurs économes du processeur. Il n'est ni fermé ni figé, et repart dès que tu y reviens. Ce qui joue un son, calcule ou se voit à l'écran n'est pas touché.</p>
 
 <h3 align="center">Ce que Windows ne propose pas</h3>
 
@@ -132,7 +136,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 <details>
 <summary>Compiler soi-même</summary>
 
-Les décors des thèmes sont dessinés par `themes/dessiner.py`.
+Les décors des thèmes et les fonds d'écran sont dessinés par `themes/dessiner.py` et `themes/paysages.py`.
 
 ```
 dotnet build limpide/Limpide.csproj -c Release

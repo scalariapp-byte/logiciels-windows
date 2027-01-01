@@ -1,0 +1,27 @@
+using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace Limpide {
+  /// <summary>
+  /// Le tout premier code exécuté. Le gardien (le petit Limpide invisible qui rend la barre des tâches après un plantage) ne va pas plus loin :
+  /// il ne charge ni l'interface ni les réglages tant qu'il n'a rien à réparer, et reste donc minuscule.
+  /// </summary>
+  static class Entree {
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool b, uint pid);
+    [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+
+    [STAThread]
+    static int Main(string[] a) {
+      if (a.Length > 1 && a[0] == "--gardien") {
+        var h = OpenProcess(0x100000, false, uint.Parse(a[1])); if (h != IntPtr.Zero) { SetProcessWorkingSetSize(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); WaitForSingleObject(h, 0xFFFFFFFF); CloseHandle(h); }
+        Reparer(); return 0;
+      }
+      return Programme.Lancer(a);
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)] static void Reparer() => BarreWindows.Reparer();
+  }
+}

@@ -47,10 +47,10 @@ namespace Limpide {
       catch (Exception e) { Journal.Note("gardien", e); }
     }
 
-    public static void Garder(int pid) {
-      Memoire.Ranger();                        // il ne fera plus rien avant la fin de Limpide
-      try { using (var p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { }
-      if (Programme.DejaOuvert()) return;      // Limpide a été relancé entre-temps (mise à jour) : il s'en occupe
+    /// <summary>Limpide vient de s'arrêter. C'est le gardien qui appelle, voir Entree.</summary>
+    public static void Reparer() {
+      for (int i = 0; i < 40; i++) { if (Programme.DejaOuvert()) return; System.Threading.Thread.Sleep(i < 4 || Programme.EnRelais ? 250 : 0); }      // relancé entre-temps (mise à jour, renouvellement) : il s'en occupe
+      try { Repos.Reprendre(); } catch { }
       try { Aspiration.ToutRendre(); } catch { }
       Config.Oublier();
       if (Config.I.EtatBarre >= 0) Rendre();

@@ -74,6 +74,7 @@ namespace Limpide {
 
     public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Aspiration.Sortir(h, () => { Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }); else Natif.SetForegroundWindow(h); }
     // ---- Toujours devant ----
+    public static bool DesEpinglees => Epinglees.Count > 0;
     static readonly HashSet<IntPtr> Epinglees = new HashSet<IntPtr>();       // remises à leur place en quittant
     public static bool Devant(IntPtr h) => (Natif.GetWindowLong(h, -20) & 8) != 0;
     public static void Epingler(IntPtr h) {

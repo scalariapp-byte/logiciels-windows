@@ -44,7 +44,7 @@ namespace Limpide {
       ("Gestes et raccourcis", "gestes coins actifs apercu accents alt glisser espace", "main", () => Programme.OuvrirPrincipal("Gestes")),
       ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal("Avancé")),
       ("Choisir la place des boutons", "disposition boutons emplacement barre dock centre deplacer", "centre", () => Programme.OuvrirPrincipal("Disposition")), ("Choisir où s'ouvrent les applis", "fenetres taille place ouvrir position ecran applis", "fenetres", () => Programme.OuvrirPrincipal("Fenêtres")),
-      ("Changer de thème", "theme couleur style apparence toile trou noir cafe maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal("Thèmes")) };
+      ("Changer de thème", "theme couleur style apparence toile trou noir cafe maille jean pluie automne planche redless jeu aurore abysses cerisier sakura dunes marbre nebuleuse papier fond ecran wallpaper touches eclairage lumiere", "palette", () => Programme.OuvrirPrincipal("Thèmes")) };
 
     readonly Action ferme; bool fini;
     public Recherche(Action ferme) {

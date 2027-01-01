@@ -27,6 +27,11 @@ namespace Limpide {
     [DataMember] public Ville LaVille;             // pour la météo ; null = pas encore choisie
     [DataMember] public double TailleDock = 58;
     [DataMember] public string Theme = "toile";
+    [DataMember] public Dictionary<string, Clavier> Claviers = new Dictionary<string, Clavier>();       // couleur et lumière des touches, par thème
+    [DataMember] public bool FondAssorti;          // le fond d'écran change avec le thème
+    [DataMember] public string FondAvant;          // celui de l'utilisateur ; null = intact
+    [DataMember] public bool Repos = true;         // les gros logiciels oubliés dépensent moins
+    [DataMember] public List<string> Eveilles = new List<string>();     // ceux à ne jamais mettre au repos
     [DataMember] public bool MajAuto = true;       // remplace Limpide quand une nouvelle version sort
     [DataMember] public bool Leger = true;         // le moins de mémoire possible
     [DataMember] public string Raccourci = "alt";  // alt+espace ou ctrl+espace
@@ -35,7 +40,7 @@ namespace Limpide {
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
 
     const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
     public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }
@@ -49,7 +54,7 @@ namespace Limpide {
 
     public static Config Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" })
-        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { c.avant = c.Theme; c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
+        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { c.avant = c.Theme; c.Claviers = c.Claviers ?? new Dictionary<string, Clavier>(); c.Eveilles = c.Eveilles ?? new List<string>(); c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
       return new Config();
     }
     public static void Oublier() => _i = null;
