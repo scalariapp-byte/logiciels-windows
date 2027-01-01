@@ -119,41 +119,6 @@ def maille_(l, h, graine):
     return (34 + noeud * (62 + 52 * vague) - 26 * trous + 5 * r.standard_normal((h, l)))[..., None] * np.array([1.02, 1., .99])
 def maille(): sauver('maille-touches', maille_(*T, 31)); sauver('maille-fond', maille_(*F, 32))
 
-# ---- Blocs ----
-B = 16
-def bloc(r, nom):
-    def n(cs, p=None): return np.array([C(c) for c in cs])[r.choice(len(cs), (B, B), p=p)]
-    terre = n(['#866043', '#79553a', '#966c4a', '#5f432f', '#8f6a4c'])
-    if nom == 'terre': return terre
-    if nom == 'herbe':
-        v = n(['#6aa83c', '#5d9a33', '#78b848', '#528a2c']); m = np.arange(B)[:, None] < (3 + r.integers(0, 3, B))[None]; return np.where(m[..., None], v, terre)
-    if nom == 'feuilles': return n(['#3d7a26', '#2f651c', '#4b8f2f', '#244f15'])
-    if nom == 'bois': return np.broadcast_to(np.array([C(c) for c in ['#5a4327', '#6b5130', '#4a361e', '#7a5d38']])[r.integers(0, 4, B)][None], (B, B, 3)) + r.normal(0, 4, (B, B, 1))
-    p = n(['#7d7d7d', '#747474', '#888888', '#696969'])
-    for _ in range(3): a, b = r.integers(0, B - 5), r.integers(0, B); p[b, a:a + 5] = C('#5f5f5f')
-    if nom in ('or', 'diamant', 'rubis'):
-        c = {'or': ['#fcee4b', '#d9a520'], 'diamant': ['#5decf5', '#2bc7ac'], 'rubis': ['#ff4a3a', '#a81a10']}[nom]
-        for _ in range(5): a, b = r.integers(1, B - 3, 2); p[b:b + 2, a:a + 3] = C(c[0]); p[b + 1, a:a + 2] = C(c[1])
-    return p
-def paysage(l, h, graine, px, sol, arbres):
-    r = np.random.default_rng(graine); t = B * px; nx, ny = l // t + 2, h // t + 2; im = np.zeros((ny * B, nx * B, 3), 'f4'); yy = np.linspace(0, 1, ny * B)[:, None]; im[:] = degre(yy * np.ones((1, nx * B)), [(0, '#5aa7f0'), (.6, '#a9d6fb'), (1, '#c9e8ff')])
-    for _ in range(nx // 3): a, b = r.integers(0, nx * B - 30), r.integers(2, max(3, ny * 4)); im[b:b + 4, a:a + int(r.integers(14, 34))] = (250, 252, 255)
-    def pose(i, j, nom):
-        if 0 <= i < nx and 0 <= j < ny: im[j * B:j * B + B, i * B:i * B + B] = bloc(r, nom) * (1 - .05 * (i * 7 + j * 3 & 1))
-    for i in range(nx):
-        s = sol(i, nx, ny); pose(i, s, 'herbe')
-        for j in range(s + 1, ny): pose(i, j, 'terre' if j < s + 3 - (i * 5 % 3 == 0) else r.choice(['pierre', 'or', 'diamant', 'rubis'], p=[.84, .05, .06, .05]))
-    for i in arbres(nx):
-        s = sol(i, nx, ny)
-        for q in (1, 2, 3): pose(i, s - q, 'bois')
-        for dx in (-2, -1, 0, 1, 2):
-            for q in (3, 4): pose(i + dx, s - q, 'feuilles') if not (dx == 0 and q == 3) else None
-        for dx in (-1, 0, 1): pose(i + dx, s - 5, 'feuilles')
-    return np.repeat(np.repeat(im, px, 0), px, 1)[:h, :l]
-def blocs():
-    sauver('blocs-touches', paysage(*T, 41, 5, lambda i, nx, ny: 3 - (i * 7 % 5 == 1), lambda nx: ()))
-    sauver('blocs-fond', paysage(*F, 43, 4, lambda i, nx, ny: int(ny * .62 - 2.4 * math.sin(i * .33) - 1.4 * math.sin(i * .8)), lambda nx: (5, 13, 19)))
-
 # ---- Planche-contact (le site MyBlackWhite) ----
 def film(l, h, graine, hb, coeur, rond):
     r = np.random.default_rng(graine); im = Image.new('RGBA', (l, h), (8, 8, 10, 255)); d = ImageDraw.Draw(im); y = coeur[1] - hb / 2; y -= math.ceil(y / (hb + 16)) * (hb + 16)
@@ -196,5 +161,5 @@ def redless():
     sauver('redless-touches', neon(*T, 61, [(1012, 262, 76, V), (1120, 330, 66, R), (900, 226, 66, V), (1240, 236, 72, V), (770, 320, 66, R), (1370, 320, 66, B), (630, 232, 70, V), (1510, 226, 66, R), (480, 330, 66, O), (1660, 330, 70, V), (1060, 470, 66, V), (900, 480, 60, R), (1060, 90, 62, R), (1200, 110, 62, V), (300, 210, 66, V), (1850, 240, 66, V), (160, 420, 66, R), (700, 90, 60, V), (1420, 480, 62, V), (1960, 450, 60, R)], .62))
     sauver('redless-fond', neon(*F, 62, [(1190, 70, 110, V), (1330, 150, 96, V), (1080, 230, 90, R), (1230, 330, 84, V), (1370, 430, 70, R), (930, 110, 64, B), (1120, 520, 60, V), (1290, 640, 50, V)], .66))
 
-TOUS = dict(redless=redless, trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, blocs=blocs, planche=planche)
+TOUS = dict(redless=redless, trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, planche=planche)
 for n in sys.argv[1:] or TOUS: TOUS[n](); print(n)

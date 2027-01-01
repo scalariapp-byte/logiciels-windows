@@ -54,7 +54,7 @@ namespace Limpide {
         int moi; using (var ici = Process.GetCurrentProcess()) moi = ici.SessionId; var la = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(e)).FirstOrDefault(x => x.SessionId == moi); if (la != null) { aNous = false; p = la; try { la.EnableRaisingEvents = true; la.Exited += Fini; } catch { } Change?.Invoke(); return true; }
         var q = new Process { StartInfo = new ProcessStartInfo(e, options) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(e) }, EnableRaisingEvents = true };
         q.Exited += Fini; q.Start(); Lier(q); p = q; aNous = true; Change?.Invoke(); await Task.Delay(2500); return p == q;       // s'il manque quelque chose, il s'arrête aussitôt
-      } catch (Exception x) { Journal.Note("airplay", x); p = null; Change?.Invoke(); return false; }
+      } catch (Exception x) { Journal.Note("recopie", x); p = null; Change?.Invoke(); return false; }
     }
     static bool aNous;
     static void Fini(object s, EventArgs x) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => { if (p != s) return; p.Dispose(); p = null; Change?.Invoke(); }));

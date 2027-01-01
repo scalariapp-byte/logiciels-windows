@@ -47,7 +47,7 @@ namespace Limpide {
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
       var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
-      f.Appli = pid == Nous ? Notre(h) : Deguise.EstAirPlay(f.Exe) ? new Appli { Id = Disposition.DockId("AirPlay"), Nom = "AirPlay", Cle = "airplay" } : Applis.Trouver(f.Id, f.Exe);
+      f.Appli = pid == Nous ? Notre(h) : Deguise.EstAirPlay(f.Exe) ? new Appli { Id = Disposition.DockId("Recopie"), Nom = "Recopie", Cle = "recopie" } : Applis.Trouver(f.Id, f.Exe);
       return f;
     }
 

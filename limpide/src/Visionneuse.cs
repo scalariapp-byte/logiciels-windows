@@ -81,7 +81,7 @@ namespace Limpide {
     static string Signature => Path.Combine(Config.Dossier, "signature.dat");
     void Signer() {
       if (ici?.A == null) return; byte[] o = null; try { if (File.Exists(Signature)) o = ProtectedData.Unprotect(File.ReadAllBytes(Signature), null, DataProtectionScope.CurrentUser); } catch { } if (o == null) { Dessiner(); return; }
-      var m = new ContextMenu(); m.Items.Add(UI.Entree("Poser ma signature", () => Poser(o))); m.Items.Add(UI.Entree("En dessiner une autre…", Dessiner)); m.Items.Add(UI.Entree("Oublier ma signature", () => { try { File.Delete(Signature); } catch { } })); m.PlacementTarget = signer; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true;
+      var m = new ContextMenu(); m.Items.Add(UI.Entree("Poser ma signature", () => Poser(o))); m.Items.Add(UI.Entree("En dessiner une autre…", Dessiner)); m.Items.Add(UI.Entree("Oublier ma signature", () => { try { File.Delete(Signature); } catch { } })); m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Licences", () => Pieces.Licences(this))); m.PlacementTarget = signer; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true;
     }
     void Poser(byte[] o) { var b = new BitmapImage(); b.BeginInit(); b.StreamSource = new MemoryStream(o); b.CacheOption = BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); ici.A.Coller(b); info.Text = "Glisse la signature à sa place. La molette change sa taille."; }
     void Dessiner() {

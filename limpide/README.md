@@ -32,9 +32,9 @@
 <img src="../docs/readme/limpide-themes.webp" width="820" alt="Les thèmes de Limpide">
 </p>
 
-<h3 align="center">Dix thèmes, comme dix claviers</h3>
+<h3 align="center">Neuf thèmes, comme neuf claviers</h3>
 
-<p align="center">Toile, Trou noir, Café renversé, Blocs, Maille, Jean noir, Pluie, Automne, Planche-contact, Redless. Chaque icône est posée sur une touche en relief, et le décor passe d'une touche à l'autre. La touche s'éclaire sous la souris et s'enfonce quand tu lances l'appli. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
+<p align="center">Toile, Trou noir, Café renversé, Maille, Jean noir, Pluie, Automne, Planche-contact, Redless. Chaque icône est posée sur une touche en relief, et le décor passe d'une touche à l'autre. La touche s'éclaire sous la souris et s'enfonce quand tu lances l'appli. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
 
 <br>
 
@@ -60,7 +60,7 @@
 
 <h3 align="center">L'écran de l'iPhone sur ton PC</h3>
 
-<p align="center">Un seul interrupteur dans la page <b>AirPlay</b> : Limpide prépare le reste tout seul. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
+<p align="center">Un seul interrupteur dans la page <b>Recopie</b> : Limpide prépare le reste tout seul. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
 
 <br>
 
@@ -120,7 +120,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Les icônes près de l'horloge (Discord, VPN, antivirus) sont derrière la petite flèche **⌃**, en haut à droite.
 - Pour l'aperçu et les accents, Limpide écoute le clavier, sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.
 - La page **Mises à jour** passe par winget, l'outil de Microsoft, qui contacte ses serveurs quand tu cliques.
-- AirPlay est assuré par [UxPlay pour Windows](https://github.com/leapbtw/uxplay-windows), un logiciel libre séparé, que Limpide installe seulement si tu le demandes. Il reçoit l'écran et le son ; AirDrop et les appels restent réservés à Apple.
+- La page **Recopie** est compatible avec AirPlay, une marque d'Apple, qui n'a aucun lien avec Limpide. Elle utilise [UxPlay pour Windows](https://github.com/leapbtw/uxplay-windows), un logiciel libre séparé, que Limpide installe seulement si tu le demandes. Il reçoit l'écran et le son ; AirDrop et les appels restent réservés à Apple.
 - **Magasin** envoie les mots cherchés à Microsoft et à GitHub, rien d'autre. Quand winget connaît le logiciel, c'est lui qui l'installe. Sinon le fichier vient de la page GitHub de l'auteur : Limpide compare son empreinte quand GitHub la donne, montre sa signature et te demande avant de le lancer. Un tri automatique ne remplace pas la confiance en l'auteur.
 - Les icônes et les couleurs des applis de Windows changent seulement à l'affichage : aucun fichier de Windows n'est modifié.
 - Supprimer dans **Fichiers** passe par la corbeille de Windows.

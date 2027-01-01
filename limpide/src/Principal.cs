@@ -15,15 +15,15 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<(Button b, int[] pages)> onglets = new List<(Button, int[])>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("AirPlay", "airplay"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour"), ("Masquer", "cacher") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("Recopie", "recopie"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour"), ("Masquer", "cacher") };
 
     /// <summary>Le menu, court. Une entrée qui réunit plusieurs pages les montre en onglets.</summary>
-    static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Masquer", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("AirPlay", "airplay", new[] { "AirPlay" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
+    static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Masquer", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("Recopie", "recopie", new[] { "Recopie" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
     /// <summary>Ce que chaque appli seule montre de cette fenêtre.</summary>
     static readonly string[] Entretien = { "Accueil", "Problèmes", "Alléger", "Nettoyage", "Mises à jour", "Démarrage", "Windows", "Avancé", "Revenir en arrière" };
-    static bool Montre(int i) => Programme.Seul == "Entretien" ? Entretien.Contains(Pages[i].nom) : Programme.Seul != "AirPlay" || Pages[i].nom == "AirPlay";
+    static bool Montre(int i) => Programme.Seul == "Entretien" ? Entretien.Contains(Pages[i].nom) : Programme.Seul != "Recopie" || Pages[i].nom == "Recopie";
     static string Dit(string nom) => Programme.Seul != null && nom == "Accueil" ? "Vue d'ensemble" : nom;
 
     public Principal() {
@@ -188,16 +188,16 @@ namespace Limpide {
     // ---- AirPlay ----
     static bool airplayEnCours;
     void LeAirPlay(StackPanel s) {
-      Intro(s, "Affiche l'écran de ton iPhone, iPad ou Mac sur ce PC, avec le son.");
+      Intro(s, "Affiche l'écran de ton iPhone, iPad ou Mac sur ce PC, avec le son. Compatible avec AirPlay.");
       bool la = AirPlay.Chemin() != null; string Etat() => airplayEnCours ? "Préparation…" : AirPlay.Actif ? "Ce PC est visible" : "Désactivé"; var dit = UI.Texte(Etat(), 15, "Texte", true); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
       var det = UI.Texte(la ? "Sous le nom « " + AirPlay.Nom + " »." : MisesAJour.Possible ? "La première fois, Limpide prépare tout seul ce qu'il faut. Windows te demande ton accord." : "Il faut d'abord winget : voir la page Mises à jour.", 12.5, "Gris"); det.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(dit); d.Children.Add(det);
       CheckBox c = null; c = UI.Inter(AirPlay.Actif, async v => {
-        if (!v) { AirPlay.Arreter(); dit.Text = Etat(); return; } bool neuf = AirPlay.Chemin() == null, ok = false; airplayEnCours = true; c.IsEnabled = false; dit.Text = neuf ? "Préparation…" : "Démarrage…"; try { ok = (!neuf || await AirPlay.Installer()) && await AirPlay.Demarrer(); } catch (Exception e) { Journal.Note("airplay", e); }
-        airplayEnCours = false; UI.Fixer(c, ok); c.IsEnabled = true; if (ok && neuf && Pages[page].nom == "AirPlay") { Rafraichir(); return; } dit.Text = ok ? "Ce PC est visible" : AirPlay.Chemin() == null ? "Pas réussi. Vérifie ta connexion, puis réessaie." : AirPlay.Bonjour ? "Le récepteur n'a pas démarré" : "Il manque Bonjour, le service d'Apple";
-      }, "Recevoir en AirPlay"); c.IsEnabled = !airplayEnCours && (la || MisesAJour.Possible);
+        if (!v) { AirPlay.Arreter(); dit.Text = Etat(); return; } bool neuf = AirPlay.Chemin() == null, ok = false; airplayEnCours = true; c.IsEnabled = false; dit.Text = neuf ? "Préparation…" : "Démarrage…"; try { ok = (!neuf || await AirPlay.Installer()) && await AirPlay.Demarrer(); } catch (Exception e) { Journal.Note("recopie", e); }
+        airplayEnCours = false; UI.Fixer(c, ok); c.IsEnabled = true; if (ok && neuf && Pages[page].nom == "Recopie") { Rafraichir(); return; } dit.Text = ok ? "Ce PC est visible" : AirPlay.Chemin() == null ? "Pas réussi. Vérifie ta connexion, puis réessaie." : AirPlay.Bonjour ? "Le récepteur n'a pas démarré" : "Il manque Bonjour, le service d'Apple";
+      }, "Recevoir l'écran"); c.IsEnabled = !airplayEnCours && (la || MisesAJour.Possible);
       var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h));
       Rubrique(s, "Sur l'iPhone"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "1. Le même Wi-Fi que ce PC", null, null), UI.Ligne(null, "2. Centre de contrôle, puis Recopie de l'écran", "Les deux rectangles l'un sur l'autre.", null), UI.Ligne(null, "3. Choisis « " + AirPlay.Nom + " »", "L'écran s'ouvre dans une fenêtre, comme une appli.", null) }));
-      var aide = UI.Texte("La première fois, accepte le message du pare-feu, pour les réseaux privés. Tant que c'est actif, toute personne sur ton Wi-Fi peut envoyer son écran ici : coupe-le quand tu as fini. Les vidéos protégées, comme Netflix, restent noires.\n\nLe récepteur est UxPlay, un logiciel libre (GPL), avec Bonjour, le service d'Apple qui rend le PC visible.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide); if (la) { Button r = null; r = UI.Bouton("Retirer", async () => { if (MessageBox.Show(this, "Retirer le récepteur AirPlay de ce PC ? Limpide le remettra si tu rallumes AirPlay.", "AirPlay", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; r.IsEnabled = false; AirPlay.Arreter(); await MisesAJour.Enlever(AirPlay.Paquet); if (Pages[page].nom == "AirPlay") Rafraichir(); }, "Second"); var g = UI.Groupe(new UIElement[] { UI.Ligne(null, "Retirer le récepteur", "Libère sa place sur le disque.", r) }); g.Margin = new Thickness(0, 14, 0, 0); s.Children.Add(g); }
+      var aide = UI.Texte("La première fois, accepte le message du pare-feu, pour les réseaux privés. Tant que c'est actif, toute personne sur ton Wi-Fi peut envoyer son écran ici : coupe-le quand tu as fini. Les vidéos protégées, comme Netflix, restent noires.\n\nLe récepteur est UxPlay, un logiciel libre (GPL), avec Bonjour, le service d'Apple qui rend le PC visible. Ils sont installés depuis le site de leurs auteurs, Limpide ne les contient pas. AirPlay est une marque d'Apple, qui n'a aucun lien avec Limpide.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide); if (la) { Button r = null; r = UI.Bouton("Retirer", async () => { if (MessageBox.Show(this, "Retirer le récepteur de ce PC ? Limpide le remettra si tu rallumes la recopie.", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; r.IsEnabled = false; AirPlay.Arreter(); await MisesAJour.Enlever(AirPlay.Paquet); if (Pages[page].nom == "Recopie") Rafraichir(); }, "Second"); var g = UI.Groupe(new UIElement[] { UI.Ligne(null, "Retirer le récepteur", "Libère sa place sur le disque.", r) }); g.Margin = new Thickness(0, 14, 0, 0); s.Children.Add(g); }
     }
 
     // ---- Mises à jour ----
@@ -339,6 +339,7 @@ namespace Limpide {
       if (Installation.Installe && Programme.Seul == null) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
       s.Children.Add(UI.Groupe(l));
       var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Limpide demande seulement à GitHub le numéro de la dernière version.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
+      if (Programme.Seul == null) { var li = UI.Bouton("Licences", () => Pieces.Licences(this), "Plat"); li.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(li); }
     }
   }
 }

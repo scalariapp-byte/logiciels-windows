@@ -29,7 +29,7 @@ namespace Limpide {
       A("Meteo", "Météo", "eclaircie", "Le temps qu'il fait et les prévisions.", "", null, () => Programme.OuvrirMeteo()),
       A("Parametres", "Paramètres", "reglages", "Tous les réglages de Windows au même endroit.", "", null, () => Programme.OuvrirParametres()),
       A("Entretien", "Entretien", "sante", "Trouver et réparer les problèmes, alléger, nettoyer.", "", null, () => Programme.OuvrirPrincipal("Problèmes")),
-      A("AirPlay", "AirPlay", "airplay", "L'écran de l'iPhone sur ce PC.", "", null, () => Programme.OuvrirPrincipal("AirPlay")),
+      A("Recopie", "Recopie", "recopie", "L'écran de l'iPhone sur ce PC.", "", null, () => Programme.OuvrirPrincipal("Recopie")),
       new Fonction { Id = "Applis de Windows habillées", Nom = "Applis de Windows habillées", Detail = "Elles prennent les icônes et les couleurs de Limpide. Rien n'est modifié dans Windows.", Groupe = "Bureau", Lire = () => Config.I.Deguiser, Mettre = Deguise.Regler },
       G("Aperçu avec Espace", "Voir un fichier sans l'ouvrir.", c => c.Apercu, (c, v) => c.Apercu = v), G("Accents par appui long", "Garde une lettre enfoncée pour choisir é, è, ê.", c => c.Accents, (c, v) => c.Accents = v), G("Déplacer avec Alt", "Alt + glisser, n'importe où dans une fenêtre.", c => c.AltGlisser, (c, v) => c.AltGlisser = v),
       G("Coins de l'écran", "La souris dans un coin montre les fenêtres ou le bureau.", c => c.LesCoins.Any(x => x != "rien"), (c, v) => c.Coins = v ? "rien,rien,fenetres,bureau" : "rien,rien,rien,rien"), G("Fenêtres aspirées dans le Dock", "Une fenêtre réduite plonge dans sa touche.", c => c.Aspirer, (c, v) => c.Aspirer = v),

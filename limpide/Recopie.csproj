@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Recopie</AssemblyName>
+    <ApplicationIcon>icones/Recopie.ico</ApplicationIcon>
+    <Product>Recopie</Product>
+    <Description>Recopie</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Recopie.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

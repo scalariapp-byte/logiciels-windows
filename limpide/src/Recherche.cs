@@ -38,13 +38,13 @@ namespace Limpide {
       ("Alléger Windows", "alleger leger lent rapide memoire ram optimiser", "plume", () => Programme.OuvrirPrincipal("Alléger")),
       ("Paramètres de Windows", "parametres reglages panneau configuration windows", "reglages", () => Programme.OuvrirParametres()),
       ("Météo", "meteo temps pluie temperature previsions soleil", "eclaircie", Programme.OuvrirMeteo),
-      ("AirPlay : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "airplay", () => Programme.OuvrirPrincipal("AirPlay")),
+      ("Recopie : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "recopie", () => Programme.OuvrirPrincipal("Recopie")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
       ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
       ("Gestes et raccourcis", "gestes coins actifs apercu accents alt glisser espace", "main", () => Programme.OuvrirPrincipal("Gestes")),
       ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal("Avancé")),
       ("Choisir la place des boutons", "disposition boutons emplacement barre dock centre deplacer", "centre", () => Programme.OuvrirPrincipal("Disposition")), ("Choisir où s'ouvrent les applis", "fenetres taille place ouvrir position ecran applis", "fenetres", () => Programme.OuvrirPrincipal("Fenêtres")),
-      ("Changer de thème", "theme couleur style apparence toile trou noir cafe blocs maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal("Thèmes")) };
+      ("Changer de thème", "theme couleur style apparence toile trou noir cafe maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal("Thèmes")) };
 
     readonly Action ferme; bool fini;
     public Recherche(Action ferme) {

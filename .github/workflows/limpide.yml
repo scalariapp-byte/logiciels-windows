@@ -26,7 +26,7 @@ jobs:
         run: |
           dotnet build limpide/Limpide.csproj -c Release
           if ($LASTEXITCODE) { exit 1 }
-          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'AirPlay', 'Envoi', 'Captures', 'Agenda', 'Apercu', 'Sauvegarde', 'Piles', 'Concentration', 'Raccourcis', 'Magasin') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
+          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'Recopie', 'Envoi', 'Captures', 'Agenda', 'Apercu', 'Sauvegarde', 'Piles', 'Concentration', 'Raccourcis', 'Magasin') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
           dotnet build limpide/tests/Tests.csproj -c Release
       - name: Tests des suppressions, du registre et de la config
         shell: pwsh

@@ -45,7 +45,7 @@ namespace Limpide {
     public static bool EstAirPlay(string exe) => exe != null && Path.GetFileName(exe).StartsWith("uxplay", StringComparison.OrdinalIgnoreCase);
     /// <summary>Appelé quand la liste des fenêtres change : chaque nouvelle venue est habillée une seule fois.</summary>
     public static void Suivre(List<Fenetre> l) {
-      if (Programme.Seul != null && Programme.Seul != "AirPlay") return; if (theme != Theme.Actuel.Id) { theme = Theme.Actuel.Id; foreach (var h in habillees.Keys.ToList()) Peindre(h); }
+      if (Programme.Seul != null && Programme.Seul != "Recopie") return; if (theme != Theme.Actuel.Id) { theme = Theme.Actuel.Id; foreach (var h in habillees.Keys.ToList()) Peindre(h); }
       foreach (var f in l) { bool air = EstAirPlay(f.Exe); if (air && f.Titre != TitreAirPlay && SetWindowText(f.H, TitreAirPlay)) notreEcran = f.H; if (habillees.ContainsKey(f.H) || !(air || Config.I.Deguiser && (DeWindows(f.Exe) || f.Appli != null && Trouver(f.Appli.Id, f.Appli.Cible) != null))) continue; int avant = Reglage.Sombre ? 1 : 0; try { if (Natif.DwmGetWindowAttribute(f.H, 20, out int v, 4) == 0) avant = v; } catch { } habillees[f.H] = avant; Peindre(f.H); }
       foreach (var h in habillees.Keys.Where(h => !Natif.IsWindow(h)).ToList()) habillees.Remove(h);
     }
