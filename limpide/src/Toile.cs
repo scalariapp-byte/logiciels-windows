@@ -10,7 +10,7 @@ namespace Limpide {
     /// <summary>Centre de la toile dans la texture partagée par les touches.</summary>
     public static readonly Point Coeur = new Point(700, 200);
     const double Largeur = 1400, Hauteur = 400;
-    static readonly Geometry rayons, fils; static ImageBrush texture;
+    static readonly Geometry rayons, fils; static ImageSource texture;
 
     public Point Centre { get; set; } = new Point(.5, .5);          // en proportion de l'élément
     public double Echelle { get; set; } = 1;
@@ -56,9 +56,10 @@ namespace Limpide {
         Natif.EcranPrincipal(out var k); k = Math.Max(1.25, Math.Min(2, k));
         var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.PushTransform(new TranslateTransform(Coeur.X, Coeur.Y)); Tracer(d, Brushes.White, 1); d.Pop(); }
         var i = new RenderTargetBitmap((int)(Largeur * k), (int)(Hauteur * k), 96 * k, 96 * k, PixelFormats.Pbgra32); i.Render(v); i.Freeze();
-        texture = new ImageBrush(i) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill }; texture.Freeze();
+        texture = i;
       }
-      var b = texture.Clone(); b.Viewbox = zone; return b;
+      // surtout pas Clone() : il recopierait toute l'image à chaque dessin de touche
+      var b = new ImageBrush(texture) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill, Viewbox = zone }; b.Freeze(); return b;
     }
 
     /// <summary>Toile qui s'estompe en s'éloignant de son centre.</summary>

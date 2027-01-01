@@ -76,6 +76,7 @@ Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null;
 Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
+Ok ($p.PrivateMemorySize64 -lt 400MB) 'mémoire raisonnable au repos'
 # Plantage : on tue Limpide, le gardien doit rendre la barre
 "info    zone avant l'arrêt : $([W]::Zone())"; Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
 $t0 = Get-Date; $suite = @(); while (((Get-Date) - $t0).TotalSeconds -lt 5) { $z = [W]::Zone(); if ($z -ne $suite[-1]) { $suite += $z }; Start-Sleep -Milliseconds 50 }; "info    zone après l'arrêt : $($suite -join ' > ')"; Ok ([W]::Zone() -eq $avant) "zone de travail d'origine retrouvée ($([W]::Zone()), avant $avant)"; Photo '14-rendu'
