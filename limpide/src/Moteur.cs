@@ -55,6 +55,12 @@ namespace Limpide {
       }
       return (Chercheurs.Any(c => c.url == chercheur) ? chercheur : Chercheurs[0].url) + Uri.EscapeDataString(t);
     }
+    /// <summary>Les mots cherchés, si cette page est celle des résultats d'un moteur de recherche ou de YouTube.</summary>
+    public static string Cherche(string url) {
+      if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return null; var h = u.Host.StartsWith("www.") ? u.Host.Substring(4) : u.Host; var p = u.AbsolutePath; string cle = null;
+      if (h == "youtube.com" && p == "/results") cle = "search_query"; else if (h.StartsWith("google.") && p == "/search" || h == "bing.com" && p == "/search" || h == "duckduckgo.com" && (p == "/" || p == "/html/") || h == "qwant.com" && p == "/" || h == "ecosia.org" && p == "/search" || h == "search.brave.com" && p == "/search") cle = "q"; if (cle == null) return null;
+      foreach (var x in u.Query.TrimStart('?').Split('&')) if (x.StartsWith(cle + "=")) { var m = Uri.UnescapeDataString(x.Substring(cle.Length + 1).Replace('+', ' ')).Trim(); return m == "" ? null : m; } return null;
+    }
     public static string Hote(string u) => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x.Host.ToLowerInvariant() : "";
     /// <summary>L'adresse sans ce qui n'apprend rien.</summary>
     public static string Court(string u) { if (string.IsNullOrEmpty(u) || u == "about:blank") return ""; if (!Uri.TryCreate(u, UriKind.Absolute, out var x) || x.Scheme != "http" && x.Scheme != "https") return u; var h = x.Authority.StartsWith("www.") ? x.Authority.Substring(4) : x.Authority; var r = x.PathAndQuery + x.Fragment; return h + (r == "/" ? "" : r); }
@@ -71,25 +77,33 @@ namespace Limpide {
     public static bool Bloque(string demande, string site) { var r = Regie(Hote(demande)); return r != null && Regie(Hote(site)) != r; }
   }
 
-  [DataContract] sealed class Lieu { [DataMember] public string Url; [DataMember] public string Titre; [DataMember] public int Fois; [DataMember] public DateTime Vu; }
+  [DataContract] sealed class Lieu { [DataMember] public string Url; [DataMember] public string Titre; [DataMember] public int Fois; [DataMember] public DateTime Vu; [DataMember] public bool Mots;       /* une recherche : Titre = ce qui a été tapé */ }
   /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
   [DataContract] sealed class Carnet {
-    [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
+    [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Recherches = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
     [DataMember] public bool Refuser = true, SansAvis = true, SansLecture = true, MotsDePasse = true, Strict, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
     [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = SansLecture = MotsDePasse = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
     static Carnet un; public static Carnet I => un ?? (un = Lire()); static string Fichier => Path.Combine(Moteur.Dossier, "carnet.json");
     static Carnet Lire() {
-      foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }
+      foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }
       return new Carnet();
     }
     public void Ecrire() { try { Directory.CreateDirectory(Moteur.Dossier); var t = Fichier + ".tmp"; using (var s = File.Create(t)) new DataContractJsonSerializer(typeof(Carnet)).WriteObject(s, this); if (File.Exists(Fichier)) File.Replace(t, Fichier, Fichier + ".avant"); else File.Move(t, Fichier); } catch (Exception e) { Journal.Note("carnet", e); } }
     public static void Oublier() => un = null;
     public void Visiter(string url, string titre) {
-      if (!url.StartsWith("http")) return; var l = Visites.FirstOrDefault(x => x.Url == url); if (l == null) Visites.Add(l = new Lieu { Url = url }); l.Titre = titre; l.Fois++; l.Vu = DateTime.Now;
+      if (!url.StartsWith("http")) return; var mots = Toiles.Cherche(url); if (mots != null) { Recherches.RemoveAll(x => string.Equals(x.Titre, mots, StringComparison.OrdinalIgnoreCase)); Recherches.Insert(0, new Lieu { Url = url, Titre = mots, Vu = DateTime.Now, Mots = true }); if (Recherches.Count > 300) Recherches.RemoveRange(300, Recherches.Count - 300); return; }
+      int d = url.IndexOf('#'); if (d > 0 && !url.Substring(d).StartsWith("#/") && !url.Substring(d).StartsWith("#!")) url = url.Substring(0, d);       // même page, autre paragraphe
+      var l = Visites.FirstOrDefault(x => x.Url == url); if (l == null) Visites.Add(l = new Lieu { Url = url }); l.Titre = titre; l.Fois++; l.Vu = DateTime.Now;
       if (Visites.Count > 2000) Visites = Visites.OrderByDescending(x => x.Vu).Take(1500).ToList();
     }
     public bool EstFavori(string url) => Favoris.Any(x => x.Url == url);
-    /// <summary>Favoris d'abord, puis les pages les plus vues.</summary>
-    public List<Lieu> Proposer(string q, int max = 6) { q = Applis.Simplifier(q); if (q == "") return new List<Lieu>(); var m = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); bool O(Lieu l) { var t = Applis.Simplifier(l.Titre ?? "") + " " + Toiles.Court(l.Url).ToLowerInvariant(); return m.All(t.Contains); } return Favoris.Where(O).Concat(Visites.Where(O).OrderByDescending(l => Toiles.Court(l.Url).StartsWith(q)).ThenByDescending(l => l.Fois).ThenByDescending(l => l.Vu)).GroupBy(l => l.Url).Select(g => g.First()).Take(max).ToList(); }
+    public void Nommer(string url, string titre) { if (string.IsNullOrEmpty(titre)) return; var l = Visites.LastOrDefault(x => x.Url == url); if (l != null) l.Titre = titre; }
+    public void Retirer(Lieu l) { Recherches.Remove(l); Visites.RemoveAll(x => x.Url == l.Url); Ecrire(); }
+    /// <summary>Sans rien taper : le plus récent. Sinon : recherches, favoris, puis les pages les plus vues.</summary>
+    public List<Lieu> Proposer(string q, int max = 8) {
+      q = Applis.Simplifier(q ?? ""); if (q == "") return Recherches.Take(5).Concat(Visites.OrderByDescending(l => l.Vu).Take(max)).Take(max).ToList();
+      var m = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); bool O(Lieu l) { var t = Applis.Simplifier(l.Titre ?? "") + " " + (l.Mots ? "" : Toiles.Court(l.Url).ToLowerInvariant()); return m.All(t.Contains); }
+      var sites = Favoris.Where(O).Concat(Visites.Where(O).OrderByDescending(l => Toiles.Court(l.Url).StartsWith(q)).ThenByDescending(l => l.Fois).ThenByDescending(l => l.Vu)).GroupBy(l => l.Url).Select(g => g.First()).ToList(); var mots = Recherches.Where(O).Take(sites.Count == 0 ? max : 3).ToList(); return sites.Take(max - mots.Count).Concat(mots).ToList();
+    }
   }
 }
