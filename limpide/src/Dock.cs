@@ -13,10 +13,10 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>Le Dock : applis épinglées et ouvertes, effet de loupe, glisser pour ranger.</summary>
   class DockBas {
-    class Case { public string Id, Nom; public Grid Vue; public Ellipse Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
-    const double Ecart = 10, Marge = 8, Bas = 7;
+    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
+    const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
-    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(1) }, bulle = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1) }, bulle = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     readonly Border trait = new Border { Width = 1, IsHitTestVisible = false }; readonly TextBlock nomBulle = UI.Texte("", 13);
     readonly List<Case> cases = new List<Case>(); readonly DispatcherTimer souris = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
     double largeur, glisse; bool dedans, anime, menuOuvert, bouge; Case tenue; Point depart; DateTime horsDepuis = DateTime.Now; TimeSpan derniere;
@@ -90,24 +90,24 @@ namespace Limpide {
     }
 
     Case Creer(string id) {
-      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Point = new Ellipse { Width = 4.5, Height = 4.5, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -7) } };
-      c.Point.SetResourceReference(Shape.FillProperty, "Texte");
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .07, Fil = id == ":applis" || id == ":corbeille" ? .35 : .8 },
+        Point = new Border { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
+      c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
-      if (id == ":applis") dessin = Etirer(UI.Pastille("grille", "#8A93A6", "#5B6375", 100));
-      else if (id == ":limpide") dessin = new Image { Source = Programme.Logo };
-      else if (id == ":corbeille") dessin = Etirer(UI.Pastille("corbeille", "#B9C0CD", "#868E9E", 100));
+      if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);
+      else if (id == ":limpide") dessin = UI.Icone("goutte", double.NaN, "Texte", 1, true);
+      else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
       else {
         var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;
         Applis.Icone(id, s => i.Source = s);
       }
-      c.Vue.Children.Add(dessin); c.Vue.Children.Add(c.Point);
+      c.Touche.Child = dessin; c.Vue.Children.Add(c.Touche); c.Vue.Children.Add(c.Point);
       c.Vue.MouseLeftButtonDown += (s, e) => { tenue = c; depart = e.GetPosition(toile); bouge = false; F.CaptureMouse(); e.Handled = true; };
       c.Vue.MouseRightButtonUp += (s, e) => { Menu(c); e.Handled = true; };
       c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) { Applis.Lancer(c.Id); c.Saut = 1; Animer(); } };
       toile.Children.Add(c.Vue);
       return c;
     }
-    static Viewbox Etirer(UIElement e) => new Viewbox { Child = e, Stretch = Stretch.Uniform, Margin = new Thickness(1) };
 
     // ---- Gestes ----
     void Tirer() {
@@ -185,7 +185,7 @@ namespace Limpide {
         if (tire) { c.X = m.X - k / 2; calme = false; } else if (bouge || double.IsNaN(c.X)) Vers(ref c.X, x, .3); else c.X = x;
         double haut = 0;
         if (c.Saut > 0) { c.Saut = Math.Max(0, c.Saut - dt / 1.5); haut = Math.Abs(Math.Sin(c.Saut * Math.PI * 3)) * T * .42 * c.Saut; calme = false; }
-        c.Vue.Width = c.Vue.Height = k;
+        c.Vue.Width = c.Vue.Height = k; Touche.SetOrigine(c.Touche, new Point(Toile.Coeur.X + c.X - largeur / 2, Toile.Coeur.Y - k * .45)); c.Touche.Enfoncee = c == tenue && !bouge;      // la toile reste fixe, les touches passent devant
         Canvas.SetLeft(c.Vue, c.X); Canvas.SetTop(c.Vue, tire ? m.Y - k / 2 : sol - Marge - 6 - k - haut + plus);
         Panel.SetZIndex(c.Vue, tire ? 40 : 1); c.Vue.Opacity = tire && Retire ? .45 : 1;
         if (loupe && m.X >= x - Ecart / 2 && m.X < x + k + Ecart / 2) survol = c;

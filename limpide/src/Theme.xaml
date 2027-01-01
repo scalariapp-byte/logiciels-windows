@@ -1,5 +1,19 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Les couleurs (Texte, Gris, Carte…) sont posées par UI.Theme selon le mode clair ou sombre. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Limpide">
+  <!-- Noir mat et fils blancs, comme un clavier à toile d'araignée. Le mode sombre de Windows ne change pas ces couleurs. -->
+  <SolidColorBrush x:Key="Texte" Color="#F4F5F7"/>
+  <SolidColorBrush x:Key="Gris" Color="#A3A7AF"/>
+  <SolidColorBrush x:Key="Accent" Color="#F4F5F7"/>
+  <SolidColorBrush x:Key="SurAccent" Color="#101114"/>
+  <SolidColorBrush x:Key="Fond" Color="#17181B"/>
+  <SolidColorBrush x:Key="Flanc" Color="#0E0F11"/>
+  <SolidColorBrush x:Key="Carte" Color="#1F2124"/>
+  <SolidColorBrush x:Key="Bord" Color="#24FFFFFF"/>
+  <SolidColorBrush x:Key="Survol" Color="#1AFFFFFF"/>
+  <SolidColorBrush x:Key="Champ" Color="#12FFFFFF"/>
+  <SolidColorBrush x:Key="Eteint" Color="#3C3F45"/>
+  <SolidColorBrush x:Key="Menu" Color="#FA151619"/>
+  <SolidColorBrush x:Key="Panneau" Color="#F50E0F11"/>
+
   <Style x:Key="Plat" TargetType="Button">
     <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/>
     <Setter Property="Padding" Value="10,0"/><Setter Property="FocusVisualStyle" Value="{DynamicResource Anneau}"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -13,17 +27,31 @@
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="S" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style x:Key="Anneau"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Border Margin="-2" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
-  <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource Plat}"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="18,0"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-  <Style x:Key="Second" TargetType="Button" BasedOn="{StaticResource Plat}"><Setter Property="Background" Value="{DynamicResource Champ}"/><Setter Property="Height" Value="30"/><Setter Property="Padding" Value="14,0"/></Style>
+  <Style x:Key="Anneau"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Border Margin="-3" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource Accent}"/></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="Touche" TargetType="Button" BasedOn="{StaticResource Plat}">
+    <Setter Property="Foreground" Value="{DynamicResource Texte}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <l:Touche x:Name="T" Claire="False" Fil=".16"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></l:Touche>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".5"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="ToucheClaire" TargetType="Button" BasedOn="{StaticResource Plat}">
+    <Setter Property="Foreground" Value="{DynamicResource SurAccent}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <l:Touche x:Name="T" Claire="True" Fil=".1"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></l:Touche>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".24"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource ToucheClaire}"><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="18,0"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="Second" TargetType="Button" BasedOn="{StaticResource Touche}"><Setter Property="Height" Value="35"/><Setter Property="Padding" Value="13,0"/></Style>
 
   <Style x:Key="Inter" TargetType="CheckBox">
     <Setter Property="FocusVisualStyle" Value="{DynamicResource Anneau}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
       <Grid Width="42" Height="25" Background="Transparent">
-        <Border CornerRadius="12.5" Background="{DynamicResource Eteint}"/>
-        <Border x:Name="V" CornerRadius="12.5" Background="#30C754" Opacity="0"/>
-        <Ellipse Width="21" Height="21" Fill="White" HorizontalAlignment="Left" Margin="2,0"><Ellipse.RenderTransform><TranslateTransform x:Name="T"/></Ellipse.RenderTransform></Ellipse>
+        <Border CornerRadius="7" Background="#0B0C0D" BorderBrush="{DynamicResource Eteint}" BorderThickness="1"/>
+        <Border x:Name="V" CornerRadius="7" Background="{DynamicResource Accent}" Opacity="0"/>
+        <l:Touche Width="21" Height="21" Fil="0" HorizontalAlignment="Left" Margin="2,0"><l:Touche.RenderTransform><TranslateTransform x:Name="T"/></l:Touche.RenderTransform></l:Touche>
       </Grid>
       <ControlTemplate.Triggers>
         <Trigger Property="IsChecked" Value="True">
@@ -43,7 +71,7 @@
         <Track x:Name="PART_Track">
           <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Height="6" CornerRadius="3" Background="{DynamicResource Accent}" Margin="0,0,-4,0"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
           <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
-          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Ellipse Width="20" Height="20" Fill="White" Stroke="#33000000" StrokeThickness="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate><l:Touche Width="20" Height="22" Claire="True" Fil="0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
         </Track>
       </Grid>
     </ControlTemplate></Setter.Value></Setter>
@@ -59,7 +87,7 @@
   <Style TargetType="ContextMenu">
     <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/><Setter Property="HasDropShadow" Value="False"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
-      <Border Margin="6,4,12,14" CornerRadius="10" Padding="5" MinWidth="210" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Bord}" BorderThickness="1">
+      <Border Margin="6,4,12,14" CornerRadius="9" Padding="5" MinWidth="210" Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Bord}" BorderThickness="1">
         <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.3"/></Border.Effect>
         <ItemsPresenter/>
       </Border>
@@ -72,7 +100,7 @@
         <DockPanel><TextBlock DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Opacity="0.55" Margin="24,0,0,0"/><ContentPresenter ContentSource="Header" RecognizesAccessKey="False"/></DockPanel>
       </Border>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/></Trigger>
+        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource SurAccent}"/></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
@@ -87,7 +115,7 @@
     <Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
       <Border x:Name="B" CornerRadius="9" Padding="10,7" Background="Transparent"><ContentPresenter/></Border>
-      <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/></Trigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource SurAccent}"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
 </ResourceDictionary>

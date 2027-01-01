@@ -57,11 +57,12 @@ namespace Limpide {
     public void Basculer() {
       if (F.IsVisible || (DateTime.Now - ferme).TotalMilliseconds < 250) { if (F.IsVisible) Cacher(); return; }
       var s = new StackPanel { Width = 316 };
+      int rang = 0;
       Button Tuile(string ic, string t, string d, bool on, Action a) {
-        var rond = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Child = UI.Icone(ic, 18, on ? "Blanc" : "Texte") }; rond.SetResourceReference(Border.BackgroundProperty, on ? "Accent" : "Champ");
-        var x = new StackPanel { Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; x.Children.Add(UI.Texte(t, 13, "Texte", true)); if (d != null) x.Children.Add(UI.Texte(d, 11.5, "Gris"));
-        var p = new StackPanel { Orientation = Orientation.Horizontal }; p.Children.Add(rond); p.Children.Add(x);
-        var b = UI.Bouton(p, a); b.Height = 54; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.SetResourceReference(Control.BackgroundProperty, "Champ"); b.Margin = new Thickness(3); return b;
+        var i = UI.Icone(ic, 20, "Herite"); var x = new StackPanel { Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; x.Children.Add(UI.Texte(t, 13, "Herite", true)); var de = UI.Texte(d, 11.5, "Herite"); de.Opacity = .7; x.Children.Add(de);
+        var p = new StackPanel { Orientation = Orientation.Horizontal }; p.Children.Add(i); p.Children.Add(x);
+        var b = UI.Bouton(p, a, on ? "ToucheClaire" : "Touche"); b.Height = 60; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(7, 0, 4, 0); b.Margin = new Thickness(2);
+        Touche.SetOrigine(b, new Point(Toile.Coeur.X - 158 + rang % 2 * 158, Toile.Coeur.Y - 90 + rang / 2 * 64)); rang++; return b;
       }
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
       var r = TypeReseau();
@@ -80,13 +81,13 @@ namespace Limpide {
       }
       double vol = Son.Niveau;
       if (vol >= 0) Glissiere("son", "Volume", vol, v => Son.Niveau = v);
-      var m = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(3) };
-      foreach (var t in new[] { ("precedent", "Morceau précédent", (byte)0xB1), ("pause", "Lecture ou pause", (byte)0xB3), ("suivant", "Morceau suivant", (byte)0xB0) }) { var b = UI.Bouton(UI.Icone(t.Item1, 19), () => Natif.Touches(t.Item3)); b.Height = 36; b.ToolTip = t.Item2; m.Children.Add(b); }
+      var m = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(0, 3, 0, 0) };
+      foreach (var t in new[] { ("precedent", "Morceau précédent", (byte)0xB1), ("pause", "Lecture ou pause", (byte)0xB3), ("suivant", "Morceau suivant", (byte)0xB0) }) { var b = UI.Bouton(UI.Icone(t.Item1, 18), () => Natif.Touches(t.Item3), "Touche"); b.Height = 44; b.Margin = new Thickness(2, 0, 2, 0); Touche.SetOrigine(b, new Point(Toile.Coeur.X - 158 + m.Children.Count * 105, Toile.Coeur.Y + 110)); b.ToolTip = t.Item2; m.Children.Add(b); }
       s.Children.Add(m);
-      var fond = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(8), Child = s, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
+      var fond = new Border { CornerRadius = new CornerRadius(13), Padding = new Thickness(8), Child = s, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
       fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond; F.Show();
-      var e = UI.Ecran(); UI.Placer(F, e.Width - 364, Barre.Hauteur + 2, 364, 460);
+      var e = UI.Ecran(); UI.Placer(F, e.Width - 364, Barre.Hauteur + 2, 364, 500);
       F.Activate();
       Task.Run(() => Lumiere.Lire()).ContinueWith(t => { if (t.Result >= 0 && F.Content == fond) { // écriture différée : WMI est lent, on n'envoie que la dernière valeur
         int but = t.Result; var d = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; d.Tick += (x, y) => { d.Stop(); int v = but; Task.Run(() => Lumiere.Mettre(v)); };

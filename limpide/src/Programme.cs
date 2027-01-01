@@ -45,7 +45,6 @@ namespace Limpide {
       app.SessionEnding += (s, e) => FermerBureau();
       app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Limpide;component/src/theme.xaml") });
       Logo = new BitmapImage(new Uri("pack://application:,,,/Limpide;component/limpide.png"));
-      UI.Theme(Reglage.Sombre);
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
       messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
       barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
@@ -65,7 +64,6 @@ namespace Limpide {
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
       if (m == 0x312) OuvrirRecherche();
-      else if (m == 0x1A && l != IntPtr.Zero && System.Runtime.InteropServices.Marshal.PtrToStringUni(l) == "ImmersiveColorSet") app.Dispatcher.BeginInvoke(new Action(() => UI.Theme(Reglage.Sombre)));
       else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
       return IntPtr.Zero;
     }
@@ -115,7 +113,7 @@ namespace Limpide {
       if (page >= 0) principal.Aller(page);
       principal.Activate();
     }
-    public static void Sombre(bool v) { Reglage.Sombre = v; UI.Theme(v); }
+    public static void Sombre(bool v) => Reglage.Sombre = v;
 
     /// <summary>Remontre un instant la vraie barre des tâches, pour ses icônes (antivirus, VPN, Discord…).</summary>
     public static void ApercuWindows() {

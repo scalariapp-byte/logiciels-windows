@@ -32,7 +32,7 @@
 
 <h3 align="center"><a href="limpide">Limpide</a></h3>
 
-<p align="center">Un bureau Windows plus simple : barre des menus, Dock, recherche au clavier et entretien réversible.</p>
+<p align="center">Un bureau Windows plus simple, noir mat et toile d'araignée blanche : barre des menus, Dock, recherche au clavier et entretien réversible.</p>
 
 <p align="center">
 <a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>

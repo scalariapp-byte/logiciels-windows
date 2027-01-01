@@ -28,6 +28,12 @@
 
 <br>
 
+<h3 align="center">Une toile d'araignée, touche par touche</h3>
+
+<p align="center">Noir mat et fils blancs, comme un clavier mécanique. Chaque icône est posée sur une touche qui s'enfonce, et la toile passe d'une touche à l'autre.</p>
+
+<br>
+
 <p align="center">
 <img src="../docs/readme/limpide-recherche.webp" width="820" alt="La recherche de Limpide">
 </p>

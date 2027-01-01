@@ -13,14 +13,6 @@ namespace Limpide {
     public static readonly FontFamily Police = new FontFamily("Segoe UI Variable Text, Segoe UI, Inter");
     public static readonly FontFamily Titres = new FontFamily("Segoe UI Variable Display, Segoe UI, Inter");
 
-    public static void Theme(bool sombre) {
-      var r = Application.Current.Resources;
-      void C(string n, string s, string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(sombre ? s : c)); b.Freeze(); r[n] = b; }
-      C("Texte", "#F4F5F7", "#1B1D22"); C("Gris", "#9CA1AC", "#6A707C"); C("Accent", "#2F7DF6", "#1F6FEB"); C("Fond", "#1B1D22", "#F3F4F7");
-      C("Flanc", "#23262C", "#E6E8ED"); C("Carte", "#26292F", "#FFFFFF"); C("Bord", "#1FFFFFFF", "#17000000"); C("Survol", "#1AFFFFFF", "#12000000");
-      C("Champ", "#14FFFFFF", "#0F000000"); C("Eteint", "#4A4E58", "#D2D5DC"); C("Menu", "#F22A2D34", "#F8FBFBFD"); C("Panneau", "#B8202329", "#C4F4F5F9");
-    }
-
     // ---- Icônes au trait, sur une grille de 24 ----
     static readonly Dictionary<string, string> Traces = new Dictionary<string, string> {
       ["loupe"] = "M10.5,4 A6.5,6.5 0 1 1 10.49,4 M15.5,15.5 L20.5,20.5",
@@ -51,18 +43,14 @@ namespace Limpide {
       ["goutte"] = "M12,3 C15.5,7.5 18.5,10.8 18.5,14.5 A6.5,6.5 0 0 1 5.5,14.5 C5.5,10.8 8.5,7.5 12,3 Z",
     };
 
-    public static FrameworkElement Icone(string nom, double taille = 18, string couleur = "Texte", double trait = 1.7) {
+    public static FrameworkElement Icone(string nom, double taille = 18, string couleur = "Texte", double trait = 1.7, bool plein = false) {
       var p = new Path { Data = Geometry.Parse(Traces[nom]), StrokeThickness = trait, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
       if (couleur == "Blanc") p.Stroke = Brushes.White; else if (couleur == "Herite") p.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Control), 1), Path = new PropertyPath("Foreground") });
       else p.SetResourceReference(Shape.StrokeProperty, couleur);
+      if (plein) p.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Stroke") { Source = p });
       var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(p);
       return new Viewbox { Width = taille, Height = taille, Child = c };
     }
-
-    /// <summary>Icône blanche sur un carré arrondi coloré.</summary>
-    public static Border Pastille(string icone, string haut, string bas, double t) => new Border {
-      Width = t, Height = t, CornerRadius = new CornerRadius(t * .24), Child = Icone(icone, t * .62, "Blanc"),
-      Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(haut), (Color)ColorConverter.ConvertFromString(bas), 90) };
 
     public static TextBlock Texte(string t, double taille = 13, string couleur = "Texte", bool gras = false) {
       var b = new TextBlock { Text = t, FontSize = taille, FontWeight = gras ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -94,7 +82,7 @@ namespace Limpide {
       return s;
     }
     public static Border Carte(UIElement contenu, double marge = 16) {
-      var b = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) };
+      var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) };
       b.SetResourceReference(Border.BackgroundProperty, "Carte"); b.SetResourceReference(Border.BorderBrushProperty, "Bord");
       return b;
     }

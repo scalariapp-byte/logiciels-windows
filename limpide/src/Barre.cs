@@ -25,7 +25,7 @@ namespace Limpide {
       var gauche = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
       Button B(object c, string aide, Action a) { var b = UI.Bouton(c, a); b.Height = 24; b.Padding = new Thickness(8, 0, 8, 0); b.ToolTip = aide; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, aide); return b; }
 
-      bSysteme = B(UI.Icone("goutte", 17, "Texte", 2.2), "Menu du PC", () => Derouler(bSysteme, MenuPc()));
+      bSysteme = B(UI.Icone("goutte", 17, "Texte", 1, true), "Menu du PC", () => Derouler(bSysteme, MenuPc()));
       nom.MaxWidth = 320; nom.TextTrimming = TextTrimming.CharacterEllipsis; nom.TextWrapping = TextWrapping.NoWrap;
       bFenetre = B(nom, "Actions sur la fenêtre", () => Derouler(bFenetre, MenuFenetre()));
       gauche.Children.Add(bSysteme); gauche.Children.Add(bFenetre);
@@ -43,7 +43,9 @@ namespace Limpide {
       heure.TextWrapping = TextWrapping.NoWrap;
       droite.Children.Add(B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41))));
       g.Children.Add(droite); g.Children.Add(gauche);
-      var fond = new Border { Child = g, BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      var toile = new Toile { Centre = new Point(.5, 1.5), Opacity = .6, Echelle = 1.3 };
+      var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
+      var fond = new Border { Child = Toile.Derriere(g, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       F.Show();
       place = new Place(F, true); place.Bouge += Placer; Placer();

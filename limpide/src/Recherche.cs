@@ -41,7 +41,7 @@ namespace Limpide {
       var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); haut.Children.Add(ic); haut.Children.Add(g);
       liste.ItemContainerStyle = (Style)Application.Current.Resources["Liste"]; ScrollViewer.SetHorizontalScrollBarVisibility(liste, ScrollBarVisibility.Disabled); ScrollViewer.SetVerticalScrollBarVisibility(liste, ScrollBarVisibility.Hidden);
       var s = new StackPanel(); s.Children.Add(haut); s.Children.Add(liste);
-      var fond = new Border { CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1), Child = s, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
+      var fond = new Border { CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1), Child = Toile.Derriere(s, Toile.Fondue(1, 0, .55, 1, .62, 12)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
       fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };
@@ -135,12 +135,12 @@ namespace Limpide {
       var vide = new TextBlock { Text = "Rechercher", FontSize = 15, Opacity = .6, Foreground = System.Windows.Media.Brushes.White, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0) };
       System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher une application");
       var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); var d = new DockPanel(); var ic = UI.Icone("loupe", 16, "Blanc", 2); ic.Margin = new Thickness(0, 0, 8, 0); d.Children.Add(ic); d.Children.Add(g);
-      var b = new Border { Width = 280, Height = 36, CornerRadius = new CornerRadius(10), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x2E, 255, 255, 255)), Padding = new Thickness(12, 0, 12, 0), Child = d, Margin = new Thickness(0, 54, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
+      var b = new Border { Width = 280, Height = 36, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x50, 255, 255, 255)), Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x0B, 0x0C, 0x0D)), Padding = new Thickness(12, 0, 12, 0), Child = d, Margin = new Thickness(0, 54, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
       DockPanel.SetDock(b, Dock.Top);
       defile = new ScrollViewer { Content = grille, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(70, 0, 70, 30), FocusVisualStyle = null, Focusable = false };
-      var t = new DockPanel { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xD9, 0x12, 0x14, 0x1A)) }; t.Children.Add(b); t.Children.Add(defile);
+      var t = new DockPanel { Background = System.Windows.Media.Brushes.Transparent }; F.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xEC, 0x0C, 0x0D, 0x0F)); t.Children.Add(b); t.Children.Add(defile);
       t.MouseLeftButtonUp += (s, e) => { if (!b.IsMouseOver) F.Hide(); };
-      F.Content = t;
+      F.Content = Toile.Derriere(t, Toile.Fondue(1, 0, .6, 1.7, .55));
       champ.TextChanged += (s, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Filtrer(); };
       F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else F.Hide(); e.Handled = true; } else if (e.Key == Key.Enter && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
       F.Deactivated += (s, e) => F.Hide();
@@ -155,9 +155,9 @@ namespace Limpide {
     void Remplir() {
       base_ = Applis.Toutes; grille.Children.Clear();
       foreach (var a in base_) {
-        var i = new Image { Width = 62, Height = 62 }; System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => i.Source = s);
-        var s2 = new StackPanel(); s2.Children.Add(i); s2.Children.Add(new TextBlock { Text = a.Nom, Foreground = System.Windows.Media.Brushes.White, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) });
-        var b = UI.Bouton(s2, () => { F.Hide(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 130; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
+        var i = new Image(); System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => i.Source = s);
+        var s2 = new StackPanel(); int n = grille.Children.Count; var to = new Touche { Width = 78, Height = 78, Retrait = .06, Fil = .8, Child = i }; Touche.SetOrigine(to, new Point(Toile.Coeur.X - 390 + n % 10 * 78, n / 10 % 5 * 80)); s2.Children.Add(to); s2.Children.Add(new TextBlock { Text = a.Nom, Foreground = System.Windows.Media.Brushes.White, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) });
+        var b = UI.Bouton(s2, () => { F.Hide(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
         var m = new ContextMenu(); m.Items.Add(UI.Entree("Garder dans le Dock", () => { if (Config.I.Dock != null && !Config.I.Dock.Contains(a.Id)) { Config.I.Dock.Add(a.Id); Config.I.Ecrire(); Fenetres.Relire(); } })); b.ContextMenu = m;
         grille.Children.Add(b);
       }
