@@ -172,5 +172,29 @@ def film(l, h, graine, hb, coeur, rond):
     im.alpha_composite(tr.resize((l, h), Image.LANCZOS)); return im
 def planche(): sauver('planche-touches', film(*T, 51, 190, (1050, 300), (150, 118))); sauver('planche-fond', film(*F, 52, 250, (1130, 250), (170, 150)))
 
-TOUS = dict(trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, blocs=blocs, planche=planche)
+# ---- Redless (le jeu de MyBlackWhite) : ville de nuit, pluie, cadre néon et cases vertes ou rouges ----
+def neon(l, h, graine, cases, horizon):
+    r = np.random.default_rng(graine); y = np.linspace(0, 1, h)[:, None] * np.ones((1, l)); im = Image.fromarray(degre(y, [(0, '#0a1a2c'), (.55, '#0d3240'), (1, '#07202a')]).astype('uint8')).convert('RGBA'); d = ImageDraw.Draw(im)
+    for plan, c in enumerate([(13, 44, 58), (9, 31, 43), (5, 19, 28)]):
+        x = -20
+        while x < l:
+            w = int(r.integers(60, 150)); t = int(h * (horizon + .12 * plan - r.uniform(0, .34))); d.rectangle([x, t, x + w, h], c + (255,)); f = C(r.choice(['#58e6e0', '#9ff4ee', '#58e6e0', '#ffb36a', '#ff4d9a']))
+            for b in range(t + 10, h, 13):
+                for a in range(x + 8, x + w - 10, 11):
+                    if r.random() < .10 + .05 * plan: d.rectangle([a, b, a + 5, b + 4], tuple(int(v) for v in f * r.uniform(.35, 1)) + (255,))
+            x += w + int(r.integers(0, 26))
+    lu = Image.new('RGBA', (l, h)); q = ImageDraw.Draw(lu)
+    for _ in range(l * h // 5200): a, b, n = r.integers(0, l), r.integers(0, h), r.integers(10, 30); q.line([a, b, a - n * .15, b + n], (150, 220, 240, int(r.integers(30, 90))), 1)
+    for (a, b, t, c) in cases:
+        k = C(c); p = t * .16; forme = [(a + p, b), (a + t, b), (a + t, b + t - p), (a + t - p, b + t), (a, b + t), (a, b + p)]; aura = Image.new('RGBA', (l, h)); ImageDraw.Draw(aura).polygon(forme, tuple(int(v) for v in k) + (200,)); im.alpha_composite(aura.filter(ImageFilter.GaussianBlur(t * .24)))
+        g = degre(np.linspace(0, 1, t)[:, None] * np.ones((1, t)), [(0, c), (1, '#%02x%02x%02x' % tuple(int(v * .55) for v in k))]); m = Image.new('L', (t, t)); ImageDraw.Draw(m).polygon([(u - a, v - b) for u, v in forme], 255); im.paste(Image.fromarray(g.astype('uint8')), (a, b), m); o = ImageDraw.Draw(im); e = t * .32; z = max(3, t // 18); n = tuple(int(v * .3) for v in k) + (255,)
+        if c == '#ff2d55': o.line([a + e, b + e, a + t - e, b + t - e], n, z + 2); o.line([a + t - e, b + e, a + e, b + t - e], n, z + 2)
+        else: o.ellipse([a + e, b + e, a + t - e, b + t - e], outline=n, width=z)
+    im.alpha_composite(lu); a = np.asarray(im.convert('RGB')).astype('f4'); a[::3] *= .84; return a
+def redless():
+    V, R, B, O = '#2bff8a', '#ff2d55', '#36c9ff', '#ffc84a'
+    sauver('redless-touches', neon(*T, 61, [(1012, 262, 76, V), (1120, 330, 66, R), (900, 226, 66, V), (1240, 236, 72, V), (770, 320, 66, R), (1370, 320, 66, B), (630, 232, 70, V), (1510, 226, 66, R), (480, 330, 66, O), (1660, 330, 70, V), (1060, 470, 66, V), (900, 480, 60, R), (1060, 90, 62, R), (1200, 110, 62, V), (300, 210, 66, V), (1850, 240, 66, V), (160, 420, 66, R), (700, 90, 60, V), (1420, 480, 62, V), (1960, 450, 60, R)], .62))
+    sauver('redless-fond', neon(*F, 62, [(1190, 70, 110, V), (1330, 150, 96, V), (1080, 230, 90, R), (1230, 330, 84, V), (1370, 430, 70, R), (930, 110, 64, B), (1120, 520, 60, V), (1290, 640, 50, V)], .66))
+
+TOUS = dict(redless=redless, trou=trou_noir, automne=automne, cafe=cafe, pluie=pluie, jean=jean, maille=maille, blocs=blocs, planche=planche)
 for n in sys.argv[1:] or TOUS: TOUS[n](); print(n)

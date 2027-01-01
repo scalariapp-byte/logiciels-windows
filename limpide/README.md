@@ -32,9 +32,9 @@
 <img src="../docs/readme/limpide-themes.webp" width="820" alt="Les thèmes de Limpide">
 </p>
 
-<h3 align="center">Neuf thèmes, comme neuf claviers</h3>
+<h3 align="center">Dix thèmes, comme dix claviers</h3>
 
-<p align="center">Toile, Trou noir, Café renversé, Blocs, Maille, Jean noir, Pluie, Automne, Planche-contact. Chaque icône est posée sur une touche, et le décor passe d'une touche à l'autre. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
+<p align="center">Toile, Trou noir, Café renversé, Blocs, Maille, Jean noir, Pluie, Automne, Planche-contact, Redless. Chaque icône est posée sur une touche, et le décor passe d'une touche à l'autre. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
 
 <br>
 

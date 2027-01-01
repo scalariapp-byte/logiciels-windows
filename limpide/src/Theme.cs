@@ -43,9 +43,12 @@ namespace Limpide {
       new Theme { Id = "automne", Nom = "Automne", Detail = "Tapis de feuilles d'érable", Lisible = .40, Vif = 1,
         Normale = new[] { "#7A3414", "#2C0F06", "#4A2010", "#5E2A14", "#50FFD9A0", "#FFF5E6" }, Choisie = new[] { "#E08A14", "#8F4206", "#F9B92E", "#FFD460", "#FFF0B8", "#2E1204" },
         Couleurs = Palette("#FFF5E6", "#D0AE96", "#F9B92E", "#2E1204", "#26120B", "#1A0B06", "#351A10", "#63402F", "#140804", "#FC26120B", "#D01A0B06", "#F5200E08", "#FFF5E6") },
-      new Theme { Id = "planche", Nom = "Planche-contact", Detail = "Pellicule et crayon rouge, comme mon site", Arrondi = .35, Lisible = .17, Vif = .95,
+      new Theme { Id = "planche", Nom = "Planche-contact", Detail = "Pellicule et crayon rouge, comme le site", Arrondi = .35, Lisible = .17, Vif = .95,
         Normale = new[] { "#3A3A3C", "#0E0E0E", "#242424", "#343434", "#38FFFFFF", "#ECEBE7" }, Choisie = new[] { "#C01E23", "#6A0C10", "#E0262B", "#D12126", "#70FFB8B8", "#FFFFFF" },
         Couleurs = Palette("#ECEBE7", "#A4A4A0", "#E0262B", "#FFFFFF", "#121211", "#0B0B0A", "#1C1C1B", "#414140", "#060606", "#FC121211", "#D80B0B0A", "#F50B0B0A", "#FFFFFF") },
+      new Theme { Id = "redless", Nom = "Redless", Detail = "Le jeu : néons et cases vertes", Arrondi = .35, Lisible = .34, Vif = .95,
+        Normale = new[] { "#16455A", "#061019", "#0B1D2B", "#10293A", "#B036C9FF", "#D9F4FF" }, Choisie = new[] { "#19C96A", "#0A5A2E", "#2BFF8A", "#22DB77", "#B0D0FFE6", "#032213" },
+        Couleurs = Palette("#D9F4FF", "#86AFC4", "#2BFF8A", "#032213", "#071420", "#040A11", "#0B1D2B", "#1F4257", "#02060A", "#FA071420", "#D0040A11", "#F2050D16", "#FFFFFF") },
     };
 
     public static Theme Actuel { get; private set; } = Tous[0];
