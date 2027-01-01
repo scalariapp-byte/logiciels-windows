@@ -42,6 +42,13 @@ namespace Limpide {
       return n != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !new[] { "uninstall", "desinstall", "readme", "lisez-moi", "release notes" }.Any(n.Contains);
     }
 
+    /// <summary>Le menu Démarrer mélange applis, notices, pages web et dossiers : on ne garde que les applis.</summary>
+    static bool EstNotice(string cible) {
+      if (cible == "") return false;                         // appli du Store
+      string ext; try { ext = Path.GetExtension(cible).ToLowerInvariant(); } catch { return false; }
+      return new[] { ".chm", ".txt", ".html", ".htm", ".url", ".pdf", ".rtf", ".md", ".ini", ".log", ".css", ".xml" }.Contains(ext) || cible.Contains("://") || ext == "" && Directory.Exists(cible);
+    }
+
     static List<Appli> DuSysteme() {
       var l = new List<Appli>();
       try {
@@ -51,7 +58,7 @@ namespace Limpide {
           string nom = (string)x.Lire("Name"), id = (string)x.Lire("Path"), cible = "", args = "";
           try { cible = x.Appel("ExtendedProperty", "System.Link.TargetParsingPath") as string ?? ""; args = x.Appel("ExtendedProperty", "System.Link.Arguments") as string ?? ""; } catch { }
           if (id == Explorateur) cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-          if (Utile(nom, id) && !cible.EndsWith(".chm", StringComparison.OrdinalIgnoreCase) && !cible.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
+          if (Utile(nom, id) && !EstNotice(cible)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
         }
       } catch (Exception e) { Journal.Note("AppsFolder", e); }
       return l;
@@ -118,10 +125,27 @@ namespace Limpide {
       try {
         var iid = typeof(Natif.IShellItemImageFactory).GUID;
         if (Natif.SHCreateItemFromParsingName(fichier ? id : "shell:AppsFolder\\" + id, IntPtr.Zero, ref iid, out var f) == 0 && f != null)
-          try { if (f.GetImage(new Natif.SIZE { cx = 128, cy = 128 }, 0x4, out var h) == 0) try { var b = Bitmap(h); if (b != null) return b; } finally { Natif.DeleteObject(h); } } finally { Marshal.ReleaseComObject(f); }
+          try {
+            var b = Prendre(f, 128);
+            if (b != null && Encadree(b)) b = Prendre(f, 48) ?? b;
+            if (b != null) return b;
+          } finally { Marshal.ReleaseComObject(f); }
       } catch { }
       try { if (fichier) using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(id)) { var s = Imaging.CreateBitmapSourceFromHIcon(ic.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; } } catch { }
       return null;
+    }
+    static BitmapSource Prendre(Natif.IShellItemImageFactory f, int t) {
+      if (f.GetImage(new Natif.SIZE { cx = t, cy = t }, 0x4, out var h) != 0) return null;
+      try { return Bitmap(h); } finally { Natif.DeleteObject(h); }
+    }
+    /// <summary>Quand une appli n'a qu'une petite icône, Windows la pose au milieu d'un cadre vide.</summary>
+    static bool Encadree(BitmapSource b) {
+      int l = b.PixelWidth, h = b.PixelHeight; if (l < 64 || h < 64) return false;
+      var p = new byte[l * h * 4]; b.CopyPixels(p, l * 4, 0);
+      bool Plein(int x, int y) => p[(y * l + x) * 4 + 3] > 40;
+      bool Bord(Func<int, bool> f) => Enumerable.Range(0, 5).Any(f);
+      bool cadre = Bord(i => Plein(i, h / 2)) && Bord(i => Plein(l - 1 - i, h / 2)) && Bord(i => Plein(l / 2, i)) && Bord(i => Plein(l / 2, h - 1 - i));
+      int m = l / 8; return cadre && Enumerable.Range(m, l - 2 * m).All(i => !Plein(i, m) && !Plein(m, i) && !Plein(i, h - 1 - m) && !Plein(l - 1 - m, i));
     }
     /// <summary>La conversion toute faite de WPF perd la transparence : on relit les pixels.</summary>
     static BitmapSource Bitmap(IntPtr h) {

@@ -28,7 +28,7 @@ function Touches([byte[]]$k) { foreach ($x in $k) { [W]::keybd_event($x, 0, 0, 0
 function Bouton($fenetre, $nom) {
   $r = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $fenetre)); if (-not $r) { return $null }
   foreach ($x in $r.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $nom))) { if ($x.Current.ControlType -eq [Windows.Automation.ControlType]::Button -or $x.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox) { return $x } } }
-function Cliquer($fenetre, $nom) { $b = Bouton $fenetre $nom; if (-not $b) { throw "bouton introuvable : $nom" }; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+function Cliquer($fenetre, $nom) { $f = (Get-Date).AddSeconds(6); do { $b = Bouton $fenetre $nom; if (-not $b) { Start-Sleep -Milliseconds 300 } } while (-not $b -and (Get-Date) -lt $f); if (-not $b) { throw "bouton introuvable : $nom" }; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 $cfg = "$env:LOCALAPPDATA\Limpide"; $inst = "$env:LOCALAPPDATA\Programs\Limpide\Limpide.exe"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force; Start-Sleep 3 } catch { "info    résolution inchangée" }
@@ -55,7 +55,6 @@ Touches 0x12, 0x20; Ok (Attendre { Visible 'Recherche Limpide' } 4) 'Alt + Espac
 Ok (Attendre { -not (Visible 'Recherche Limpide') } 3) 'Échap la referme'
 Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle' } 4) 'centre de contrôle'; Start-Sleep 1; Photo '5-centre'
 Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
-Cliquer 'Limpide, barre des menus' 'Rechercher'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{ESC}')
 # Plein écran (jeu, vidéo) : les barres s'effacent
 $f = Start-Process powershell '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''PleinEcranEssai''; $f.FormBorderStyle = ''None''; $f.WindowState = ''Maximized''; $f.TopMost = $true; $f.Add_Shown({ $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.Activate() }); [Windows.Forms.Application]::Run($f)"' -PassThru
 if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'PleinEcranEssai')) | Out-Null }
