@@ -13,13 +13,13 @@ namespace Limpide {
   static class Aspiration {
     [StructLayout(LayoutKind.Sequential)] struct R { public int L, T, Ri, B; public R(double l, double t, double r, double b) { L = (int)Math.Round(l); T = (int)Math.Round(t); Ri = (int)Math.Round(r); B = (int)Math.Round(b); } }
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Proprietes { public int Drapeaux; public R Dest, Source; public byte Opacite; public int Visible, ClientSeul; }
-    [StructLayout(LayoutKind.Sequential)] struct Marges { public int a, b, c, d; }
     [StructLayout(LayoutKind.Sequential)] struct Taille { public int L, H; }
     [DllImport("dwmapi.dll")] static extern int DwmRegisterThumbnail(IntPtr dest, IntPtr source, out IntPtr t);
     [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr t);
     [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr t, ref Proprietes p);
     [DllImport("dwmapi.dll")] static extern int DwmQueryThumbnailSourceSize(IntPtr t, out Taille s);
-    [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref Marges m);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out R v, int t);
+    [DllImport("dwmapi.dll")] static extern int DwmFlush();
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateWindowEx(int ex, string classe, string nom, int style, int x, int y, int l, int h, IntPtr parent, IntPtr menu, IntPtr module, IntPtr p);
     [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
 
@@ -35,7 +35,7 @@ namespace Limpide {
       if (!Voulue) { if (Reglees.Count > 0) Rendre(); return; }
       var l = fenetres.ToList();
       foreach (var h in l) {
-        if (!Natif.IsIconic(h) && Natif.GetWindowRect(h, out var r)) Places[h] = new R(r.Left, r.Top, r.Right, r.Bottom);
+        if (!Natif.IsIconic(h) && DwmGetWindowAttribute(h, 9, out var r, 16) == 0) Places[h] = r;       // 9 : le cadre visible, sans les bords transparents
         if (Reglees.Add(h)) { int x = Transitions(h, false); if (x != 0) Noter("transitions refusées " + x.ToString("x")); }
       }
       foreach (var h in Places.Keys.Except(l).Where(h => !Natif.IsWindow(h)).ToList()) { Places.Remove(h); Reglees.Remove(h); }
@@ -68,19 +68,17 @@ namespace Limpide {
     class Vol {
       public readonly IntPtr Source; public readonly bool Pret; readonly IntPtr f; readonly List<IntPtr> tranches = new List<IntPtr>(); readonly R r, cible; readonly bool sortie; readonly Action apres;
       readonly int ox, oy, sl, sh; readonly System.Diagnostics.Stopwatch t = System.Diagnostics.Stopwatch.StartNew(); bool fini, rendu; int images; double lent;
-      static int variante;
 
       public Vol(IntPtr h, R r, Rect vers, bool sortie, Action apres) {
         Source = h; this.r = r; this.sortie = sortie; this.apres = apres; cible = new R(vers.Left, vers.Top, vers.Right, vers.Bottom);
-        var e = Natif.EcranPrincipal(out _); ox = e.Left; oy = e.Top; int mode = Essai ? variante++ % 2 : 0;
+        var e = Natif.EcranPrincipal(out _); ox = e.Left; oy = e.Top;
         // Fenêtre vide et invisible aux clics du clavier ; NOREDIRECTIONBITMAP : elle n'a pas d'image à elle, seules les tranches se voient.
-        f = CreateWindowEx(0x08000000 | 0x80 | 0x8 | 0x20 | (mode == 0 ? 0x00200000 : 0), "Static", "", unchecked((int)0x80000000), ox, oy, e.Right - e.Left, e.Bottom - e.Top, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        f = CreateWindowEx(0x08000000 | 0x80 | 0x8 | 0x20 | 0x00200000, "Static", "", unchecked((int)0x80000000), ox, oy, e.Right - e.Left, e.Bottom - e.Top, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (f == IntPtr.Zero) return;
-        if (mode == 1) { var m = new Marges { a = -1, b = -1, c = -1, d = -1 }; DwmExtendFrameIntoClientArea(f, ref m); }
-        int n = Math.Max(24, Math.Min(110, (r.B - r.T) / 7));
+        int n = Math.Max(24, Math.Min(90, (r.B - r.T) / 8));
         for (int i = 0; i < n; i++) { int x = DwmRegisterThumbnail(f, h, out var v); if (x != 0) { Noter("tranche refusée " + x.ToString("x")); return; } tranches.Add(v); }
         if (DwmQueryThumbnailSourceSize(tranches[0], out var s) != 0 || s.L < 80 || s.H < 60) { Noter($"source {s.L}x{s.H}"); return; }
-        sl = s.L; sh = s.H; Noter($"{(sortie ? "sortie" : "entrée")} mode {mode}, source {sl}x{sh}, place {r.L},{r.T},{r.Ri},{r.B}, cible {cible.L},{cible.T},{cible.Ri},{cible.B}, {n} tranches, prêt en {t.ElapsedMilliseconds} ms");
+        sl = s.L; sh = s.H; Noter($"{(sortie ? "sortie" : "entrée")}, source {sl}x{sh}, place {r.L},{r.T},{r.Ri},{r.B}, cible {cible.L},{cible.T},{cible.Ri},{cible.B}, {n} tranches, prêt en {t.ElapsedMilliseconds} ms");
         Dessiner(sortie ? 1 : 0); Natif.SetWindowPos(f, Programme.Dock.Poignee, 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x40);      // juste sous le Dock
         t.Restart(); CompositionTarget.Rendering += Image; Pret = true;
       }
@@ -101,7 +99,7 @@ namespace Limpide {
       void Image(object o, EventArgs e) {
         if (fini) return;
         double ms = t.Elapsed.TotalMilliseconds, p = ms / (sortie ? 330 : 430); images++;
-        if (p < 1) { Dessiner(sortie ? 1 - p : p); lent = Math.Max(lent, t.Elapsed.TotalMilliseconds - ms); return; }
+        if (p < 1) { DwmFlush(); var d = t.Elapsed.TotalMilliseconds; Dessiner(sortie ? 1 - p : p); lent = Math.Max(lent, t.Elapsed.TotalMilliseconds - d); return; }      // juste après une image de l'écran : toutes les tranches bougent dans la même
         if (!sortie) { Finir(); return; }
         if (!rendu) { Dessiner(0); rendu = true; apres?.Invoke(); }
         if (ms > 330 + 110) Finir();             // le temps que la vraie fenêtre se redessine dessous
@@ -109,7 +107,7 @@ namespace Limpide {
       public void Finir(bool suite = true) {
         if (fini) return; fini = true; CompositionTarget.Rendering -= Image; Vols.Remove(this);
         foreach (var v in tranches) DwmUnregisterThumbnail(v); if (f != IntPtr.Zero) DestroyWindow(f);
-        Noter($"fini : {images} images, la plus lente {lent:0.0} ms");
+        Noter($"fini : {images} images, le dessin le plus lent {lent:0.0} ms");
         if (suite && sortie && !rendu) { rendu = true; apres?.Invoke(); }
       }
     }

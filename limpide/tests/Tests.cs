@@ -87,6 +87,7 @@ static class Tests {
     var c = new Conso(); var fin = DateTime.Now.AddSeconds(2); var brule = new System.Threading.Thread(() => { while (DateTime.Now < fin) { } }); brule.Start();
     var l = c.Lire(true, 500); var image = Path.GetFileName(typeof(Tests).Assembly.Location); var moi = l.SingleOrDefault(x => x.Image == image); brule.Join();
     Ok(moi != null && moi.Octets > 1000000 && moi.Cpu > 1 && moi.Cpu <= 101, $"consommation : ce programme est vu ({moi?.Octets / 1048576} Mo, {moi?.Cpu:0} %)");
+    using (var ping = Process.Start(new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })) { System.Threading.Thread.Sleep(500); var g = c.Lire(false, 1000).Single(x => x.Pids.Contains(ping.Id)); g.Pids = new List<long> { ping.Id }; var faux = new Gourmand { Image = "autre.exe", Pids = g.Pids }; Conso.Arreter(faux); Ok(!ping.HasExited, "arrêter : un numéro repris par un autre programme est épargné"); Ok(Conso.Arreter(g) && ping.WaitForExit(3000), "arrêter : un programme caché s'arrête"); }
     var m = c.Lire(false, 6); Ok(m.Count == 6 && m.SequenceEqual(m.OrderByDescending(x => x.Octets)) && m.All(x => !string.IsNullOrEmpty(x.Nom)), "consommation : " + string.Join(" ; ", m.Select(x => x.Nom + " " + Nettoyage.Lisible(x.Octets))));
     Ok(l.Any(x => x.Image == "System") && l.Any(x => x.Image == "svchost.exe" && x.Nombre > 3), "consommation : les processus de Windows sont comptés aussi"); Ok(l.Sum(x => x.Cpu) <= 110, "consommation : le total du processeur tient dans 100 %");
   }

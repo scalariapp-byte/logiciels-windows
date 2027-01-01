@@ -24,7 +24,7 @@
 
 <h3 align="center">Un bureau qu'on comprend tout de suite</h3>
 
-<p align="center">Le Dock garde tes applis et montre celles qui sont ouvertes. Glisse une icône pour la ranger, vers le haut pour la retirer. La goutte, en haut à gauche, contient le menu du PC.</p>
+<p align="center">Le Dock garde tes applis et montre celles qui sont ouvertes. Glisse une icône pour la ranger, vers le haut pour la retirer. Une fenêtre réduite est aspirée par sa touche, et en ressort quand tu la rappelles. La goutte, en haut à gauche, contient le menu du PC.</p>
 
 <br>
 

@@ -62,10 +62,10 @@ Ok ($r.T -ge 20 -and $r.B -le $e.Height - 60) "une fenêtre agrandie s'arrête e
 $note = $n.MainWindowHandle; [W]::ShowWindow($note, 9) | Out-Null; Start-Sleep 4
 foreach ($k in 1, 2) {
   Filmer "20-aspire-$k" 8 { [W]::ShowWindow($note, 6) | Out-Null }; Start-Sleep 1; Montrer "20-aspire-$k"
-  if ((Get-Content "$cfg\aspiration.txt" -Raw) -match '(?s).*cible (\d+),(\d+),(\d+),(\d+)') { $x = ([int]$Matches[1] + [int]$Matches[3]) / 2; [W]::SetCursorPos($x, $e.Height - 40) | Out-Null; Start-Sleep 1; Filmer "21-sortie-$k" 8 { [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 40; [W]::mouse_event(4, 0, 0, 0, 0) }; if ($k -eq 1) { Montrer "21-sortie-$k" } }
+  if ((Get-Content "$cfg\aspiration.txt" -Raw) -match '(?s).*cible (\d+),(\d+),(\d+),(\d+)') { $x = ([int]$Matches[1] + [int]$Matches[3]) / 2; [W]::SetCursorPos($x, $e.Height - 40) | Out-Null; Start-Sleep 1; Filmer "21-sortie-$k" 8 { [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 40; [W]::mouse_event(4, 0, 0, 0, 0) }; Montrer "21-sortie-$k" }
   Start-Sleep 1; Ok (-not [W]::IsIconic($n.MainWindowHandle)) 'la touche du Dock rappelle la fenêtre'; [W]::SetCursorPos(200, 300) | Out-Null; Start-Sleep 4
 }
-Get-Content "$cfg\aspiration.txt" | ForEach-Object { "info    aspiration : $_" }; if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" }
+Get-Content "$cfg\aspiration.txt" -Encoding utf8 | ForEach-Object { "info    aspiration : $_" }; if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" }
 [W]::ShowWindow($n.MainWindowHandle, 3) | Out-Null; Start-Sleep 1
 [W]::SetCursorPos($e.Width / 2 - 30, $e.Height - 45) | Out-Null; Start-Sleep -Milliseconds 300; [W]::mouse_event(1, 2, 0, 0, 0); Start-Sleep 1; Photo '2-loupe'
 [W]::SetCursorPos(200, 300) | Out-Null
@@ -74,7 +74,7 @@ Touches 0x12, 0x20; Ok (Attendre { Visible 'Recherche Limpide' } 4) 'Alt + Espac
 [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('12,5x8'); Start-Sleep 1; Photo '4-calcul'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('{ESC}')
 Ok (Attendre { -not (Visible 'Recherche Limpide') } 3) 'Échap la referme'
 Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle' } 4) 'centre de contrôle'; Start-Sleep 1; Photo '5-centre'
-[W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; Montrer '12-applis'; Peser 'grille ouverte'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Ok (Attendre { -not (Visible 'Toutes les applications') } 4) 'la grille se ferme'; Peser 'grille refermée'
+[W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; Peser 'grille ouverte'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Ok (Attendre { -not (Visible 'Toutes les applications') } 4) 'la grille se ferme'; Peser 'grille refermée'
 $nb = @(Get-Process notepad -ErrorAction SilentlyContinue).Count; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Attendre { Visible 'Toutes les applications' } 4 | Out-Null; Start-Sleep 1
 Cliquer 'Toutes les applications' 'Notepad'; Ok (Attendre { @(Get-Process notepad -ErrorAction SilentlyContinue).Count -gt $nb } 10) "la grille lance l'appli après avoir enfoncé sa touche"; Ok (-not (Visible 'Toutes les applications')) 'et se ferme'; Get-Process notepad | Where-Object Id -ne $n.Id | Stop-Process; Start-Sleep 1
 # Plein écran (jeu, vidéo) : les barres s'effacent
@@ -95,7 +95,7 @@ Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetC
 (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Cliquer 'Limpide' 'Windows'; Start-Sleep 1; (Bouton 'Limpide' 'Menus instantanés').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -eq '40') 'un réglage Windows activé depuis la fenêtre'
-Cliquer 'Limpide' 'Accueil'; Start-Sleep 2; Cliquer 'Limpide' 'Voir tous les programmes, même cachés'; Start-Sleep 3; Photo '19-tout'; Montrer '19-tout'; Ok ($null -ne (Bouton 'Limpide' 'Voir seulement les plus gourmands')) 'liste de tous les programmes'
+Cliquer 'Limpide' 'Accueil'; Start-Sleep 2; Cliquer 'Limpide' 'Voir tous les programmes, même cachés'; Start-Sleep 3; 1..14 | ForEach-Object { [Windows.Forms.SendKeys]::SendWait('{TAB}') }; Start-Sleep 1; Photo '19-tout'; Montrer '19-tout'; Ok ($null -ne (Bouton 'Limpide' 'Voir seulement les plus gourmands')) 'liste de tous les programmes'
 $edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Cliquer 'Limpide' 'Avancé'; Start-Sleep 1; (Bouton 'Limpide' 'Empêcher Edge de rester ouvert').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Photo '17-avance'; Ok ((Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq $null) 'réglage avancé : rien ne change avant « Appliquer »'
 Cliquer 'Limpide' 'Appliquer'; Ok (Attendre { (Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq 0 } 15) 'réglage avancé appliqué en administrateur'; Start-Sleep 2; Photo '18-avance-fait'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
 Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
