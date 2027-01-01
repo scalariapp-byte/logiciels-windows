@@ -199,7 +199,7 @@ namespace Limpide {
     // ---- Menus ----
     bool Filtre(string url) => !Livre.PasDeFiltre && !Livre.SansFiltre.Contains(Toiles.Hote(url));
     void Favori() { var o = ici; if (o?.Url == null) return; var f = Livre.Favoris; if (f.RemoveAll(x => x.Url == o.Url) == 0) f.Add(new Lieu { Url = o.Url, Titre = o.Titre }); Livre.Ecrire(); Etat(); }
-    void Deplier(ContextMenu m, UIElement sous) { m.PlacementTarget = sous; m.Placement = PlacementMode.Bottom; m.IsOpen = true; }
+    void Deplier(ContextMenu m, UIElement sous) { m.PlacementTarget = sous; m.Placement = PlacementMode.Bottom; Focus(); m.Opened += (s, e) => m.Focus(); m.IsOpen = true; }       // le clavier est peut-être dans la page : sans ça, les flèches y resteraient
     void MenuFiltre() {
       var m = new ContextMenu(); var h = Toiles.Hote(ici?.Url); var c = Livre; m.Items.Add(UI.Entree(ici?.Coupes > 0 ? ici.Coupes + " demande" + (ici.Coupes > 1 ? "s" : "") + " de pub ou de pistage bloquée" + (ici.Coupes > 1 ? "s" : "") : "Rien de bloqué sur cette page", () => { }, null, false)); m.Items.Add(new Separator());
       if (h != "") { var s = UI.Entree("Protéger sur " + h, () => { if (!c.SansFiltre.Remove(h)) c.SansFiltre.Add(h); Appliquer(); Recharger(); }); s.IsChecked = !c.SansFiltre.Contains(h); s.IsEnabled = !c.PasDeFiltre; m.Items.Add(s); } var t = UI.Entree("Bloquer pubs et pistage partout", () => { c.PasDeFiltre = !c.PasDeFiltre; Appliquer(); Recharger(); }); t.IsChecked = !c.PasDeFiltre; m.Items.Add(t); var k = UI.Entree("Refuser les cookies", () => { c.Refuser = !c.Refuser; Appliquer(); Recharger(); }); k.IsChecked = c.Refuser; m.Items.Add(k); Deplier(m, filtre);

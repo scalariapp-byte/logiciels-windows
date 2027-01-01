@@ -131,7 +131,7 @@ namespace Limpide {
     }
     /// <summary>Remplit après un clic seulement, et la page revérifie son propre nom : elle a pu changer entre-temps.</summary>
     async void Remplir(Onglet o, Cle k) {
-      try { var c = o.Vue?.CoreWebView2; if (c == null || !Coffre.Sure(c.Source) || Coffre.Site(c.Source) != k.Site) return; var t = Encoding.UTF8.GetString(Pieces.Lire("remplir.js")).Replace("__ARGS__", Json(k.Site) + "," + Json(k.Nom) + "," + Json(k.Mot)); if (await c.ExecuteScriptAsync(t) == "true") o.Vue?.Focus(); } catch (Exception e) { Journal.Note("connexion", e); }
+      try { var c = o.Vue?.CoreWebView2; if (c == null || !Coffre.Sure(c.Source) || Coffre.Site(c.Source) != k.Site) return; var t = Encoding.UTF8.GetString(Pieces.Lire("remplir.js")).Replace("__ARGS__", Json(k.Site) + "," + Json(k.Nom) + "," + Json(k.Mot)); if (await c.ExecuteScriptAsync(t) == "true") { o.Comptes = false; Barrer(); o.Vue?.Focus(); } } catch (Exception e) { Journal.Note("connexion", e); }
     }
     static string Json(string t) { using (var m = new MemoryStream()) { new DataContractJsonSerializer(typeof(string)).WriteObject(m, t ?? ""); return Encoding.UTF8.GetString(m.ToArray()).Replace("\u2028", "\\u2028").Replace("\u2029", "\\u2029"); } }
 
