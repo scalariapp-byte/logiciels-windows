@@ -26,7 +26,7 @@ namespace Limpide {
     static readonly Dictionary<IntPtr, R> Places = new Dictionary<IntPtr, R>();      // où était chaque fenêtre avant d'être réduite
     static readonly HashSet<IntPtr> Reglees = new HashSet<IntPtr>();                 // celles dont on a coupé l'animation d'origine
     static readonly List<Vol> Vols = new List<Vol>();
-    static bool Voulue => Config.I.Aspirer && SystemParameters.ClientAreaAnimation;
+    static bool Voulue => Config.I.Aspirer && (Essai || SystemParameters.ClientAreaAnimation);
     internal static readonly bool Essai = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") != null;
     static void Noter(string t) { if (Essai) try { System.IO.File.AppendAllText(System.IO.Path.Combine(Config.Dossier, "aspiration.txt"), t + "\r\n"); } catch { } }
 
@@ -47,6 +47,7 @@ namespace Limpide {
     public static void ToutRendre() => Natif.EnumWindows((h, p) => { if (Natif.IsWindowVisible(h)) Transitions(h, true); return true; }, IntPtr.Zero);
 
     public static void Entrer(IntPtr h) {
+      Noter($"réduite, connue : {Places.ContainsKey(h)}, animations de Windows : {SystemParameters.ClientAreaAnimation}");
       if (!Voulue || Programme.Dock == null || !Places.TryGetValue(h, out var r)) return;
       Partir(h, r, false, null);
     }
