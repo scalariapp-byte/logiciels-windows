@@ -169,7 +169,7 @@ namespace Limpide {
       var aide = UI.Texte("Pousse la souris dans le coin et attends un court instant.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
       Rubrique(s, "Raccourcis");
       UIElement R(string t, string d, string k) => UI.Ligne(null, t, d, UI.Texte(k, 13, "Texte", true));
-      s.Children.Add(UI.Groupe(new[] { R("Fenêtre suivante de la même appli", c.BureauActif && !Programme.SuivantePose ? "Raccourci déjà pris par un autre programme." : null, "Alt + ² (sous Échap)"), R("Toujours devant", (c.BureauActif && !Programme.DevantPose ? "Raccourci déjà pris par un autre programme. " : "") + "Garde la fenêtre au-dessus des autres. Aussi dans le menu qui porte son nom, en haut.", "Win + Ctrl + T"),
+      s.Children.Add(UI.Groupe(new[] { R("Fenêtre suivante de la même appli", c.BureauActif && !Programme.SuivantePose ? "Raccourci déjà pris par un autre programme." : null, "Alt + ² (sous Échap)"), R("Toujours devant", "Garde la fenêtre au-dessus des autres. Aussi dans le menu qui porte son nom, en haut.", (Programme.ToucheDevant ?? "").Replace("+", " + ")),
         UI.Ligne(null, "Empêcher la veille", "Pour un long téléchargement ou un film. S'arrête tout seul sous 15 % de batterie.", UI.Inter(Eveil.Actif, Eveil.Mettre, "Empêcher la veille")) }));
       var ecoute = UI.Texte("Ces gestes écoutent le clavier et la souris sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.", 12.5, "Gris"); ecoute.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(ecoute);
     }

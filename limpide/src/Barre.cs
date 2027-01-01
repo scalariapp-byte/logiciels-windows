@@ -106,7 +106,7 @@ namespace Limpide {
       m.Items.Add(UI.Entree(ok && Natif.IsZoomed(h) ? "Taille normale" : "Agrandir", () => Fenetres.Agrandir(h), "Win+↑", ok));
       m.Items.Add(UI.Entree("Moitié gauche", () => Fenetres.Ranger(h, true), "Win+←", ok));
       m.Items.Add(UI.Entree("Moitié droite", () => Fenetres.Ranger(h, false), "Win+→", ok));
-      var d = UI.Entree("Toujours devant", () => Fenetres.Epingler(h), "Win+Ctrl+T", ok); d.IsChecked = ok && Fenetres.Devant(h); m.Items.Add(d);
+      var d = UI.Entree("Toujours devant", () => Fenetres.Epingler(h), Programme.ToucheDevant, ok); d.IsChecked = ok && Fenetres.Devant(h); m.Items.Add(d);
       m.Items.Add(UI.Entree("Fenêtre suivante de l'appli", () => { Fenetres.Activer(h); var l = Fenetres.Ouvertes.Where(x => x.Cle == f.Cle).OrderBy(x => x.H.ToInt64()).ToList(); Fenetres.Activer(l[(l.FindIndex(x => x.H == h) + 1) % l.Count].H); }, "Alt+²", ok && Fenetres.Ouvertes.Count(x => x.Cle == f.Cle) > 1));
       m.Items.Add(new Separator());
       m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(h), "Alt+F4", ok));

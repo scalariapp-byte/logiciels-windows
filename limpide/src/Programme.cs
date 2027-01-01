@@ -15,7 +15,7 @@ namespace Limpide {
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
-    public static DockBas Dock; public static bool RaccourciPose, DevantPose, SuivantePose; public static ImageSource Logo;
+    public static DockBas Dock; public static bool RaccourciPose, SuivantePose; public static string ToucheDevant; public static ImageSource Logo;
 
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
     static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
@@ -66,7 +66,7 @@ namespace Limpide {
       new Thread(() => { while (true) { e.WaitOne(); app.Dispatcher.BeginInvoke(a); } }) { IsBackground = true }.Start();
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
-      if (m == 0x312) { Aspiration.Noter($"raccourci {(int)w}, devant : {Natif.Classe(Natif.GetForegroundWindow())}"); if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else OuvrirRecherche(); }
+      if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else OuvrirRecherche(); }
       else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
       return IntPtr.Zero;
     }
@@ -91,13 +91,13 @@ namespace Limpide {
       barre = new Barre(); Dock = new DockBas(); Applis.Change += Dock.Relire;
       centre = new Centre();
       PoserRaccourci(); Gestes.Regler(); Memoire.Alleger();
-      DevantPose = Natif.RegisterHotKey(messages.Handle, 2, 0x8 | 0x2 | 0x4000, 0x54);                                 // Win + Ctrl + T : toujours devant
-      if (!DevantPose) Aspiration.Noter("Win+Ctrl+T refusé : " + System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+      foreach (var r in new[] { ("Win+Ctrl+T", 0xAu), ("Win+Alt+T", 0x9u), ("Win+Ctrl+Alt+T", 0xBu) }) if (Natif.RegisterHotKey(messages.Handle, 2, r.Item2 | 0x4000, 0x54)) { ToucheDevant = r.Item1; break; }       // toujours devant ; les Windows récents gardent parfois le premier pour eux
+      Aspiration.Noter("toujours devant : " + (ToucheDevant ?? "aucun"));
       SuivantePose = Natif.RegisterHotKey(messages.Handle, 3, 0x1 | 0x4000, Natif.MapVirtualKey(0x29, 3));             // Alt + la touche sous Échap (²) : fenêtre suivante de l'appli
     }
     static void FermerBureau() {
       if (barre == null) return;
-      for (int i = 1; i < 4; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
+      for (int i = 1; i < 4; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; ToucheDevant = null; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
       Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
       barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler();
