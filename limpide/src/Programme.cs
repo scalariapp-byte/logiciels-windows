@@ -145,7 +145,7 @@ namespace Limpide {
     }
 
     public static void Quitter(Action apres) {
-      AirPlay.Arreter();
+      AirPlay.Quitter();
       FermerBureau();
       if (principal != null) { var p = principal; principal = null; p.Hide(); }
       try { unique.ReleaseMutex(); } catch { }
