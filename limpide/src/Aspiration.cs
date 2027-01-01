@@ -28,7 +28,7 @@ namespace Limpide {
     static readonly List<Vol> Vols = new List<Vol>();
     static bool Voulue => Config.I.Aspirer && (Essai || SystemParameters.ClientAreaAnimation);
     internal static readonly bool Essai = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") != null;
-    static void Noter(string t) { if (Essai) try { System.IO.File.AppendAllText(System.IO.Path.Combine(Config.Dossier, "aspiration.txt"), t + "\r\n"); } catch { } }
+    internal static void Noter(string t) { if (Essai) try { System.IO.File.AppendAllText(System.IO.Path.Combine(Config.Dossier, "aspiration.txt"), t + "\r\n"); } catch { } }
 
     /// <summary>Retient la place des fenêtres ouvertes. Appelé à chaque relevé : réduite, une fenêtre ne dit plus où elle était.</summary>
     public static void Suivre(IEnumerable<IntPtr> fenetres) {

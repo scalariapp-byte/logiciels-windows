@@ -10,7 +10,7 @@
 <a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="../docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
 </p>
 
-<p align="center"><sub>Gratuit · Windows 10 et 11 · 3 Mo · Rien n'est envoyé sur internet</sub></p>
+<p align="center"><sub>Gratuit · Windows 10 et 11 · 4 Mo · Aucune donnée collectée</sub></p>
 
 <p align="center">
 <a href="https://discord.gg/JAg7dEp3c"><img src="../docs/readme/bouton-discord.svg" width="440" alt="Rejoindre le Discord"></a>
@@ -48,6 +48,12 @@
 
 <br>
 
+<h3 align="center">Ce qui manquait à Windows</h3>
+
+<p align="center"><b>Espace</b> sur un fichier le montre sans l'ouvrir. <b>E</b> gardé enfoncé propose é, è, ê. <b>Alt + glisser</b> déplace une fenêtre de n'importe où. La souris dans un coin montre toutes les fenêtres ou le bureau. Les fenêtres réduites restent visibles en petit dans le Dock. Et aussi : fenêtre toujours devant, veille empêchée, tous les logiciels mis à jour d'un clic. Chaque geste se règle ou se coupe dans la page <b>Gestes</b>.</p>
+
+<br>
+
 <h3 align="center">Un entretien sans poudre aux yeux</h3>
 
 <p align="center">Ce qui consomme le plus, Windows compris et expliqué en clair. Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
@@ -69,6 +75,8 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 ## Bon à savoir
 
 - Les icônes près de l'horloge (Discord, VPN, antivirus) sont derrière la petite flèche **⌃**, en haut à droite.
+- Pour l'aperçu et les accents, Limpide écoute le clavier, sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.
+- La page **Mises à jour** passe par winget, l'outil de Microsoft, qui contacte ses serveurs quand tu cliques.
 - La touche Windows ouvre toujours le menu Démarrer.
 - Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
 - La luminosité ne se règle que sur un écran de PC portable.
