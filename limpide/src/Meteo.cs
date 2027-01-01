@@ -46,12 +46,14 @@ namespace Limpide {
     public static List<Ville> Chercher(string q) => Decoder<Villes>(Demander(Situer + "?count=8&language=fr&format=json&name=" + Uri.EscapeDataString(q.Trim()))).Trouvees ?? new List<Ville>();
 
     /// <summary>La dernière réponse est gardée : rouvrir la fenêtre ne redemande rien pendant 15 minutes, et hors ligne on montre ce qu'on sait.</summary>
+    /// <summary>Vrai si Internet marche mais que le service refuse ou est en panne.</summary>
+    public static bool Refus { get; private set; }
     public static (Temps temps, DateTime quand, bool frais) Lire(Ville v, bool forcer) {
       var cle = N(v.Lat) + ";" + N(v.Lon); string garde = null; var quand = DateTime.MinValue;
       try { if (File.Exists(Fichier)) { var l = File.ReadAllText(Fichier).Split(new[] { '\n' }, 2); if (l[0] == cle) { garde = l[1]; quand = File.GetLastWriteTime(Fichier); } } } catch { }
       var age = DateTime.Now - quand; if (garde != null && !forcer && age >= TimeSpan.Zero && age < TimeSpan.FromMinutes(15)) try { return (Decoder<Temps>(garde), quand, true); } catch { garde = null; }
       try { var t = Demander(Adresse(v)); var d = Decoder<Temps>(t); if (d.Maintenant == null || d.ParHeure?.Heure == null || d.ParJour?.Jour == null) throw new SerializationException("réponse incomplète"); try { Directory.CreateDirectory(Config.Dossier); File.WriteAllText(Fichier, cle + "\n" + t); } catch { } return (d, DateTime.Now, true); }
-      catch (Exception e) { if (garde != null && age < TimeSpan.FromDays(2)) try { return (Decoder<Temps>(garde), quand, false); } catch { } Journal.Note("météo", e); return (null, quand, false); }
+      catch (Exception e) { Refus = (e as WebException)?.Response != null || e is SerializationException; if (garde != null && age < TimeSpan.FromDays(2)) try { return (Decoder<Temps>(garde), quand, false); } catch { } Journal.Note("météo", e); return (null, quand, false); }
     }
 
     /// <summary>Codes de l'Organisation météorologique mondiale.</summary>
@@ -98,7 +100,7 @@ namespace Limpide {
     async void Montrer(bool forcer = false) {
       var v = Config.I.LaVille; if (v == null) { Mot("Quelle ville ?", "Tape son nom en haut."); return; }
       int ce = ++tour; if (corps.Children.Count == 0) Mot(v.Nom, "Chargement…"); var (t, quand, frais) = await Task.Run(() => Meteo.Lire(v, forcer)); if (ce != tour) return;
-      if (t == null) { Mot("Pas de connexion", "La météo de " + v.Nom + " reviendra avec Internet."); corps.Children.Add(Essayer()); return; }
+      if (t == null) { if (Meteo.Refus) Mot("Le service météo ne répond pas", "Trop de demandes, ou une panne chez eux. Réessaie plus tard."); else Mot("Pas de connexion", "La météo de " + v.Nom + " reviendra avec Internet."); corps.Children.Add(Essayer()); return; }
       var m = t.Maintenant; int d = Meteo.Depart(t); var j = t.ParJour; var (mot, ic) = Meteo.Dire(m.Code, m.Jour != 0); corps.Children.Clear();
 
       var tete = new DockPanel { Margin = new Thickness(0, 8, 0, 16) }; var ico = UI.Icone(ic, 78, "Texte", 1.1); DockPanel.SetDock(ico, Dock.Right); tete.Children.Add(ico);
@@ -121,7 +123,7 @@ namespace Limpide {
       var gr = UI.Groupe(lignes); gr.Margin = new Thickness(0, 12, 0, 0); corps.Children.Add(gr);
 
       var plus = UI.Texte("Vent " + (m.Vent == null ? "–" : Math.Round(m.Vent.Value) + " km/h") + "   ·   Humidité " + (m.Humidite == null ? "–" : Math.Round(m.Humidite.Value) + " %") + "   ·   Soleil " + Meteo.Heure(Meteo.A(j.Lever, 0)) + " à " + Meteo.Heure(Meteo.A(j.Coucher, 0)), 12.5, "Gris"); plus.TextAlignment = TextAlignment.Center; plus.Margin = new Thickness(0, 14, 0, 4); corps.Children.Add(plus);
-      var src = UI.Bouton(UI.Texte((frais ? "" : "Hors ligne, prévisions du " + quand.ToString("d MMMM, HH:mm", new CultureInfo("fr-FR")) + "   ·   ") + "Données Open-Meteo.com", 11.5, "Gris"), () => Applis.Lancer("https://open-meteo.com/")); src.HorizontalAlignment = HorizontalAlignment.Center; src.Padding = new Thickness(8, 3, 8, 3); corps.Children.Add(src);
+      var src = UI.Bouton(UI.Texte((frais ? "" : "Prévisions du " + quand.ToString("d MMMM, HH:mm", new CultureInfo("fr-FR")) + "   ·   ") + "Données Open-Meteo.com", 11.5, "Gris"), () => Applis.Lancer("https://open-meteo.com/")); src.HorizontalAlignment = HorizontalAlignment.Center; src.Padding = new Thickness(8, 3, 8, 3); corps.Children.Add(src);
     }
     Button Essayer() { var b = UI.Bouton("Réessayer", () => Montrer(true), "Principal"); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 12, 0, 0); return b; }
   }

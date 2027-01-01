@@ -19,6 +19,7 @@ namespace Limpide {
     [DataMember] public string Coins = CoinsDeDepart;      // haut gauche, haut droite, bas gauche, bas droite
     [DataMember] public bool NosFichiers = true;   // Win + E et les dossiers du Dock ouvrent notre explorateur
     [DataMember] public bool FichiersPoses;        // déjà proposé une fois dans le Dock
+    [DataMember] public bool NavigateurPose;       // pareil pour le navigateur
     [DataMember] public Ville LaVille;             // pour la météo ; null = pas encore choisie
     [DataMember] public double TailleDock = 58;
     [DataMember] public string Theme = "toile";

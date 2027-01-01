@@ -80,12 +80,13 @@ namespace Limpide {
     // ---- Contenu ----
     public void Relire() {
       var avant = F.Visibility; F.Visibility = Fenetres.PleinEcran || BarreWindows.EnApercu ? Visibility.Hidden : Visibility.Visible; if (avant != F.Visibility) Animer();
-      if (Config.I.Dock == null) { if (Applis.Toutes.Count == 0) return; Config.I.Dock = Applis.DockDeDepart(); Config.I.FichiersPoses = true; Config.I.Ecrire(); }
+      if (Config.I.Dock == null) { if (Applis.Toutes.Count == 0) return; Config.I.Dock = Applis.DockDeDepart(); Config.I.FichiersPoses = Config.I.NavigateurPose = true; Config.I.Ecrire(); }
+      if (!Config.I.NavigateurPose) { Config.I.NavigateurPose = true; if (!Config.I.Dock.Contains(":navigateur")) Config.I.Dock.Insert(Config.I.Dock.IndexOf(":fichiers") + 1, ":navigateur"); Config.I.Ecrire(); }
       if (!Config.I.FichiersPoses) { Config.I.FichiersPoses = true; if (!Config.I.Dock.Contains(":fichiers")) Config.I.Dock.Insert(0, ":fichiers"); Config.I.Ecrire(); }       // mise à jour depuis une version qui ne l'avait pas
       if (bouge) return;                                     // on ne réorganise pas sous la main de l'utilisateur
       var groupes = Fenetres.Ouvertes.GroupBy(f => f.Cle).ToDictionary(g => g.Key, g => g.ToList());
       var veut = new List<(string id, string nom, bool ep)>();
-      foreach (var id in Config.I.Dock) { var n = id == ":applis" ? "Applications" : id == ":limpide" ? "Limpide" : id == ":fichiers" ? "Fichiers" : Applis.ParId(id)?.Nom; if (n != null) veut.Add((id, n, true)); }
+      foreach (var id in Config.I.Dock) { var n = id == ":applis" ? "Applications" : id == ":limpide" ? "Limpide" : id == ":fichiers" ? "Fichiers" : id == ":navigateur" ? "Navigateur" : Applis.ParId(id)?.Nom; if (n != null) veut.Add((id, n, true)); }
       foreach (var g in groupes.OrderBy(g => cases.FindIndex(c => c.Id == g.Key) is int i && i >= 0 ? i : 999)) if (!Config.I.Dock.Contains(g.Key)) veut.Add((g.Key, g.Value[0].Appli?.Nom ?? Applis.NomExe(g.Value[0].Exe), false));
       if (Config.I.Miniatures) foreach (var f in Fenetres.Ouvertes.Where(f => f.H == arrive || Natif.IsIconic(f.H)).OrderBy(f => cases.FindIndex(c => c.H == f.H) is int i && i >= 0 ? i : 999).Take(6)) { var id = ":mini:" + f.H; veut.Add((id, f.Titre, false)); groupes[id] = new List<Fenetre> { f }; }
       veut.Add((":corbeille", "Corbeille", false));
@@ -104,17 +105,18 @@ namespace Limpide {
     }
 
     Case Creer(string id, Fenetre mini = null) {
-      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" ? .35 : .8 },
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" || id == ":navigateur" ? .35 : .8 },
         Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
       if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);
       else if (id == ":limpide") { dessin = UI.Logo(out c.Eclat); }
       else if (id == ":fichiers") dessin = UI.Icone("dossier", double.NaN, "Texte", 1.3);
+      else if (id == ":navigateur") dessin = UI.Icone("monde", double.NaN, "Texte", 1.3);
       else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
       else if (mini != null) {
         c.H = mini.H; c.Mini = new Aspiration.Mini(mini.H); var z = new Grid(); dessin = z;
-        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = UI.Icone("dossier", double.NaN, "Texte", 1.3); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
+        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = UI.Icone("dossier", double.NaN, "Texte", 1.3); else if (mini.Cle == ":navigateur") c.Petite = UI.Icone("monde", double.NaN, "Texte", 1.3); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
         if (c.Mini.Prete) c.Petite.VerticalAlignment = VerticalAlignment.Bottom; z.Children.Add(c.Petite);       // la vue au-dessus, l'icône de l'appli dessous
       }
       else {
@@ -174,7 +176,7 @@ namespace Limpide {
       if (c.H != IntPtr.Zero) m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(c.H)));
       else if (c.Id == ":corbeille") { m.Items.Add(UI.Entree("Ouvrir", () => Cliquer(c))); m.Items.Add(UI.Entree("Vider la corbeille…", () => Natif.SHEmptyRecycleBin(IntPtr.Zero, null, 0))); }
       else {
-        m.Items.Add(UI.Entree(c.Fen.Count > 0 && (c.Id[0] != ':' || c.Id == ":fichiers") ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
+        m.Items.Add(UI.Entree(c.Fen.Count > 0 && (c.Id[0] != ':' || c.Id == ":fichiers" || c.Id == ":navigateur") ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
         m.Items.Add(c.Epingle ? UI.Entree("Retirer du Dock", () => { Config.I.Dock.Remove(c.Id); Config.I.Ecrire(); Relire(); }) : UI.Entree("Garder dans le Dock", () => { Config.I.Dock.Add(c.Id); Config.I.Ecrire(); Relire(); }));
         if (c.Fen.Count > 0) { m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Quitter", () => { foreach (var f in c.Fen.ToList()) Fenetres.Fermer(f.H); })); }
       }

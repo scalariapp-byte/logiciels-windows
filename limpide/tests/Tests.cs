@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -134,6 +134,15 @@ static class Tests {
       using (var b = new System.Drawing.Bitmap(800, 400)) b.Save(f, System.Drawing.Imaging.ImageFormat.Png); var i = Apercu.LireImage(f, 200, 200); Ok(i.Item2 == 800 && i.Item3 == 400 && i.Item1.PixelWidth == 200, "aperçu : image réduite, dimensions d'origine");
     } finally { File.Delete(f); }
     Ok(Config.I.LesCoins.Length == 4 && new Config { Coins = "n'importe quoi" }.LesCoins.Length == 4, "coins : toujours quatre");
+  }
+
+  static void LeNavigateur() {
+    string C(string t) => Toiles.Comprendre(t, null); const string D = "https://duckduckgo.com/?q=";
+    foreach (var x in new[] { ("youtube.com", "https://youtube.com/"), (" https://a.fr/b?c=1 ", "https://a.fr/b?c=1"), ("localhost:8080/x", "http://localhost:8080/x"), ("192.168.1.1", "http://192.168.1.1/"), ("meteo lyon", D + "meteo%20lyon"), ("3.5", D + "3.5"), ("c'est quoi a.fr ?", D + "c%27est%20quoi%20a.fr%20%3F"), ("javascript:alert(1)", D + "javascript%3Aalert%281%29"), ("bonjour", D + "bonjour"), ("sous.site.co.uk/a", "https://sous.site.co.uk/a") }) Ok(C(x.Item1) == x.Item2, "navigateur : « " + x.Item1 + " » > " + C(x.Item1));
+    Ok(C("  ") == null && Toiles.Comprendre("a b", "https://www.google.com/search?q=") == "https://www.google.com/search?q=a%20b" && Toiles.Comprendre("a b", "https://pirate.example/?q=").StartsWith(D), "navigateur : vide, et moteurs connus seulement"); Ok(Toiles.Court("https://www.lemonde.fr/") == "lemonde.fr" && Toiles.Court("http://a.fr/b?c") == "a.fr/b?c", "navigateur : adresse courte");
+    Ok(Toiles.Bloque("https://stats.g.doubleclick.net/x", "https://lemonde.fr/") && !Toiles.Bloque("https://criteo.com/a.js", "https://www.criteo.com/") && !Toiles.Bloque("https://lemonde.fr/?u=doubleclick.net/", "https://lemonde.fr/") && !Toiles.Bloque("https://pasdoubleclick.net/", "https://a.fr/") && !Toiles.Bloque("https://www.google.com/", "https://a.fr/"), "navigateur : pubs coupées, le reste non"); Ok(Toiles.Pubs.Distinct().Count() == Toiles.Pubs.Length, "navigateur : pas de doublon");
+    var c = new Carnet(); for (int i = 0; i < 2100; i++) c.Visiter("https://s" + i + ".fr/", "Site " + i); c.Visiter("https://fete.fr/", "La fête"); c.Visiter("https://fete.fr/", "La fête"); c.Visiter("file:///c:/x", "non"); Ok(c.Visites.Count < 2001 && c.Visites.Single(x => x.Url == "https://fete.fr/").Fois == 2 && !c.Visites.Any(x => x.Titre == "non"), "navigateur : historique limité"); Ok(c.Proposer("fete")[0].Url == "https://fete.fr/" && c.Proposer("").Count == 0, "navigateur : propositions sans accents");
+    try { Ok(Moteur.Present(), "navigateur : moteur de Windows trouvé"); } catch (Exception e) { Ok(false, "navigateur : " + e.Message); }
   }
 
   static void LaMeteo() {

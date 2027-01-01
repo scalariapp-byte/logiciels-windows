@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.Core;
+
+namespace Limpide {
+  /// <summary>Les fichiers du moteur, rangés dans Limpide.exe. À part de Moteur : lire cette classe-ci ne doit rien charger.</summary>
+  static class Pieces {
+    /// <summary>À appeler au tout début : les fichiers du moteur sont rangés dans Limpide.exe.</summary>
+    public static void Brancher() => AppDomain.CurrentDomain.AssemblyResolve += (s, a) => { var n = new AssemblyName(a.Name).Name; if (!n.StartsWith("Microsoft.Web.WebView2")) return null; var o = Lire(n + ".dll"); return o == null ? null : Assembly.Load(o); };
+    public static byte[] Lire(string nom) { using (var s = typeof(Pieces).Assembly.GetManifestResourceStream(nom)) { if (s == null) return null; var b = new byte[s.Length]; int n = 0, k; while (n < b.Length && (k = s.Read(b, n, b.Length - n)) > 0) n += k; return b; } }
+  }
+
+  /// <summary>
+  /// Le moteur web : celui de Chromium, que Windows possède déjà et que Microsoft met à jour (WebView2). Limpide n'embarque que les petits fichiers qui permettent de lui parler.
+  /// Ils ne sont chargés qu'à l'ouverture du navigateur.
+  /// </summary>
+  static class Moteur {
+    static CoreWebView2Environment env;
+    public static string Licence => Encoding.UTF8.GetString(Pieces.Lire("WebView2.txt") ?? new byte[0]);
+    public static string Dossier => Path.Combine(Config.Dossier, "Navigateur");
+
+    static bool pret;
+    static void Preparer() {
+      if (pret) return; var a = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : Environment.Is64BitProcess ? "x64" : "x86"; var b = Pieces.Lire("WebView2Loader." + a + ".dll");
+      if (b != null) { var d = Path.Combine(Dossier, "chargeur", a); var f = Path.Combine(d, "WebView2Loader.dll"); Directory.CreateDirectory(d); if (!File.Exists(f) || !File.ReadAllBytes(f).SequenceEqual(b)) File.WriteAllBytes(f, b); CoreWebView2Environment.SetLoaderDllFolderPath(d); }
+      pret = true;
+    }
+    /// <summary>Faux si Windows n'a pas le moteur (certains Windows 10 anciens).</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)] public static bool Present() { try { Preparer(); return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString()); } catch (WebView2RuntimeNotFoundException) { return false; } catch (Exception e) { Journal.Note("moteur", e); return false; } }
+    public static async Task<CoreWebView2Environment> Ouvrir() {
+      if (env != null) return env; Preparer(); var e = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Dossier, "Donnees")); e.BrowserProcessExited += (s, x) => { if (env == s) env = null; }; return env = env ?? e;
+    }
+  }
+
+  /// <summary>Ce qu'on tape dans la barre, et les sites de pub et de pistage.</summary>
+  static class Toiles {
+    public static readonly (string nom, string url)[] Chercheurs = { ("DuckDuckGo", "https://duckduckgo.com/?q="), ("Google", "https://www.google.com/search?q="), ("Qwant", "https://www.qwant.com/?q="), ("Bing", "https://www.bing.com/search?q=") };
+    public static string Comprendre(string t, string chercheur) {
+      t = (t ?? "").Trim(); if (t == "") return null;
+      if (t.IndexOf(' ') < 0) {
+        if (Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https" || u.Scheme == "file")) return u.AbsoluteUri;
+        int f = t.IndexOfAny(new[] { '/', '?', '#' }); var h = f < 0 ? t : t.Substring(0, f); int p = h.LastIndexOf(':'); if (p > 0 && p < h.Length - 1 && h.Skip(p + 1).All(char.IsDigit)) h = h.Substring(0, p); var m = h.Split('.');
+        bool ip = m.Length == 4 && m.All(x => byte.TryParse(x, out _)), ici = h.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+        if (ip || ici || m.Length > 1 && m.All(x => x.Length > 0 && x.All(c => char.IsLetterOrDigit(c) || c == '-')) && m.Last().Length > 1 && m.Last().All(char.IsLetter)) { var x = (ip || ici ? "http://" : "https://") + t; if (Uri.TryCreate(x, UriKind.Absolute, out var v)) return v.AbsoluteUri; }
+      }
+      return (Chercheurs.Any(c => c.url == chercheur) ? chercheur : Chercheurs[0].url) + Uri.EscapeDataString(t);
+    }
+    public static string Hote(string u) => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x.Host.ToLowerInvariant() : "";
+    /// <summary>L'adresse sans ce qui n'apprend rien.</summary>
+    public static string Court(string u) { if (string.IsNullOrEmpty(u) || u == "about:blank") return ""; if (!Uri.TryCreate(u, UriKind.Absolute, out var x) || x.Scheme != "http" && x.Scheme != "https") return u; var h = x.Authority.StartsWith("www.") ? x.Authority.Substring(4) : x.Authority; var r = x.PathAndQuery + x.Fragment; return h + (r == "/" ? "" : r); }
+
+    // Régies et mesureurs les plus répandus. Liste courte exprès : chaque entrée n'est surveillée que si une page l'appelle.
+    public static readonly string[] Pubs = ("doubleclick.net googlesyndication.com googleadservices.com googletagservices.com google-analytics.com googletagmanager.com adservice.google.com 2mdn.net amazon-adsystem.com adnxs.com criteo.com criteo.net taboola.com outbrain.com pubmatic.com rubiconproject.com openx.net casalemedia.com " +
+      "smartadserver.com adsrvr.org bidswitch.net 3lift.com sharethrough.com teads.tv yieldlab.net indexww.com contextweb.com lijit.com sovrn.com gumgum.com media.net advertising.com adform.net adition.com improvedigital.com id5-sync.com liadm.com rlcdn.com bluekai.com demdex.net everesttech.net krxd.net " +
+      "scorecardresearch.com quantserve.com quantcount.com chartbeat.com chartbeat.net hotjar.com mouseflow.com fullstory.com clarity.ms bat.bing.com mookie1.com exelator.com agkn.com tapad.com crwdcntrl.net eyeota.net zemanta.com ligatus.com adroll.com mgid.com revcontent.com propellerads.com popads.net popcash.net exoclick.com " +
+      "adcolony.com applovin.com inmobi.com moatads.com adsafeprotected.com doubleverify.com serving-sys.com flashtalking.com innovid.com springserve.com spotxchange.com freewheel.tv fwmrm.net yieldmo.com triplelift.com onetag-sys.com seedtag.com ogury.io batch.com weborama.fr weborama.com atinternet.com xiti.com acpm.fr " +
+      "mixpanel.com amplitude.com segment.io branch.io appsflyer.com adjust.com kochava.com ads-twitter.com analytics.tiktok.com ads.linkedin.com analytics.yahoo.com ads.yahoo.com an.yandex.ru mc.yandex.ru ad.gt a-mo.net adkernel.com smaato.net undertone.com viglink.com skimresources.com").Split(' ');
+    static readonly HashSet<string> Table = new HashSet<string>(Pubs);
+    static string Regie(string hote) { for (var h = hote ?? ""; h.IndexOf('.') > 0; h = h.Substring(h.IndexOf('.') + 1)) if (Table.Contains(h)) return h; return null; }
+    /// <summary>On ne coupe que ce qu'un autre site appelle : aller soi-même sur criteo.com reste possible.</summary>
+    public static bool Bloque(string demande, string site) { var r = Regie(Hote(demande)); return r != null && Regie(Hote(site)) != r; }
+  }
+
+  [DataContract] sealed class Lieu { [DataMember] public string Url; [DataMember] public string Titre; [DataMember] public int Fois; [DataMember] public DateTime Vu; }
+  /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
+  [DataContract] sealed class Carnet {
+    [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
+    static Carnet un; public static Carnet I => un ?? (un = Lire()); static string Fichier => Path.Combine(Moteur.Dossier, "carnet.json");
+    static Carnet Lire() {
+      foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }
+      return new Carnet();
+    }
+    public void Ecrire() { try { Directory.CreateDirectory(Moteur.Dossier); var t = Fichier + ".tmp"; using (var s = File.Create(t)) new DataContractJsonSerializer(typeof(Carnet)).WriteObject(s, this); if (File.Exists(Fichier)) File.Replace(t, Fichier, Fichier + ".avant"); else File.Move(t, Fichier); } catch (Exception e) { Journal.Note("carnet", e); } }
+    public static void Oublier() => un = null;
+    public void Visiter(string url, string titre) {
+      if (!url.StartsWith("http")) return; var l = Visites.FirstOrDefault(x => x.Url == url); if (l == null) Visites.Add(l = new Lieu { Url = url }); l.Titre = titre; l.Fois++; l.Vu = DateTime.Now;
+      if (Visites.Count > 2000) Visites = Visites.OrderByDescending(x => x.Vu).Take(1500).ToList();
+    }
+    public bool EstFavori(string url) => Favoris.Any(x => x.Url == url);
+    /// <summary>Favoris d'abord, puis les pages les plus vues.</summary>
+    public List<Lieu> Proposer(string q, int max = 6) { q = Applis.Simplifier(q); if (q == "") return new List<Lieu>(); var m = q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); bool O(Lieu l) { var t = Applis.Simplifier(l.Titre ?? "") + " " + Toiles.Court(l.Url).ToLowerInvariant(); return m.All(t.Contains); } return Favoris.Where(O).Concat(Visites.Where(O).OrderByDescending(l => Toiles.Court(l.Url).StartsWith(q)).ThenByDescending(l => l.Fois).ThenByDescending(l => l.Vu)).GroupBy(l => l.Url).Select(g => g.First()).Take(max).ToList(); }
+  }
+}

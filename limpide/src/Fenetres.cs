@@ -41,7 +41,7 @@ namespace Limpide {
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
       var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
-      f.Appli = pid == Nous && Fichiers.Ouvertes.Any(x => UI.Poignee(x) == h) ? new Appli { Id = ":fichiers", Nom = "Fichiers", Cle = "fichiers" } : pid == Nous ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : Applis.Trouver(f.Id, f.Exe);
+      f.Appli = pid == Nous && Programme.Navigateurs.Any(x => UI.Poignee(x) == h) ? new Appli { Id = ":navigateur", Nom = "Navigateur", Cle = "navigateur" } : pid == Nous && Fichiers.Ouvertes.Any(x => UI.Poignee(x) == h) ? new Appli { Id = ":fichiers", Nom = "Fichiers", Cle = "fichiers" } : pid == Nous ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : Applis.Trouver(f.Id, f.Exe);
       return f;
     }
 

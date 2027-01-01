@@ -77,7 +77,7 @@ namespace Limpide {
 
     /// <summary>Le Dock de départ : Explorateur, ce qui est épinglé à la barre des tâches, un navigateur, Paramètres.</summary>
     public static List<string> DockDeDepart() {
-      var ids = new List<string> { ":fichiers", ":applis" };
+      var ids = new List<string> { ":fichiers", ":navigateur", ":applis" };
       var ep = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
       try { foreach (var f in Directory.GetFiles(ep, "*.lnk")) { var a = Trouver("", Cible(f)) ?? Toutes.FirstOrDefault(x => x.Nom == Path.GetFileNameWithoutExtension(f)); if (a != null) ids.Add(a.Id); } } catch { }
       foreach (var n in new[] { "chrome.exe", "firefox.exe", "msedge.exe" }) {
@@ -107,6 +107,7 @@ namespace Limpide {
         if (id == ":applis") { Programme.OuvrirLanceur(); return; }
         if (id == ":fichiers") { Programme.OuvrirFichiers(null, Fichiers.Ouvertes.Count > 0); return; }
         if (Config.I.NosFichiers && id.Length > 2 && id[1] == ':' && Directory.Exists(id)) { Programme.OuvrirFichiers(id, true); return; }
+        if (id == ":navigateur") { Programme.OuvrirNavigateur(null, Programme.Navigateurs.Count > 0); return; }
         if (id == ":limpide") { Programme.OuvrirPrincipal(); return; }
         if (id.Length > 2 && id[1] == ':' || id.Contains("://") || id.StartsWith("ms-")) Process.Start(new ProcessStartInfo(id) { UseShellExecute = true });
         else Process.Start("explorer.exe", "shell:AppsFolder\\" + id);
