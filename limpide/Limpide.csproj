@@ -40,6 +40,15 @@
     <EmbeddedResource Include="src/epure.js" LogicalName="epure.js" />
     <EmbeddedResource Include="src/cles.js" LogicalName="cles.js" />
     <EmbeddedResource Include="src/remplir.js" LogicalName="remplir.js" />
+    <EmbeddedResource Include="src/traduire.js" LogicalName="traduire.js" />
+    <EmbeddedResource Include="src/langue.js" LogicalName="langue.js" />
+    <EmbeddedResource Include="src/lecture.js" LogicalName="lecture.js" />
+    <EmbeddedResource Include="src/traducteur.html" LogicalName="traducteur.html" />
+    <EmbeddedResource Include="tiers/bergamot.wasm.gz" LogicalName="bergamot.wasm.gz" />
+    <EmbeddedResource Include="tiers/bergamot-translator-worker.js" LogicalName="bergamot-translator-worker.js" />
+    <EmbeddedResource Include="tiers/translator-worker.js" LogicalName="translator-worker.js" />
+    <EmbeddedResource Include="tiers/Readability.js" LogicalName="Readability.js" />
+    <EmbeddedResource Include="tiers/LISEZ-MOI.txt" LogicalName="LISEZ-MOI.txt" />
     <EmbeddedResource Include="src/cookies.js" LogicalName="cookies.js" />
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" LogicalName="WebView2.txt" />
     <Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" />
@@ -51,5 +60,6 @@
     <Reference Include="System.Management" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Security" />
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

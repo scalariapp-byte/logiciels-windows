@@ -52,6 +52,21 @@ namespace Limpide {
       var l = Csv(csv); if (l.Count == 0) return (-1, 0); var t = l[0].Select(x => x.Trim().ToLowerInvariant()).ToList(); int C(params string[] n) => t.FindIndex(n.Contains); int u = C("url", "login_uri", "website", "origin"), n1 = C("username", "login_username", "login", "user"), m = C("password", "login_password"), e = C("email"); if (u < 0 || m < 0) return (-1, 0); int pris = 0, non = 0;
       string V(string[] x, int i) => i >= 0 && i < x.Length ? x[i] : ""; foreach (var x in l.Skip(1)) { var s = Site(V(x, u)); var mot = V(x, m); if (s == "" || mot == "") { non++; continue; } var nom = V(x, n1); Poser(s, nom != "" ? nom : V(x, e), mot); pris++; } if (pris > 0) Ecrire(); return (pris, non);
     }
+    // ---- Sauvegarde, protégée par un code : Windows réinstallé, le coffre d'origine ne s'ouvre plus ----
+    static readonly byte[] marque = Encoding.ASCII.GetBytes("LIMPIDE1"); const int Tours = 600000;
+    static (byte[] chiffre, byte[] sceau) Clefs(string code, byte[] sel, int tours) { using (var k = new Rfc2898DeriveBytes(Encoding.UTF8.GetBytes(code.Normalize()), sel, tours, HashAlgorithmName.SHA256)) return (k.GetBytes(32), k.GetBytes(32)); }
+    /// <summary>marque, sel (16), départ (16), sceau (32), puis les mots de passe chiffrés en AES-256. Le sceau couvre tout le reste.</summary>
+    public byte[] Sauver(string code) {
+      var s = new byte[16]; var d = new byte[16]; using (var a = RandomNumberGenerator.Create()) { a.GetBytes(s); a.GetBytes(d); } var (k, h) = Clefs(code, s, Tours); byte[] b, x; using (var m = new MemoryStream()) { new DataContractJsonSerializer(typeof(Contenu)).WriteObject(m, c); b = m.ToArray(); }
+      using (var e = Aes.Create()) { e.Key = k; e.IV = d; using (var f = e.CreateEncryptor()) x = f.TransformFinalBlock(b, 0, b.Length); } Array.Clear(b, 0, b.Length); using (var g = new HMACSHA256(h)) return marque.Concat(s).Concat(d).Concat(g.ComputeHash(marque.Concat(s).Concat(d).Concat(x).ToArray())).Concat(x).ToArray();
+    }
+    public static bool EstSauvegarde(byte[] f) => f.Length > 72 && f.Take(8).SequenceEqual(marque);
+    /// <summary>Le nombre de mots de passe repris, ou -1 si le code est faux ou le fichier abîmé. Un mot de passe plus récent n'est pas remplacé.</summary>
+    public int Reprendre(byte[] f, string code) {
+      if (!EstSauvegarde(f)) return -1; var s = f.Skip(8).Take(16).ToArray(); var d = f.Skip(24).Take(16).ToArray(); var v = f.Skip(40).Take(32).ToArray(); var x = f.Skip(72).ToArray(); var (k, h) = Clefs(code, s, Tours); using (var g = new HMACSHA256(h)) { var w = g.ComputeHash(f.Take(40).Concat(x).ToArray()); int ecart = 0; for (int i = 0; i < 32; i++) ecart |= w[i] ^ v[i]; if (ecart != 0) return -1; }
+      byte[] b; using (var e = Aes.Create()) { e.Key = k; e.IV = d; using (var u = e.CreateDecryptor()) b = u.TransformFinalBlock(x, 0, x.Length); } Contenu z; using (var m = new MemoryStream(b)) z = (Contenu)new DataContractJsonSerializer(typeof(Contenu)).ReadObject(m); Array.Clear(b, 0, b.Length); int n = 0;
+      foreach (var y in z.Cles ?? new List<Cle>()) { var la = c.Cles.FirstOrDefault(q => q.Site == y.Site && q.Nom == y.Nom); if (la == null) c.Cles.Add(y); else if (la.Vu < y.Vu) { la.Mot = y.Mot; la.Vu = y.Vu; } n++; } if (n > 0) Ecrire(); return n;
+    }
     /// <summary>Un mot de passe solide, sans caractères qui se confondent.</summary>
     public static string Inventer(int taille = 20) {
       var g = new[] { "abcdefghijkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!#$%*+-=?@_" }; var tout = string.Concat(g); using (var a = RandomNumberGenerator.Create()) { var b = new byte[4]; int N(int max) { uint lim = uint.MaxValue - uint.MaxValue % (uint)max, v; do { a.GetBytes(b); v = BitConverter.ToUInt32(b, 0); } while (v >= lim); return (int)(v % (uint)max); }

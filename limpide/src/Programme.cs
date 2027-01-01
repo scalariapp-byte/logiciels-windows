@@ -135,8 +135,8 @@ namespace Limpide {
       if (!neuve && url == null && Programme.Navigateurs.Count > 0) { Fenetres.Activer(UI.Poignee(Programme.Navigateurs.Last())); return; }
       var f = new Navigateur(url, prive, qui); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
-    public static readonly List<Window> Navigateurs = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
-    static bool DesFenetres => Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Programme.Navigateurs.Count > 0;
+    public static readonly List<Window> Navigateurs = new List<Window>(), Minis = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
+    static bool DesFenetres => Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;
     public static void FichiersFermes() { if (barre == null && principal == null && !DesFenetres) Quitter(null); }
     public static void Sombre(bool v) => Reglage.Sombre = v;
 

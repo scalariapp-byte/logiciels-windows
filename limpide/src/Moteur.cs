@@ -26,7 +26,10 @@ namespace Limpide {
   static class Moteur {
     static CoreWebView2Environment env;
     /// <summary>Un de nos petits scripts, avec la liste des sites où l'utilisateur a coupé la protection.</summary>
-    public static string Script(string nom, Carnet c0) { var t = Encoding.UTF8.GetString(Pieces.Lire(nom) ?? new byte[0]); var h = c0.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
+    public static string Script(string nom, Carnet c0) { var t = Encoding.UTF8.GetString(Pieces.Lire(nom) ?? new byte[0]); var h = c0.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", Tableau(h)).Replace("__CACHES__", Tableau(c0.Caches.Where(x => Cachables.Any(y => y.cle == x)))); }
+    static string Tableau(IEnumerable<string> l) => "[" + string.Join(",", l.Select(x => "\"" + x + "\"")) + "]";
+    /// <summary>Ce qu'on peut cacher sur Google, DuckDuckGo, Bing et Qwant.</summary>
+    public static readonly (string cle, string nom, string detail)[] Cachables = { ("ia", "Réponses et onglet IA", "Mode IA, Copilot, Duck.ai, résumés automatiques"), ("images", "Onglet Images", null), ("videos", "Onglet Vidéos", null), ("actus", "Onglet Actualités", null), ("cartes", "Onglet Cartes", null), ("achats", "Onglet Shopping", null), ("autres", "Autres onglets", "Livres, vols, finance, voyages, forums…"), ("idees", "Questions et recherches proposées", null), ("promos", "Promos et fenêtres du moteur", "Télécharger son navigateur, se connecter, donner son avis…"), ("annonces", "Annonces", "Repliées : un bouton les affiche") };
     public static string Licence => Encoding.UTF8.GetString(Pieces.Lire("WebView2.txt") ?? new byte[0]);
     public static string Dossier => Path.Combine(Config.Dossier, "Navigateur");
 
@@ -89,11 +92,15 @@ namespace Limpide {
   /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
   [DataContract] sealed class Carnet {
     [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Recherches = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
-    [DataMember] public bool Refuser = true, SansAvis = true, Epure = true, SansLecture = true, MotsDePasse = true, Strict = true, Propre = true, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
-    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = Epure = SansLecture = MotsDePasse = Strict = Propre = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
+    [DataMember] public bool Refuser = true, SansAvis = true, SansLecture = true, MotsDePasse = true, Strict = true, Propre = true, Reprendre; [DataMember] public List<string> Caches = new List<string>(depart); static readonly string[] depart = { "ia", "achats", "autres", "promos", "annonces" }; [DataMember] public int Lettres = 19; [DataMember] public string Papier = "sombre";
+    /// <summary>0 coupée, 1 normale, 2 forte : un seul choix pour tout ce qui protège.</summary>
+    public int Protection { get => PasDeFiltre ? 0 : Strict ? 2 : 1; set { PasDeFiltre = value == 0; Refuser = SansAvis = Propre = value > 0; Strict = value == 2; } }
+    public bool Econome { get => Dodo > 0; set { Dodo = value ? 1 : 0; Range = value ? 30 : 0; } }
+    [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
+    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = SansLecture = MotsDePasse = Strict = Propre = true; Dodo = 1; Range = 30; Lettres = 19; Papier = "sombre"; }       // le désérialiseur n'appelle pas le constructeur
     string dossier = Moteur.Dossier; string Fichier => Path.Combine(dossier, "carnet.json");
     public static Carnet Lire(string dossier) {
-      var la = Path.Combine(dossier, "carnet.json"); foreach (var f in new[] { la, la + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); c.dossier = dossier; return c; } } catch { }
+      var la = Path.Combine(dossier, "carnet.json"); foreach (var f in new[] { la, la + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); c.Caches = c.Caches ?? new List<string>(depart); c.dossier = dossier; return c; } } catch { }
       return new Carnet { dossier = dossier };
     }
     public void Ecrire() { try { Directory.CreateDirectory(dossier); var t = Fichier + ".tmp"; using (var s = File.Create(t)) new DataContractJsonSerializer(typeof(Carnet)).WriteObject(s, this); if (File.Exists(Fichier)) File.Replace(t, Fichier, Fichier + ".avant"); else File.Move(t, Fichier); } catch (Exception e) { Journal.Note("carnet", e); } }

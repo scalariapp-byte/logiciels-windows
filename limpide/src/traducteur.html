@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval'"><title>Traducteur</title><script>
+// Le traducteur de Firefox (Bergamot, licence MPL 2.0), sur ce PC. Cette page n'a pas accès à Internet : Limpide pose les fichiers à côté.
+const w = new Worker('translator-worker.js'), attente = new Map(); let n = 0;
+w.onmessage = ({ data: { id, result, error } }) => { const a = attente.get(id); attente.delete(id); if (a) error ? a[1](new Error(error.message || error)) : a[0](result) };
+const appeler = (name, ...args) => new Promise((ok, non) => { const id = ++n; attente.set(id, [ok, non]); w.postMessage({ id, name, args }) });
+const pret = appeler('initialize', { cacheSize: 0, useNativeIntGemm: false }), langues = new Map();
+const lire = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer() };
+const charger = p => { if (!langues.has(p)) langues.set(p, (async () => { await pret; const [from, to] = p.split('-'), d = p + '/', i = await (await fetch(d + 'index.json')).json(); const [model, shortlist, ...vocabs] = await Promise.all([d + 'model', d + 'lex', ...i.vocabs.map(v => d + v)].map(lire)); if (vocabs.length === 1) vocabs.push(vocabs[0]); await appeler('loadTranslationModel', { from, to }, { model, shortlist, vocabs, config: i.config }) })()); return langues.get(p) };
+async function traduire(paires, textes) { for (const p of paires) await charger(p); const models = paires.map(p => { const [from, to] = p.split('-'); return { from, to } }); return (await appeler('translate', { models, texts: textes.map(text => ({ text, html: true, qualityScores: false })) })).map(r => r.target.text) }
+if (window.chrome && chrome.webview) chrome.webview.addEventListener('message', async e => { const d = JSON.parse(e.data); let r; try { r = { id: d.id, textes: await traduire(d.paires, d.textes) } } catch (x) { r = { id: d.id, erreur: String(x && x.message || x) } } chrome.webview.postMessage(JSON.stringify(r)) });
+</script>
