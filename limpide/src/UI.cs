@@ -56,6 +56,13 @@ namespace Limpide {
       return new Viewbox { Width = taille, Height = taille, Child = c };
     }
 
+    /// <summary>Le logo : gris au repos, et sa couleur par-dessus, allumée au survol.</summary>
+    public static FrameworkElement Logo(out FrameworkElement eclat, double taille = double.NaN, string couleur = "Goutte", string repos = "GoutteGrise") {
+      eclat = Icone("goutte", taille, couleur, 1, true); eclat.Opacity = 0;
+      return new Grid { Children = { Icone("goutte", taille, repos, 1, true), eclat } };
+    }
+    public static void Eclairer(UIElement e, bool oui, double repos = 0) => Animer(e, UIElement.OpacityProperty, oui ? 1 : repos, !SystemParameters.ClientAreaAnimation ? 0 : oui ? 110 : 300);
+
     public static Border Arrondir(this Border b, int coin) { b.SetResourceReference(Border.CornerRadiusProperty, "Coin" + coin); return b; }
 
     public static TextBlock Texte(string t, double taille = 13, string couleur = "Texte", bool gras = false) {

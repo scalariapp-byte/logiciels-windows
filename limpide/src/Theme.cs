@@ -60,6 +60,7 @@ namespace Limpide {
     public static void Appliquer(string id) {
       var t = ParId(id); Actuel = t; fond = null; idTouches = null; var r = Application.Current.Resources;
       foreach (var c in t.Couleurs) r[c.Key] = Uni(c.Value);
+      var g = (Color)ColorConverter.ConvertFromString(t.Couleurs["Goutte"]); byte l = (byte)((g.R * .3 + g.G * .59 + g.B * .11) * .66); var gris = new SolidColorBrush(Color.FromRgb(l, l, (byte)Math.Min(255, l * 1.04))); gris.Freeze(); r["GoutteGrise"] = gris;
       foreach (var c in Coins) r["Coin" + c] = new CornerRadius(c * t.Arrondi);
       foreach (Window w in Application.Current.Windows) Redessiner(w);
       Memoire.Alleger();

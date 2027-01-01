@@ -50,7 +50,7 @@
 
 <h3 align="center">Un entretien sans poudre aux yeux</h3>
 
-<p align="center">Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
+<p align="center">Ce qui consomme le plus, Windows compris et expliqué en clair. Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
 
 <h3 align="center">Ce que Windows ne propose pas</h3>
 

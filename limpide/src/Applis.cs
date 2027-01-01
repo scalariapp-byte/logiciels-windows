@@ -49,7 +49,7 @@ namespace Limpide {
       return new[] { ".chm", ".txt", ".html", ".htm", ".url", ".pdf", ".rtf", ".md", ".ini", ".log", ".css", ".xml" }.Contains(ext) || cible.Contains("://") || ext == "" && Directory.Exists(cible);
     }
 
-    static List<Appli> DuSysteme() {
+    internal static List<Appli> DuSysteme() {
       var l = new List<Appli>();
       try {
         var d = Com.Creer("Shell.Application").Appel("NameSpace", "shell:AppsFolder");
@@ -116,28 +116,32 @@ namespace Limpide {
       if (EnCache(id) is ImageSource c) { recu(c); return; }
       var d = Application.Current.Dispatcher;
       Travaux.Add(() => {
-        var i = EnCache(id); if (i == null) { i = ImageDe(id); if (i != null) Cache[id] = new WeakReference<ImageSource>(i); }
+        var i = EnCache(id); if (i == null) { i = ImageDe(id); if (i != null && i != DeRechange) Cache[id] = new WeakReference<ImageSource>(i); }
         if (i != null) d.BeginInvoke(new Action(() => recu(i)));
       });
     }
 
     static ImageSource EnCache(string id) => Cache.TryGetValue(id, out var r) && r.TryGetTarget(out var i) ? i : null;
 
-    static ImageSource ImageDe(string id) {
-      Natif.EcranPrincipal(out var k); int taille = Config.I.Leger && k < 1.3 ? 96 : 128;
+    internal static ImageSource ImageDe(string id) {
+      Natif.EcranPrincipal(out var k); int taille = k < 1.3 ? 128 : 256;            // Windows n'a que du 48 et du 256 : on réduit depuis le grand, jamais l'inverse
       bool fichier = id.Length > 2 && id[1] == ':';
       try {
         var iid = typeof(Natif.IShellItemImageFactory).GUID;
         if (Natif.SHCreateItemFromParsingName(fichier ? id : "shell:AppsFolder\\" + id, IntPtr.Zero, ref iid, out var f) == 0 && f != null)
           try {
-            var b = Prendre(f, taille);
+            BitmapSource b = null;
+            for (int essai = 0; essai < 4 && b == null; essai++) { if (essai > 0) Thread.Sleep(120 * essai); b = Prendre(f, taille); }      // Windows répond parfois « pas encore prête »
             if (b != null && Encadree(b)) b = Prendre(f, 48) ?? b;
             if (b != null) return b;
           } finally { Marshal.ReleaseComObject(f); }
       } catch { }
       try { if (fichier) using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(id)) { var s = Imaging.CreateBitmapSourceFromHIcon(ic.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; } } catch { }
-      return null;
+      return DeRechange;
     }
+    /// <summary>Icône de programme ordinaire : une touche n'est jamais vide.</summary>
+    internal static readonly ImageSource DeRechange = Ordinaire();
+    static ImageSource Ordinaire() { try { using (var ic = System.Drawing.SystemIcons.Application) using (var g = new System.Drawing.Icon(ic, 256, 256)) { var s = Imaging.CreateBitmapSourceFromHIcon(g.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); return s; } } catch { return null; } }
     static BitmapSource Prendre(Natif.IShellItemImageFactory f, int t) {
       if (f.GetImage(new Natif.SIZE { cx = t, cy = t }, 0x4, out var h) != 0) return null;
       try { return Bitmap(h); } finally { Natif.DeleteObject(h); }

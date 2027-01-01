@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>Le Dock : applis épinglées et ouvertes, effet de loupe, glisser pour ranger.</summary>
   class DockBas {
-    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
+    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public FrameworkElement Eclat; public bool Vu; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
     readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4 }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
@@ -90,12 +90,12 @@ namespace Limpide {
     }
 
     Case Creer(string id) {
-      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .07, Fil = id == ":applis" || id == ":corbeille" ? .35 : .8 },
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" ? .35 : .8 },
         Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
       if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);
-      else if (id == ":limpide") dessin = UI.Icone("goutte", double.NaN, "Goutte", 1, true);
+      else if (id == ":limpide") { dessin = UI.Logo(out c.Eclat); }
       else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
       else {
         var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;
@@ -199,7 +199,7 @@ namespace Limpide {
       }
       fond.Width = Math.Max(0, total + 2 * Marge + 8); fond.Height = HauteurFond; Canvas.SetLeft(fond, x0 - Marge - 4); Canvas.SetTop(fond, sol - HauteurFond + plus);
       if (!loupe && dedans && !menuOuvert && glisse == 0) survol = cases.FirstOrDefault(c => m.X >= c.X && m.X < c.X + Cote(c) && m.Y > sol - HauteurFond);
-      foreach (var c in cases) c.Touche.Survolee = c == (bouge ? tenue : survol);
+      foreach (var c in cases) { bool vu = c == (bouge ? tenue : survol); if (vu == c.Vu) continue; c.Vu = c.Touche.Survolee = vu; if (c.Eclat != null) UI.Eclairer(c.Eclat, vu); }
       if (survol != null) {
         nomBulle.Text = bouge && Retire ? "Retirer du Dock" : (bouge ? tenue : survol).Nom; var b = bouge ? tenue : survol;
         bulle.Visibility = Visibility.Visible; bulle.Measure(new Size(600, 100));

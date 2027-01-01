@@ -25,7 +25,7 @@ namespace Limpide {
       var gauche = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
       Button B(object c, string aide, Action a) { var b = UI.Bouton(c, a); b.Height = 24; b.Padding = new Thickness(8, 0, 8, 0); b.ToolTip = aide; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, aide); return b; }
 
-      bSysteme = B(UI.Icone("goutte", 17, "Texte", 1, true), "Menu du PC", () => Derouler(bSysteme, MenuPc()));
+      var logo = UI.Logo(out var eclat, 17, "Texte", "Gris"); bSysteme = B(logo, "Menu du PC", () => Derouler(bSysteme, MenuPc())); bSysteme.MouseEnter += (s, e) => UI.Eclairer(eclat, true); bSysteme.MouseLeave += (s, e) => UI.Eclairer(eclat, false);
       nom.MaxWidth = 320; nom.TextTrimming = TextTrimming.CharacterEllipsis; nom.TextWrapping = TextWrapping.NoWrap;
       bFenetre = B(nom, "Actions sur la fenêtre", () => Derouler(bFenetre, MenuFenetre()));
       gauche.Children.Add(bSysteme); gauche.Children.Add(bFenetre);

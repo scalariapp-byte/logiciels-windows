@@ -58,7 +58,7 @@ namespace Limpide {
     void Accueil(StackPanel s) {
       bool on = Config.I.BureauActif;
       var h = new Grid(); h.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); h.ColumnDefinitions.Add(new ColumnDefinition());
-      var logo = new Touche { Width = 84, Height = 84, Margin = new Thickness(4, 4, 22, 4), Fil = .9, Retrait = .1, Child = UI.Icone("goutte", double.NaN, "Goutte", 1, true) }; Touche.SetOrigine(logo, new Point(Toile.Coeur.X - 42, Toile.Coeur.Y - 38)); h.Children.Add(logo);
+      var logo = new Touche { Width = 84, Height = 84, Margin = new Thickness(4, 4, 22, 4), Fil = .9, Retrait = .1, Child = UI.Logo(out var eclat) }; logo.MouseEnter += (o, e) => { logo.Survolee = true; UI.Eclairer(eclat, true); }; logo.MouseLeave += (o, e) => { logo.Survolee = false; UI.Eclairer(eclat, false); }; Touche.SetOrigine(logo, new Point(Toile.Coeur.X - 42, Toile.Coeur.Y - 38)); h.Children.Add(logo);
       var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(d, 1); h.Children.Add(d);
       var ti = UI.Texte(on ? "Ton bureau est en place" : "Un bureau plus simple, en un clic", 18, "Texte", true); ti.FontFamily = UI.Titres; d.Children.Add(ti);
       var de = UI.Texte(on ? $"{NomRaccourci} ouvre la recherche. La goutte, en haut à gauche, contient le menu du PC." : "Une barre des menus en haut, un Dock en bas, une recherche au clavier. Tes fichiers ne changent pas et tu peux revenir en arrière à tout moment.", 13.5, "Gris"); de.Margin = new Thickness(0, 5, 0, 13); de.LineHeight = 20; d.Children.Add(de);
@@ -76,21 +76,34 @@ namespace Limpide {
       int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, 4);
       s.Children.Add(g);
 
-      Rubrique(s, "Ce qui occupe la mémoire en ce moment");
-      var place = new StackPanel(); s.Children.Add(place);
-      Task.Run(Gourmands).ContinueWith(t => {
-        place.Children.Add(UI.Groupe(t.Result.Select(x => {
-          var i = new Image { Width = 28, Height = 28 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); if (x.exe != "") Applis.Icone(x.exe, src => i.Source = src);
-          Button q = null; var fen = Fenetres.Ouvertes.Where(f => string.Equals(f.Exe, x.exe, StringComparison.OrdinalIgnoreCase)).ToList();
-          if (fen.Count > 0) q = UI.Bouton("Quitter", () => { foreach (var f in fen) Fenetres.Fermer(f.H); q.IsEnabled = false; }, "Second");
-          return (UIElement)UI.Ligne(i, x.nom, Nettoyage.Lisible(x.taille), q);
-        })));
-      }, TaskScheduler.FromCurrentSynchronizationContext());
+      var entete = new DockPanel { Margin = new Thickness(2, 22, 0, 9) }; var choix = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(choix, Dock.Right); entete.Children.Add(choix); entete.Children.Add(UI.Texte("Ce qui consomme le plus", 14, "Texte", true)); s.Children.Add(entete);
+      var place = new ContentControl { Focusable = false, MinHeight = 340 }; s.Children.Add(place);
+      var tri = new List<Button>(); bool enCours = false;
+      async Task Relever() {
+        if (enCours) return; enCours = true;
+        try { bool cpu = parCpu; var l = await Task.Run(() => conso.Lire(cpu, 7)); if (vue.Content == s && cpu == parCpu) place.Content = UI.Groupe(l.Select(Ligne)); }
+        catch (Exception e) { Journal.Note("conso", e); } finally { enCours = false; }
+      }
+      foreach (var x in new[] { ("Mémoire", false), ("Processeur", true) }) {
+        var b2 = UI.Bouton(x.Item1, () => { parCpu = x.Item2; Trier(); _ = Relever(); }, "Second"); b2.Height = 30; b2.Padding = new Thickness(13, 0, 13, 0); b2.Margin = new Thickness(6, 0, 0, 0); tri.Add(b2); choix.Children.Add(b2);
+      }
+      void Trier() { for (int i = 0; i < 2; i++) { tri[i].SetResourceReference(StyleProperty, (i == 1) == parCpu ? "Principal" : "Second"); } }
+      Trier(); _ = Relever();
+      // Suit en direct tant que la page est à l'écran ; en pause sous la souris, pour ne pas changer la ligne qu'on vise.
+      var horloge = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+      horloge.Tick += (o, e) => { if (vue.Content != s || !IsVisible) { horloge.Stop(); return; } if (WindowState != WindowState.Minimized && !place.IsMouseOver) _ = Relever(); }; horloge.Start();
     }
-    static List<(string nom, string exe, long taille)> Gourmands() {
-      var l = new List<(string exe, long t)>();
-      foreach (var p in Process.GetProcesses()) try { using (p) { var e = Natif.CheminProcessus((uint)p.Id); if (e != "" && p.SessionId == Process.GetCurrentProcess().SessionId) l.Add((e, p.PrivateMemorySize64)); } } catch { }
-      return l.GroupBy(x => x.exe, StringComparer.OrdinalIgnoreCase).Select(g => (Applis.Trouver("", g.Key)?.Nom ?? Applis.NomExe(g.Key), g.Key, g.Sum(x => x.t))).OrderByDescending(x => x.Item3).Take(5).ToList();
+    readonly Conso conso = new Conso(); bool parCpu;
+    static UIElement Ligne(Gourmand x) {
+      FrameworkElement im;
+      if (x.Exe != "") { var i = new Image { Width = 30, Height = 30 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(x.Exe, src => i.Source = src); im = i; } else im = new Grid { Width = 30, Height = 30, Children = { UI.Icone("reglages", 22, "Gris") } };
+      var d = new StackPanel { Orientation = Orientation.Horizontal };
+      void Chiffre(string t, double l, bool fort) { var c = UI.Texte(t, 13.5, fort ? "Texte" : "Gris", fort); c.Width = l; c.TextAlignment = TextAlignment.Right; d.Children.Add(c); }
+      Chiffre(Nettoyage.Lisible(x.Octets), 70, true); Chiffre(x.Cpu < .05 ? "0 %" : x.Cpu.ToString(x.Cpu < 10 ? "0.0" : "0") + " %", 62, x.Cpu >= 5);
+      var fen = x.Exe == "" ? new List<Fenetre>() : Fenetres.Ouvertes.Where(f => string.Equals(f.Exe, x.Exe, StringComparison.OrdinalIgnoreCase)).ToList();
+      var fin = new Grid { Width = 92 }; d.Children.Add(fin);
+      if (fen.Count > 0) { Button q = null; q = UI.Bouton("Quitter", () => { foreach (var f in fen) Fenetres.Fermer(f.H); q.IsEnabled = false; }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
+      return UI.Ligne(im, x.Nom, x.Detail ?? (x.Nombre > 1 ? x.Nombre + " processus" : null), d);
     }
 
     // ---- Bureau ----

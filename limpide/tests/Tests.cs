@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Configuration, Recherches }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -73,6 +73,22 @@ static class Tests {
       Avance.Mettre(r, true); Avance.Mettre(r, true); Ok(Avance.Executer("rendre") && r.Valeurs.Select(Etat).SequenceEqual(avant), r.Titre + " : « tout remettre » rend l'origine, même activé deux fois");
     }
     Ok(!Avance.Touche, "avancé : aucune valeur d'origine oubliée");
+  }
+
+  static void Icones() {
+    List<(string nom, System.Windows.Media.Imaging.BitmapSource i)> l = null;
+    var t = new System.Threading.Thread(() => l = Applis.DuSysteme().Select(a => (a.Nom, Applis.ImageDe(a.Id) as System.Windows.Media.Imaging.BitmapSource)).ToList()); t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start(); t.Join();
+    Ok(l.Count > 0 && l.All(x => x.i != null), $"chaque appli a une image ({l.Count} applis)");
+    var vraies = l.Where(x => !ReferenceEquals(x.i, Applis.DeRechange)).ToList(); Console.WriteLine($"info    icônes : {vraies.Count} propres à l'appli sur {l.Count}, dont {vraies.Count(x => x.i.PixelWidth >= 128)} en 128 points ou plus ; sans : {string.Join(", ", l.Except(vraies).Select(x => x.nom))} ; petites : {string.Join(", ", vraies.Where(x => x.i.PixelWidth < 128).Select(x => x.nom + " " + x.i.PixelWidth))}");
+    Ok(vraies.Count >= l.Count * .9, "au moins 9 applis sur 10 ont leur propre icône");
+  }
+
+  static void Consommation() {
+    var c = new Conso(); var fin = DateTime.Now.AddSeconds(2); var brule = new System.Threading.Thread(() => { while (DateTime.Now < fin) { } }); brule.Start();
+    var l = c.Lire(true, 500); var image = Path.GetFileName(typeof(Tests).Assembly.Location); var moi = l.SingleOrDefault(x => x.Image == image); brule.Join();
+    Ok(moi != null && moi.Octets > 1000000 && moi.Cpu > 1 && moi.Cpu <= 101, $"consommation : ce programme est vu ({moi?.Octets / 1048576} Mo, {moi?.Cpu:0} %)");
+    var m = c.Lire(false, 6); Ok(m.Count == 6 && m.SequenceEqual(m.OrderByDescending(x => x.Octets)) && m.All(x => !string.IsNullOrEmpty(x.Nom)), "consommation : " + string.Join(" ; ", m.Select(x => x.Nom + " " + Nettoyage.Lisible(x.Octets))));
+    Ok(l.Any(x => x.Image == "System") && l.Any(x => x.Image == "svchost.exe" && x.Nombre > 3), "consommation : les processus de Windows sont comptés aussi"); Ok(l.Sum(x => x.Cpu) <= 110, "consommation : le total du processeur tient dans 100 %");
   }
 
   static void Lancements() {
