@@ -54,6 +54,16 @@
 
 <br>
 
+<h3 align="center">Un explorateur de fichiers léger</h3>
+
+<p align="center"><b>Win + E</b> ouvre <b>Fichiers</b> : tes dossiers, tes disques, le contenu, et rien d'autre. Chercher, copier, renommer, glisser, compresser, avec les raccourcis habituels. Il n'ajoute qu'une dizaine de mégaoctets à Limpide. Celui de Windows reste là.</p>
+
+<h3 align="center">L'écran de l'iPhone sur ton PC</h3>
+
+<p align="center">La page <b>AirPlay</b> installe un récepteur libre, puis l'allume et l'éteint d'un clic. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
+
+<br>
+
 <h3 align="center">Un entretien sans poudre aux yeux</h3>
 
 <p align="center">Ce qui consomme le plus, Windows compris et expliqué en clair. Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
@@ -77,6 +87,8 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Les icônes près de l'horloge (Discord, VPN, antivirus) sont derrière la petite flèche **⌃**, en haut à droite.
 - Pour l'aperçu et les accents, Limpide écoute le clavier, sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.
 - La page **Mises à jour** passe par winget, l'outil de Microsoft, qui contacte ses serveurs quand tu cliques.
+- AirPlay est assuré par [UxPlay pour Windows](https://github.com/leapbtw/uxplay-windows), un logiciel libre séparé, que Limpide installe seulement si tu le demandes. Il reçoit l'écran et le son ; AirDrop et les appels restent réservés à Apple.
+- Supprimer dans **Fichiers** passe par la corbeille de Windows.
 - La touche Windows ouvre toujours le menu Démarrer.
 - Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
 - La luminosité ne se règle que sur un écran de PC portable.
