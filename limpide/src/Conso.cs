@@ -15,7 +15,7 @@ namespace Limpide {
 
     /// <summary>Les processus de Windows que tout le monde voit sans savoir ce que c'est.</summary>
     static readonly Dictionary<string, (string nom, string detail)> Connus = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase) {
-      ["MsMpEng.exe"] = ("Antivirus Windows Defender", "Il analyse tes fichiers. À laisser tourner."), ["NisSrv.exe"] = ("Antivirus Windows Defender, réseau", "À laisser tourner."),
+      ["MsMpEng.exe"] = ("Antivirus Windows Defender", "Il analyse tes fichiers. À laisser tourner."), ["MpDefenderCoreService.exe"] = ("Antivirus Windows Defender, service", "À laisser tourner."), ["NisSrv.exe"] = ("Antivirus Windows Defender, réseau", "À laisser tourner."),
       ["svchost.exe"] = ("Services de Windows", "Réseau, son, mises à jour… tous réunis."), ["dwm.exe"] = ("Affichage de Windows", "Dessine les fenêtres et leurs effets."),
       ["explorer.exe"] = ("Explorateur Windows", "Bureau, dossiers et barre des tâches."), ["System"] = ("Noyau de Windows", "Pilotes et matériel."), ["Registry"] = ("Registre de Windows", "Les réglages gardés en mémoire."),
       ["Memory Compression"] = ("Mémoire compressée", "Ce que Windows a tassé pour gagner de la place. C'est normal."), ["SearchIndexer.exe"] = ("Index de recherche", "Range la liste de tes fichiers pour les trouver vite."),
@@ -68,7 +68,7 @@ namespace Limpide {
       avant = ici; quand = t;
       foreach (var x in l) {
         x.g.Pids = x.pids; x.g.Exe = x.pids.Take(8).Select(p => Natif.CheminProcessus((uint)p)).FirstOrDefault(c => c != "") ?? "";
-        x.g.Windows = x.g.Exe == "" || x.g.Exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase) || Connus.ContainsKey(x.g.Image) && x.g.Image != "msedge.exe";
+        x.g.Windows = x.g.Exe == "" || x.g.Exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase) || x.g.Exe.IndexOf(@"\Windows Defender", StringComparison.OrdinalIgnoreCase) >= 0 || Connus.ContainsKey(x.g.Image) && x.g.Image != "msedge.exe";
         if (Connus.TryGetValue(x.g.Image, out var c2)) { x.g.Nom = c2.nom; x.g.Detail = c2.detail; }
         else x.g.Nom = x.g.Exe != "" ? Applis.Trouver("", x.g.Exe)?.Nom ?? Applis.NomExe(x.g.Exe) : Path.GetFileNameWithoutExtension(x.g.Image);
       }

@@ -75,7 +75,7 @@ namespace Limpide {
         // Fenêtre vide et invisible aux clics du clavier ; NOREDIRECTIONBITMAP : elle n'a pas d'image à elle, seules les tranches se voient.
         f = CreateWindowEx(0x08000000 | 0x80 | 0x8 | 0x20 | 0x00200000, "Static", "", unchecked((int)0x80000000), ox, oy, e.Right - e.Left, e.Bottom - e.Top, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (f == IntPtr.Zero) return;
-        int n = Math.Max(24, Math.Min(90, (r.B - r.T) / 8));
+        int n = Math.Max(24, Math.Min(140, (r.B - r.T) / 5));
         for (int i = 0; i < n; i++) { int x = DwmRegisterThumbnail(f, h, out var v); if (x != 0) { Noter("tranche refusée " + x.ToString("x")); return; } tranches.Add(v); }
         if (DwmQueryThumbnailSourceSize(tranches[0], out var s) != 0 || s.L < 80 || s.H < 60) { Noter($"source {s.L}x{s.H}"); return; }
         sl = s.L; sh = s.H; Noter($"{(sortie ? "sortie" : "entrée")}, source {sl}x{sh}, place {r.L},{r.T},{r.Ri},{r.B}, cible {cible.L},{cible.T},{cible.Ri},{cible.B}, {n} tranches, prêt en {t.ElapsedMilliseconds} ms");
