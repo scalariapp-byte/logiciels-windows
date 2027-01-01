@@ -52,6 +52,19 @@ namespace Limpide {
       if (Programme.DejaOuvert()) return;      // Limpide a été relancé entre-temps (mise à jour) : il s'en occupe
       Config.Oublier();
       if (Config.I.EtatBarre >= 0) Rendre();
+      Recalculer();
+    }
+
+    /// <summary>Après un plantage, Windows peut garder réservées les bandes de nos fenêtres disparues. Poser puis retirer une bande l'oblige à refaire le compte.</summary>
+    static void Recalculer() {
+      System.Threading.Thread.Sleep(600);
+      using (var f = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("Limpide remise en place") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 1, Height = 1 }))
+        foreach (var bord in new uint[] { 1, 3 }) {
+          var d = new Natif.APPBARDATA { cbSize = Marshal.SizeOf(typeof(Natif.APPBARDATA)), hWnd = f.Handle, uEdge = bord, rc = Natif.EcranPrincipal(out _) };
+          Natif.SHAppBarMessage(0, ref d);
+          if (bord == 1) d.rc.Bottom = d.rc.Top + 1; else d.rc.Top = d.rc.Bottom - 1;
+          Natif.SHAppBarMessage(3, ref d); Natif.SHAppBarMessage(1, ref d);
+        }
     }
   }
 }

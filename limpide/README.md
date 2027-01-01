@@ -1,0 +1,75 @@
+<p align="center">
+<img src="limpide.png" width="96" alt="Logo de Limpide">
+</p>
+
+<h1 align="center">Limpide</h1>
+
+<p align="center">Un bureau Windows plus simple : barre des menus en haut, Dock en bas, recherche au clavier.</p>
+
+<p align="center">
+<a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="../docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
+</p>
+
+<p align="center"><sub>Gratuit · Windows 10 et 11 · 200 Ko · Rien n'est envoyé sur internet</sub></p>
+
+<p align="center">
+<a href="https://discord.gg/JAg7dEp3c"><img src="../docs/readme/bouton-discord.svg" width="440" alt="Rejoindre le Discord"></a>
+</p>
+
+<br>
+
+<p align="center">
+<img src="../docs/readme/limpide.webp" width="820" alt="Le bureau Limpide sur Windows">
+</p>
+
+<h3 align="center">Un bureau qu'on comprend tout de suite</h3>
+
+<p align="center">Le Dock garde tes applis et montre celles qui sont ouvertes. Glisse une icône pour la ranger, vers le haut pour la retirer. La goutte, en haut à gauche, contient le menu du PC.</p>
+
+<br>
+
+<p align="center">
+<img src="../docs/readme/limpide-recherche.webp" width="820" alt="La recherche de Limpide">
+</p>
+
+<h3 align="center">Alt + Espace, et tu tapes</h3>
+
+<p align="center">Applis, fichiers, réglages de Windows, calculs (<code>20% de 80</code>), web. Tout depuis le même champ.</p>
+
+<br>
+
+<h3 align="center">Un entretien sans poudre aux yeux</h3>
+
+<p align="center">Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
+
+## Installer
+
+1. Télécharge [Limpide.zip](https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip), ouvre-le et double-clique sur **Limpide.exe**.
+2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le message apparaît parce que le programme n'a pas de signature payante.
+3. Clique sur **Activer le bureau**. Limpide s'installe pour ton compte, sans droits administrateur.
+
+## Revenir en arrière
+
+Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches revient aussitôt. La page **Revenir en arrière** remet aussi les réglages d'origine et désinstalle Limpide. Si Limpide plante, la barre des tâches revient toute seule.
+
+## Bon à savoir
+
+- Les icônes près de l'horloge (Discord, VPN, antivirus) sont derrière la petite flèche **⌃**, en haut à droite.
+- La touche Windows ouvre toujours le menu Démarrer.
+- Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
+- La luminosité ne se règle que sur un écran de PC portable.
+- Limpide occupe 90 à 150 Mo de mémoire, et presque rien en processeur au repos.
+
+<details>
+<summary>Compiler soi-même</summary>
+
+```
+dotnet build limpide/Limpide.csproj -c Release
+```
+
+Les tests sont dans `tests/` : `Tests.cs` vérifie les suppressions et le registre, `reel.ps1` pilote Limpide sur un vrai bureau Windows (à réserver à une machine de test).
+</details>
+
+## Licence
+
+Usage personnel gratuit, redistribution et usage commercial interdits sans autorisation. Voir [LICENSE](LICENSE).

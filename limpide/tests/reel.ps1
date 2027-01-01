@@ -54,7 +54,7 @@ Touches 0x12, 0x20; Ok (Attendre { Visible 'Recherche Limpide' } 4) 'Alt + Espac
 [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('12,5x8'); Start-Sleep 1; Photo '4-calcul'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('{ESC}')
 Ok (Attendre { -not (Visible 'Recherche Limpide') } 3) 'Échap la referme'
 Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle' } 4) 'centre de contrôle'; Start-Sleep 1; Photo '5-centre'
-Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+[W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
 # Plein écran (jeu, vidéo) : les barres s'effacent
 $f = Start-Process powershell '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''PleinEcranEssai''; $f.FormBorderStyle = ''None''; $f.WindowState = ''Maximized''; $f.TopMost = $true; $f.Add_Shown({ $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.Activate() }); [Windows.Forms.Application]::Run($f)"' -PassThru
 if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'PleinEcranEssai')) | Out-Null }
@@ -76,7 +76,7 @@ Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sl
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
 # Plantage : on tue Limpide, le gardien doit rendre la barre
 Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
-Start-Sleep 2; $ap = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; Ok ($ap.Equals($avant)) "zone de travail d'origine retrouvée ($ap)"; Photo '14-rendu'
+$z = Attendre { [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Equals($avant) } 8; Ok $z "zone de travail d'origine retrouvée ($([Windows.Forms.Screen]::PrimaryScreen.WorkingArea), avant $avant)"; Photo '14-rendu'
 # Installation puis désinstallation
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'
