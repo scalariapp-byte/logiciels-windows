@@ -1,15 +1,25 @@
-// Allège les pages des moteurs de recherche : la barre, les résultats, et les quelques onglets qui servent. Tout est seulement caché, rien n'est modifié.
+// Allège les pages des moteurs de recherche : la barre, les résultats, et les quelques onglets qui servent. Rien n'est retiré : tout est caché, et un bouton déplie les annonces.
 (() => {
   const sauf = __SAUF__, h = location.hostname.replace(/^www\./, ''); if (window !== top || sauf.includes(location.hostname)) return;
   const qui = /^google\.[a-z.]+$/.test(h) ? 'google' : h === 'duckduckgo.com' ? 'duck' : h === 'bing.com' ? 'bing' : h === 'qwant.com' ? 'qwant' : null; if (!qui) return;
   if (qui === 'google' && !/^\/(search|webhp)?$/.test(location.pathname) || qui === 'bing' && !/^\/(search|images|videos|news)?/.test(location.pathname)) return;
   const css = {
-    google: '#tads,#tadsb,#bottomads,[data-text-ad],.commercial-unit-desktop-top,.commercial-unit-desktop-rhs,#gbwa',
-    bing: '.b_ad,#id_rh_w,#rh_rwm,#id_rh,#sb_tool_drawer,#b-scopeListItem-copilotsearch,#b-scopeListItem-conv,#b-scopeListItem-menu,#b_tween_searchResults,#b_pole .b_copilot,#b_opalpers,.b_rewards,#b_notificationContainer',
-    duck: '[data-testid="feedback-prompt"],[data-testid="serp-atb-banner"]',       // ses pubs restent : DuckDuckGo demande aux applications de ne pas les retirer (duckduckgo.com/params)
-    qwant: '[data-testid="shoppingNavItem"],[data-testid="adResult"],[data-testid="heroTiles"]'
+    google: '#gbwa',
+    bing: '#id_rh_w,#rh_rwm,#id_rh,#sb_tool_drawer,#b-scopeListItem-copilotsearch,#b-scopeListItem-conv,#b-scopeListItem-menu,#b_tween_searchResults,#b_pole .b_copilot,#b_opalpers,.b_rewards,#b_notificationContainer',
+    duck: '[data-testid="feedback-prompt"],[data-testid="serp-atb-banner"]',
+    qwant: '[data-testid="shoppingNavItem"]'
   }[qui];
-  const poser = () => { const s = document.createElement('style'); s.textContent = css + ',[data-limpide-cache]{display:none!important}'; (document.head || document.documentElement).appendChild(s) };
+  // Les annonces restent dans la page, à leur place : repliées tant qu'on ne demande pas à les voir.
+  const pubs = {
+    google: ['#tads', '#tadsb', '#bottomads', '.commercial-unit-desktop-top', '.commercial-unit-desktop-rhs'],
+    bing: ['.b_ad'], duck: ['[data-layout="ad"]', '[data-layout="products"]', '[data-testid="ad"]'], qwant: ['[data-testid="adResult"]', '[data-testid="heroTiles"]']
+  }[qui], racine = 'data-limpide-pubs'; let bouton;
+  const annonces = () => {
+    const l = pubs.join(','), n = [...document.querySelectorAll(l)].filter(e => e.childElementCount && !e.parentElement.closest(l)).length; if (!n || !document.body) { if (bouton) bouton.remove(); return }
+    if (!bouton) { bouton = document.createElement('button'); bouton.id = 'limpide-pubs'; bouton.type = 'button'; bouton.style.cssText = 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483000;padding:8px 13px;border-radius:9px;background:#1b1d21;color:#fff;font:13px "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 8px #0005'; bouton.onclick = () => { document.documentElement.toggleAttribute(racine); annonces() } }
+    const vu = document.documentElement.hasAttribute(racine), t = (vu ? 'Replier les annonces' : 'Afficher les annonces') + ' (' + n + ')'; if (bouton.textContent !== t) bouton.textContent = t; if (!bouton.isConnected) document.body.appendChild(bouton);
+  };
+  const poser = () => { const s = document.createElement('style'); s.textContent = css + ',[data-limpide-cache],' + pubs.map(p => 'html:not([' + racine + ']) ' + p).join(',') + '{display:none!important}'; (document.head || document.documentElement).appendChild(s) };
   if (document.documentElement) poser(); else addEventListener('DOMContentLoaded', poser, { once: true });
 
   const net = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -23,6 +33,6 @@
       else if (promos.has(t)) { let p = e; for (let i = 0; p && p !== document.body && i < 10; i++, p = p.parentElement) { const s = getComputedStyle(p).position, r = p.getBoundingClientRect(); if ((s === 'fixed' || s === 'absolute' || s === 'sticky') && r.width < innerWidth * .6 && !p.querySelector('input[type=text],input[type=search],textarea')) { cacher(p); break } } }
     }
   };
-  let n = 0; const quand = [0, 250, 700, 1500, 3000, 6000]; const tour = () => { try { passer() } catch { } if (++n < quand.length) setTimeout(tour, quand[n]) };
+  let n = 0; const quand = [0, 250, 700, 1500, 3000, 6000]; const tour = () => { try { passer(); annonces() } catch { } if (++n < quand.length) setTimeout(tour, quand[n]) };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', tour, { once: true }); else tour();
 })();
