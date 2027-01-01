@@ -34,9 +34,20 @@ public static class W {
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
 }
 '@
-$script:echecs = 0
+$script:echecs = 0; $vie = "$env:TEMP\limpide-vie.txt"; [IO.File]::WriteAllText($vie, 'début')
+# Sentinelle : cinq minutes sans rien de neuf, on photographie, on dit qui ne répond plus, et on arrête tout
+Set-Content "$env:TEMP\sentinelle.ps1" -Encoding UTF8 @"
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+while (Get-Process -Id $PID -ErrorAction SilentlyContinue) { Start-Sleep 10
+  if (((Get-Date) - (Get-Item '$vie').LastWriteTime).TotalSeconds -lt 300) { continue }
+  `$e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; `$b = New-Object Drawing.Bitmap `$e.Width, `$e.Height; `$g = [Drawing.Graphics]::FromImage(`$b); `$g.CopyFromScreen(0, 0, 0, 0, `$b.Size); `$b.Save('$Images\98-blocage.png')
+  `$p = New-Object Drawing.Bitmap `$b, 1000, ([int](1000 * `$e.Height / `$e.Width)); `$s = New-Object IO.MemoryStream; `$p.Save(`$s, [Drawing.Imaging.ImageFormat]::Jpeg); `$t = [Convert]::ToBase64String(`$s.ToArray()); for (`$i = 0; `$i -lt `$t.Length; `$i += 4000) { [Console]::WriteLine('PHOTO 98-blocage ' + `$t.Substring(`$i, [math]::Min(4000, `$t.Length - `$i))) }
+  [Console]::WriteLine('ECHEC   essai bloqué après : ' + [IO.File]::ReadAllText('$vie')); Get-Process | Where-Object MainWindowTitle | ForEach-Object { [Console]::WriteLine('info    fenêtre ' + `$_.ProcessName + ' « ' + `$_.MainWindowTitle + ' » répond : ' + `$_.Responding) }
+  Stop-Process -Id $PID -Force }
+"@
+Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -File `"$env:TEMP\sentinelle.ps1`"" -NoNewWindow
 trap { "ECHEC   ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.Exception.Message)"; Photo '99-arret'; if (Test-Path "$env:LOCALAPPDATA\Limpide\erreurs.log") { Get-Content "$env:LOCALAPPDATA\Limpide\erreurs.log" }; exit 1 }
-function Ok($v, $quoi) { if ($v) { "ok      $quoi" } else { "ECHEC   $quoi"; $script:echecs++ } }
+function Ok($v, $quoi) { [IO.File]::WriteAllText($vie, $quoi); if ($v) { "ok      $quoi" } else { "ECHEC   $quoi"; $script:echecs++ } }
 function Barre { [W]::IsWindowVisible([W]::FindWindow('Shell_TrayWnd', [NullString]::Value)) }
 function Visible($t) { $h = [W]::FindWindow([NullString]::Value, $t); $h -ne [IntPtr]::Zero -and [W]::IsWindowVisible($h) }
 function Fenetres { $r = [Windows.Automation.AutomationElement]::RootElement; foreach ($f in $r.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) { $f.Current.Name; foreach ($g in $f.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)))) { $g.Current.Name } } }

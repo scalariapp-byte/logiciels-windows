@@ -192,7 +192,8 @@ namespace Limpide {
           m.Items.Add(UI.Entree("Désinstaller…", Partir)); var boite = new Grid { Width = 78, Height = 78, HorizontalAlignment = HorizontalAlignment.Center }; s2.Children.Remove(to); boite.Children.Add(to); s2.Children.Insert(0, boite);
           var x1 = UI.Bouton(UI.Icone("croix", 12, "Herite", 2.2), Partir, "ToucheClaire"); x1.Width = x1.Height = 26; x1.Padding = new Thickness(0); x1.Margin = new Thickness(-9, -9, 0, 0); x1.HorizontalAlignment = HorizontalAlignment.Left; x1.VerticalAlignment = VerticalAlignment.Top; x1.Focusable = false; x1.Visibility = Visibility.Collapsed; x1.Tag = boite; System.Windows.Automation.AutomationProperties.SetName(x1, "Désinstaller " + a.Nom); boite.Children.Add(x1); croixes.Add(x1);
         }
-        var tenu = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) }; tenu.Tick += (x, y) => { tenu.Stop(); if (b.IsPressed) { Croix(true); b.ReleaseMouseCapture(); } }; b.PreviewMouseLeftButtonDown += (x, y) => { if (!croix) tenu.Start(); }; b.PreviewMouseLeftButtonUp += (x, y) => tenu.Stop();
+        int depuis = 0; var tenu = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(600) }; tenu.Tick += (x, y) => { tenu.Stop(); if (b.IsPressed) { Croix(true); b.ReleaseMouseCapture(); } }; b.PreviewMouseLeftButtonDown += (x, y) => { depuis = y.Timestamp; if (!croix) tenu.Start(); };
+        b.PreviewMouseLeftButtonUp += (x, y) => { tenu.Stop(); if (!croix && b.IsPressed && y.Timestamp - depuis >= 600) { y.Handled = true; Croix(true); b.ReleaseMouseCapture(); } };       // PC occupé : l'heure du clic compte, pas celle où on le lit
         grille.Children.Add(b);
       }
     }
