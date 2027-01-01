@@ -38,6 +38,8 @@
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-arm64/native/WebView2Loader.dll" LogicalName="WebView2Loader.arm64.dll" />
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x86/native/WebView2Loader.dll" LogicalName="WebView2Loader.x86.dll" />
     <EmbeddedResource Include="src/epure.js" LogicalName="epure.js" />
+    <EmbeddedResource Include="src/cles.js" LogicalName="cles.js" />
+    <EmbeddedResource Include="src/remplir.js" LogicalName="remplir.js" />
     <EmbeddedResource Include="src/cookies.js" LogicalName="cookies.js" />
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" LogicalName="WebView2.txt" />
     <Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" />
@@ -48,5 +50,6 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
     <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 </Project>

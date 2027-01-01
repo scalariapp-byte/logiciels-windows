@@ -26,7 +26,7 @@ namespace Limpide {
   static class Moteur {
     static CoreWebView2Environment env;
     /// <summary>Un de nos petits scripts, avec la liste des sites où l'utilisateur a coupé la protection.</summary>
-    public static string Script(string nom) { var t = Encoding.UTF8.GetString(Pieces.Lire(nom) ?? new byte[0]); var h = Carnet.I.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
+    public static string Script(string nom, Carnet c0) { var t = Encoding.UTF8.GetString(Pieces.Lire(nom) ?? new byte[0]); var h = c0.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
     public static string Licence => Encoding.UTF8.GetString(Pieces.Lire("WebView2.txt") ?? new byte[0]);
     public static string Dossier => Path.Combine(Config.Dossier, "Navigateur");
 
@@ -38,8 +38,8 @@ namespace Limpide {
     }
     /// <summary>Faux si Windows n'a pas le moteur (certains Windows 10 anciens).</summary>
     [MethodImpl(MethodImplOptions.NoInlining)] public static bool Present() { try { Preparer(); return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString()); } catch (WebView2RuntimeNotFoundException) { return false; } catch (Exception e) { Journal.Note("moteur", e); return false; } }
-    public static async Task<CoreWebView2Environment> Ouvrir() {
-      if (env != null) return env; Preparer(); var e = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Dossier, "Donnees"), new CoreWebView2EnvironmentOptions(Carnet.I.SansLecture ? "--autoplay-policy=user-gesture-required" : null)); e.BrowserProcessExited += (s, x) => { if (env == s) env = null; }; return env = env ?? e;
+    public static async Task<CoreWebView2Environment> Ouvrir(Carnet c0) {
+      if (env != null) return env; Preparer(); Profils.I.Balayer(); var e = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Dossier, "Donnees"), new CoreWebView2EnvironmentOptions("--no-pings --force-webrtc-ip-handling-policy=default_public_interface_only" + (c0.SansLecture ? " --autoplay-policy=user-gesture-required" : "")) { AreBrowserExtensionsEnabled = true }); e.BrowserProcessExited += (s, x) => { if (env == s) env = null; }; return env = env ?? e;
     }
   }
 
@@ -62,6 +62,12 @@ namespace Limpide {
       if (h == "youtube.com" && p == "/results") cle = "search_query"; else if (h.StartsWith("google.") && p == "/search" || h == "bing.com" && p == "/search" || h == "duckduckgo.com" && (p == "/" || p == "/html/") || h == "qwant.com" && p == "/" || h == "ecosia.org" && p == "/search" || h == "search.brave.com" && p == "/search") cle = "q"; if (cle == null) return null;
       foreach (var x in u.Query.TrimStart('?').Split('&')) if (x.StartsWith(cle + "=")) { var m = Uri.UnescapeDataString(x.Substring(cle.Length + 1).Replace('+', ' ')).Trim(); return m == "" ? null : m; } return null;
     }
+    static readonly HashSet<string> marques = new HashSet<string>("gclid gclsrc dclid gbraid wbraid fbclid msclkid twclid ttclid yclid igshid igsh mc_eid mc_cid _hsenc _hsmi __hstc __hssc hsctatracking vero_id oly_anon_id oly_enc_id wickedid s_cid mkt_tok srsltid li_fat_id epik rdt_cid scid _openstat ml_subscriber ml_subscriber_hash".Split(' '));
+    /// <summary>La même adresse, sans les marques qui suivent quelqu'un de site en site (utm_…, gclid, fbclid…). Null s'il n'y a rien à ôter.</summary>
+    public static string Propre(string url) {
+      int q = (url ?? "").IndexOf('?'); if (q < 0 || !url.StartsWith("http")) return null; int d = url.IndexOf('#'); if (d >= 0 && d < q) return null; var reste = d < 0 ? "" : url.Substring(d); var l = (d < 0 ? url.Substring(q + 1) : url.Substring(q + 1, d - q - 1)).Split('&');
+      var g = l.Where(x => { var n = x.Split('=')[0].ToLowerInvariant(); return !n.StartsWith("utm_") && !marques.Contains(n); }).ToArray(); return g.Length == l.Length ? null : url.Substring(0, q) + (g.Length > 0 ? "?" + string.Join("&", g) : "") + reste;
+    }
     public static string Hote(string u) => Uri.TryCreate(u, UriKind.Absolute, out var x) ? x.Host.ToLowerInvariant() : "";
     /// <summary>L'adresse sans ce qui n'apprend rien.</summary>
     public static string Court(string u) { if (string.IsNullOrEmpty(u) || u == "about:blank") return ""; if (!Uri.TryCreate(u, UriKind.Absolute, out var x) || x.Scheme != "http" && x.Scheme != "https") return u; var h = x.Authority.StartsWith("www.") ? x.Authority.Substring(4) : x.Authority; var r = x.PathAndQuery + x.Fragment; return h + (r == "/" ? "" : r); }
@@ -71,26 +77,26 @@ namespace Limpide {
       "smartadserver.com adsrvr.org bidswitch.net 3lift.com sharethrough.com teads.tv yieldlab.net indexww.com contextweb.com lijit.com sovrn.com gumgum.com media.net advertising.com adform.net adition.com improvedigital.com id5-sync.com liadm.com rlcdn.com bluekai.com demdex.net everesttech.net krxd.net " +
       "scorecardresearch.com quantserve.com quantcount.com chartbeat.com chartbeat.net hotjar.com mouseflow.com fullstory.com clarity.ms bat.bing.com mookie1.com exelator.com agkn.com tapad.com crwdcntrl.net eyeota.net zemanta.com ligatus.com adroll.com mgid.com revcontent.com propellerads.com popads.net popcash.net exoclick.com " +
       "adcolony.com applovin.com inmobi.com moatads.com adsafeprotected.com doubleverify.com serving-sys.com flashtalking.com innovid.com springserve.com spotxchange.com freewheel.tv fwmrm.net yieldmo.com triplelift.com onetag-sys.com seedtag.com ogury.io batch.com weborama.fr weborama.com atinternet.com xiti.com acpm.fr " +
-      "mixpanel.com amplitude.com segment.io branch.io appsflyer.com adjust.com kochava.com ads-twitter.com analytics.tiktok.com ads.linkedin.com analytics.yahoo.com ads.yahoo.com an.yandex.ru mc.yandex.ru ad.gt a-mo.net adkernel.com smaato.net undertone.com viglink.com skimresources.com").Split(' ');
+      "mixpanel.com amplitude.com segment.io branch.io appsflyer.com adjust.com kochava.com ads-twitter.com analytics.tiktok.com ads.linkedin.com analytics.yahoo.com ads.yahoo.com an.yandex.ru mc.yandex.ru ad.gt a-mo.net adkernel.com smaato.net undertone.com viglink.com skimresources.com " +
+      "omtrdc.net 2o7.net heapanalytics.com newrelic.com nr-data.net crazyegg.com luckyorange.com inspectlet.com smartlook.com contentsquare.net abtasty.com kameleoon.com dynamicyield.com optimizely.com statcounter.com histats.com matomo.cloud piwik.pro woopra.com kissmetrics.com parsely.com permutive.com lotame.com zeotap.com tiqcdn.com tealiumiq.com braze.com onesignal.com pushwoosh.com bluecava.com fingerprint.com fpjs.io addthis.com sharethis.com addtoany.com ml314.com bombora.com leadfeeder.com hs-analytics.net pardot.com marketo.net bounceexchange.com 33across.com yieldmanager.com sascdn.com ezoic.net primis.tech unrulymedia.com outbrainimg.com ct.pinterest.com tr.snapchat.com sc-static.net px.ads.linkedin.com snap.licdn.com events.redditmedia.com analytics.twitter.com static.ads-twitter.com").Split(' ');
     static readonly HashSet<string> Table = new HashSet<string>(Pubs);
     static string Regie(string hote) { for (var h = hote ?? ""; h.IndexOf('.') > 0; h = h.Substring(h.IndexOf('.') + 1)) if (Table.Contains(h)) return h; return null; }
     /// <summary>On ne coupe que ce qu'un autre site appelle : aller soi-même sur criteo.com reste possible.</summary>
-    public static bool Bloque(string demande, string site) { var r = Regie(Hote(demande)); return r != null && Regie(Hote(site)) != r; }
+    public static bool Bloque(string demande, string site) { if (Hote(demande) == "www.facebook.com" && Uri.TryCreate(demande, UriKind.Absolute, out var p) && (p.AbsolutePath == "/tr" || p.AbsolutePath.StartsWith("/tr/"))) return !Hote(site).EndsWith("facebook.com"); var r = Regie(Hote(demande)); return r != null && Regie(Hote(site)) != r; }
   }
 
-  [DataContract] sealed class Lieu { [DataMember] public string Url; [DataMember] public string Titre; [DataMember] public int Fois; [DataMember] public DateTime Vu; [DataMember] public bool Mots;       /* une recherche : Titre = ce qui a été tapé */ }
+  [DataContract] sealed class Lieu { [DataMember] public string Url; [DataMember] public string Titre; [DataMember] public int Fois; [DataMember] public DateTime Vu; [DataMember] public bool Mots;       /* une recherche : Titre = ce qui a été tapé */ [DataMember(EmitDefaultValue = false)] public string Groupe; [DataMember(EmitDefaultValue = false)] public int Teinte; }
   /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
   [DataContract] sealed class Carnet {
     [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Recherches = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
-    [DataMember] public bool Refuser = true, SansAvis = true, Epure = true, SansLecture = true, MotsDePasse = true, Strict, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
-    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = Epure = SansLecture = MotsDePasse = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
-    static Carnet un; public static Carnet I => un ?? (un = Lire()); static string Fichier => Path.Combine(Moteur.Dossier, "carnet.json");
-    static Carnet Lire() {
-      foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }
-      return new Carnet();
+    [DataMember] public bool Refuser = true, SansAvis = true, Epure = true, SansLecture = true, MotsDePasse = true, Strict = true, Propre = true, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
+    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = Epure = SansLecture = MotsDePasse = Strict = Propre = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
+    string dossier = Moteur.Dossier; string Fichier => Path.Combine(dossier, "carnet.json");
+    public static Carnet Lire(string dossier) {
+      var la = Path.Combine(dossier, "carnet.json"); foreach (var f in new[] { la, la + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.Recherches = c.Recherches ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); c.dossier = dossier; return c; } } catch { }
+      return new Carnet { dossier = dossier };
     }
-    public void Ecrire() { try { Directory.CreateDirectory(Moteur.Dossier); var t = Fichier + ".tmp"; using (var s = File.Create(t)) new DataContractJsonSerializer(typeof(Carnet)).WriteObject(s, this); if (File.Exists(Fichier)) File.Replace(t, Fichier, Fichier + ".avant"); else File.Move(t, Fichier); } catch (Exception e) { Journal.Note("carnet", e); } }
-    public static void Oublier() => un = null;
+    public void Ecrire() { try { Directory.CreateDirectory(dossier); var t = Fichier + ".tmp"; using (var s = File.Create(t)) new DataContractJsonSerializer(typeof(Carnet)).WriteObject(s, this); if (File.Exists(Fichier)) File.Replace(t, Fichier, Fichier + ".avant"); else File.Move(t, Fichier); } catch (Exception e) { Journal.Note("carnet", e); } }
     public void Visiter(string url, string titre) {
       if (!url.StartsWith("http")) return; var mots = Toiles.Cherche(url); if (mots != null) { Recherches.RemoveAll(x => string.Equals(x.Titre, mots, StringComparison.OrdinalIgnoreCase)); Recherches.Insert(0, new Lieu { Url = url, Titre = mots, Vu = DateTime.Now, Mots = true }); if (Recherches.Count > 300) Recherches.RemoveRange(300, Recherches.Count - 300); return; }
       int d = url.IndexOf('#'); if (d > 0 && !url.Substring(d).StartsWith("#/") && !url.Substring(d).StartsWith("#!")) url = url.Substring(0, d);       // même page, autre paragraphe

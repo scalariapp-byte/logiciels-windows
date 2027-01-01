@@ -131,9 +131,9 @@ namespace Limpide {
       var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static void OuvrirMeteo() { if (FenetreMeteo.Une == null) new FenetreMeteo().Show(); Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
-    public static void OuvrirNavigateur(string url = null, bool neuve = false, bool prive = false) {
+    public static void OuvrirNavigateur(string url = null, bool neuve = false, bool prive = false, Profil qui = null) {
       if (!neuve && url == null && Programme.Navigateurs.Count > 0) { Fenetres.Activer(UI.Poignee(Programme.Navigateurs.Last())); return; }
-      var f = new Navigateur(url, prive); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
+      var f = new Navigateur(url, prive, qui); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static readonly List<Window> Navigateurs = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
     static bool DesFenetres => Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Programme.Navigateurs.Count > 0;

@@ -24,7 +24,7 @@
 
   const net = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const onglets = new Set(['mode ia', 'ai mode', 'shopping', 'produits', 'products', 'livres', 'books', 'vols', 'flights', 'finance', 'voyages', 'travel', 'forums', 'videos courtes', 'short videos', 'ask duck ai', 'duck ai', 'demander a duck ai', 'search assist', 'assistant de recherche', 'copilot', 'jeux', 'games']);
-  const promos = new Set(['download browser', 'telecharger le navigateur', 'share feedback', 'donner votre avis', 'partager vos commentaires', 'envoyer des commentaires', 'partager un commentaire']);
+  const promos = new Set(['download browser', 'add to edge', 'ajouter a edge', 'add to chrome', 'ajouter a chrome', 'se connecter avec microsoft', 'sign in with microsoft', 'telecharger le navigateur', 'share feedback', 'donner votre avis', 'partager vos commentaires', 'envoyer des commentaires', 'partager un commentaire']);
   const cacher = e => e.setAttribute('data-limpide-cache', '');
   const passer = () => {
     for (const e of document.querySelectorAll('a,button,[role=button],[role=tab],[role=link],[role=listitem],li')) {
