@@ -8,7 +8,8 @@ using System.Windows.Media.Imaging;
 namespace Limpide {
   /// <summary>Un thème : des couleurs, un décor pour les touches et un autre pour les fonds. « toile » est tracé, les autres sont des images de themes/.</summary>
   public class Theme {
-    public string Id, Nom, Detail; public bool Clair, Png, Image = true;
+    public string Id, Nom, Detail, Eclat;      // Eclat : couleur de l'éclairage des touches, l'accent par défaut
+    public bool Clair, Png, Image = true;
     public double Arrondi = 1, Lisible = .34, Vif = .9, Fond = 1;       // arrondi des angles, force du décor sous un texte, sous une icône, et derrière les pages
     // Touche normale et touche choisie : flanc (haut, bas), dessus (haut, bas), arête, texte
     public string[] Normale, Choisie; public Dictionary<string, string> Couleurs;
@@ -25,7 +26,7 @@ namespace Limpide {
       new Theme { Id = "trou", Nom = "Trou noir", Detail = "Lumière courbée et disque en feu", Lisible = .42, Vif = 1,
         Normale = new[] { "#3A281C", "#120A06", "#2A1C14", "#3D2A1E", "#40FFC98A", "#FFF3E4" }, Choisie = new[] { "#F0A552", "#8A3F12", "#FFD08A", "#FFEBC8", "#FFF6E6", "#241205" },
         Couleurs = Palette("#FFF3E4", "#BFA48E", "#FFC47A", "#241205", "#150D09", "#0D0805", "#21160F", "#4A382C", "#0A0604", "#FA1A110C", "#DE0D0805", "#F2100A06", "#FFF6E6") },
-      new Theme { Id = "cafe", Nom = "Café renversé", Detail = "Touches ivoire et café qui coule", Clair = true, Png = true, Lisible = .45, Vif = 1, Fond = .75,
+      new Theme { Id = "cafe", Nom = "Café renversé", Detail = "Touches ivoire et café qui coule", Clair = true, Png = true, Eclat = "#FF9A2E", Lisible = .45, Vif = 1, Fond = .75,
         Normale = new[] { "#DAD5C9", "#A39C8C", "#FBF9F4", "#EDE9DF", "#FFFFFF", "#2A1A10" }, Choisie = new[] { "#8A4A1A", "#2C1206", "#7A3C12", "#52240A", "#66FFD9A8", "#FFF4E6" },
         Couleurs = Palette("#2A1A10", "#75665A", "#6B3410", "#FFF4E6", "#F1EEE6", "#DFDACE", "#FBF9F5", "#C9C1B2", "#D8D2C5", "#FCF8F5EE", "#F0EFEBE2", "#F7ECE8DE", "#FFF4E6", true) },
       new Theme { Id = "blocs", Nom = "Blocs", Detail = "Herbe, terre et minerais en pixels", Arrondi = 0, Lisible = .42, Vif = 1,
@@ -72,6 +73,17 @@ namespace Limpide {
     static Brush Degrade(string haut, string bas) { var b = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(haut), (Color)ColorConverter.ConvertFromString(bas), 90); b.Freeze(); return b; }
     Aspect normale, choisie;
     internal Aspect Apparence(bool claire) => claire ? choisie ?? (choisie = new Aspect(Choisie)) : normale ?? (normale = new Aspect(Normale));
+    Eclairage lumiere;
+    internal Eclairage Lumiere => lumiere ?? (lumiere = new Eclairage((Color)ColorConverter.ConvertFromString(Eclat ?? Couleurs["Accent"])));
+    /// <summary>Le rétroéclairage d'une touche : halo autour, flancs allumés, lueur qui monte sur le dessus.</summary>
+    internal class Eclairage {
+      public readonly Brush Halo, Flancs, Dessus; public readonly Pen Trait;
+      public Eclairage(Color c) {
+        Color A(byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+        Halo = new SolidColorBrush(A(0x30)); Flancs = new LinearGradientBrush(A(0x38), A(0xC8), 90); Dessus = new LinearGradientBrush(A(0x0C), A(0x48), 90); Trait = new Pen(new SolidColorBrush(A(0xD0)), 1.2);
+        foreach (var x in new Freezable[] { Halo, Flancs, Dessus, Trait }) x.Freeze();
+      }
+    }
     internal class Aspect {
       public readonly Brush Flanc, Dessus, Texte; public readonly Pen Bord, Arete;
       public Aspect(string[] c) { Flanc = Degrade(c[0], c[1]); Dessus = Degrade(c[2], c[3]); Texte = Uni(c[5]); Arete = new Pen(Uni(c[4]), 1); Arete.Freeze(); Bord = new Pen(Uni("#A0000000"), 1); Bord.Freeze(); }

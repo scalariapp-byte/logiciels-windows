@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>Le Dock : applis épinglées et ouvertes, effet de loupe, glisser pour ranger.</summary>
   class DockBas {
-    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
+    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
     readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4 }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
@@ -104,7 +104,7 @@ namespace Limpide {
       c.Touche.Child = dessin; c.Vue.Children.Add(c.Touche); c.Vue.Children.Add(c.Point);
       c.Vue.MouseLeftButtonDown += (s, e) => { tenue = c; depart = e.GetPosition(toile); bouge = false; F.CaptureMouse(); e.Handled = true; };
       c.Vue.MouseRightButtonUp += (s, e) => { Menu(c); e.Handled = true; };
-      c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) { Applis.Lancer(c.Id); c.Saut = 1; Animer(); } };
+      c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) Applis.Lancer(c.Id); };
       toile.Children.Add(c.Vue);
       return c;
     }
@@ -131,12 +131,20 @@ namespace Limpide {
       Config.I.Dock = vus; Config.I.Ecrire(); Relire(); Animer();
     }
     void Cliquer(Case c) {
-      if (c.Id == ":corbeille") { System.Diagnostics.Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
-      if (c.Fen.Count == 0 || c.Id == ":applis") { if (c.Id != ":applis") { c.Saut = 1; Animer(); } Applis.Lancer(c.Id); return; }
+      if (c.Id == ":corbeille") { Enfoncer(c.Id, false); System.Diagnostics.Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
+      if (c.Fen.Count == 0 || c.Id == ":applis") { if (c.Id == ":applis") Enfoncer(c.Id, false); Applis.Lancer(c.Id); return; }
       if (c.Fen.Any(f => f.H == Fenetres.Active) && !Natif.IsIconic(Fenetres.Active)) {
         if (c.Fen.Count == 1) Fenetres.Reduire(Fenetres.Active);
         else { var l = c.Fen.OrderBy(f => f.H.ToInt64()).ToList(); Fenetres.Activer(l[(l.FindIndex(f => f.H == Fenetres.Active) + 1) % l.Count].H); }   // passe à la suivante
       } else Fenetres.Activer(c.Fen[0].H);
+    }
+    /// <summary>La touche s'enfonce au lancement et remonte quand la fenêtre arrive (au plus 4 s après, 1,2 s si l'appli était déjà ouverte).</summary>
+    public void Enfoncer(string id, bool attendre = true) {
+      if (id.StartsWith(":")) attendre = false;                // nos propres fenêtres s'ouvrent tout de suite
+      var c = cases.FirstOrDefault(x => x.Id == id); if (c == null || c.Lance) return;
+      int avant = c.Fen.Count; var debut = DateTime.Now; c.Lance = true; c.Touche.Enfoncee = true;
+      var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+      t.Tick += (s, e) => { double ms = (DateTime.Now - debut).TotalMilliseconds; if (ms < 260 || attendre && c.Fen.Count <= avant && ms < (avant > 0 ? 1200 : 4000)) return; t.Stop(); c.Lance = false; c.Touche.Enfoncee = c == tenue && !bouge; }; t.Start();
     }
     void Menu(Case c) {
       var m = new ContextMenu();
@@ -183,16 +191,15 @@ namespace Limpide {
         if (i > 0 && cases[i - 1].Epingle && !c.Epingle) { Canvas.SetLeft(trait, x); Canvas.SetTop(trait, sol - HauteurFond + 12 + plus); trait.Height = HauteurFond - 24; x += Ecart; }
         bool tire = bouge && c == tenue;
         if (tire) { c.X = m.X - k / 2; calme = false; } else if (bouge || double.IsNaN(c.X)) Vers(ref c.X, x, .3); else c.X = x;
-        double haut = 0;
-        if (c.Saut > 0) { c.Saut = Math.Max(0, c.Saut - dt / 1.5); haut = Math.Abs(Math.Sin(c.Saut * Math.PI * 3)) * T * .42 * c.Saut; calme = false; }
-        c.Vue.Width = c.Vue.Height = k; Touche.SetOrigine(c.Touche, new Point(Toile.Coeur.X + c.X - largeur / 2, Toile.Coeur.Y - k * .45)); c.Touche.Enfoncee = c == tenue && !bouge;      // la toile reste fixe, les touches passent devant
-        Canvas.SetLeft(c.Vue, c.X); Canvas.SetTop(c.Vue, tire ? m.Y - k / 2 : sol - Marge - 6 - k - haut + plus);
+        c.Vue.Width = c.Vue.Height = k; Touche.SetOrigine(c.Touche, new Point(Toile.Coeur.X + c.X - largeur / 2, Toile.Coeur.Y - k * .45)); c.Touche.Enfoncee = c.Lance || c == tenue && !bouge;      // la toile reste fixe, les touches passent devant
+        Canvas.SetLeft(c.Vue, c.X); Canvas.SetTop(c.Vue, tire ? m.Y - k / 2 : sol - Marge - 6 - k + plus);
         Panel.SetZIndex(c.Vue, tire ? 40 : 1); c.Vue.Opacity = tire && Retire ? .45 : 1;
         if (loupe && m.X >= x - Ecart / 2 && m.X < x + k + Ecart / 2) survol = c;
         x += k + Ecart;
       }
       fond.Width = Math.Max(0, total + 2 * Marge + 8); fond.Height = HauteurFond; Canvas.SetLeft(fond, x0 - Marge - 4); Canvas.SetTop(fond, sol - HauteurFond + plus);
       if (!loupe && dedans && !menuOuvert && glisse == 0) survol = cases.FirstOrDefault(c => m.X >= c.X && m.X < c.X + Cote(c) && m.Y > sol - HauteurFond);
+      foreach (var c in cases) c.Touche.Survolee = c == (bouge ? tenue : survol);
       if (survol != null) {
         nomBulle.Text = bouge && Retire ? "Retirer du Dock" : (bouge ? tenue : survol).Nom; var b = bouge ? tenue : survol;
         bulle.Visibility = Visibility.Visible; bulle.Measure(new Size(600, 100));

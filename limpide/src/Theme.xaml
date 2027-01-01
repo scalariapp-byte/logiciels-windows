@@ -19,14 +19,14 @@
     <Setter Property="Foreground" Value="{DynamicResource Texte}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <l:Touche x:Name="T" Claire="False" Fil=".16"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></l:Touche>
-      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".5"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".3"/><Setter TargetName="T" Property="Survolee" Value="True"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="ToucheClaire" TargetType="Button" BasedOn="{StaticResource Plat}">
     <Setter Property="Foreground" Value="{DynamicResource SurAccent}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <l:Touche x:Name="T" Claire="True" Fil=".1"><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></l:Touche>
-      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".24"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Survolee" Value="True"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Principal" TargetType="Button" BasedOn="{StaticResource ToucheClaire}"><Setter Property="Height" Value="40"/><Setter Property="Padding" Value="18,0"/><Setter Property="FontWeight" Value="SemiBold"/></Style>

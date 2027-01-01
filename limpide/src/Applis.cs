@@ -102,6 +102,7 @@ namespace Limpide {
     });
 
     public static void Lancer(string id) {
+      Programme.Dock?.Enfoncer(id);             // sa touche s'enfonce, d'où que vienne l'ordre
       try {
         if (id == ":applis") { Programme.OuvrirLanceur(); return; }
         if (id == ":limpide") { Programme.OuvrirPrincipal(); return; }

@@ -133,7 +133,7 @@ namespace Limpide {
   class Lanceur {
     readonly Window F = UI.Calque(false); readonly WrapPanel grille = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }; readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 15, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null };
     List<Appli> base_; Button premier; readonly ScrollViewer defile;
-    readonly Action ferme; bool fini;
+    readonly Action ferme; bool fini, parti;
     public Lanceur(Action ferme) {
       this.ferme = ferme;
       F.Title = "Toutes les applications";
@@ -162,7 +162,11 @@ namespace Limpide {
       foreach (var a in base_) {
         var i = new Image(); System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => i.Source = s);
         var s2 = new StackPanel(); int n = grille.Children.Count; var to = new Touche { Width = 78, Height = 78, Retrait = .06, Fil = .8, Child = i }; Touche.SetOrigine(to, new Point(Toile.Coeur.X - 390 + n % 10 * 78, n / 10 % 5 * 80)); s2.Children.Add(to); s2.Children.Add(new TextBlock { Text = a.Nom, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) });
-        var b = UI.Bouton(s2, () => { Fermer(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
+        var b = UI.Bouton(s2, () => {            // le temps de voir la touche s'enfoncer
+          if (parti) return; parti = true; to.Enfoncee = true;
+          var att = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(130) }; att.Tick += (x, y) => { att.Stop(); Fermer(); Applis.Lancer(a.Id); }; att.Start();
+        });
+        to.SetBinding(Touche.SurvoleeProperty, new System.Windows.Data.Binding("IsMouseOver") { Source = b }); to.SetBinding(Touche.EnfonceeProperty, new System.Windows.Data.Binding("IsPressed") { Source = b }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
         var m = new ContextMenu(); m.Items.Add(UI.Entree("Garder dans le Dock", () => { if (Config.I.Dock != null && !Config.I.Dock.Contains(a.Id)) { Config.I.Dock.Add(a.Id); Config.I.Ecrire(); Fenetres.Relire(); } })); b.ContextMenu = m;
         grille.Children.Add(b);
       }

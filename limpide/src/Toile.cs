@@ -86,7 +86,12 @@ namespace Limpide {
     public static readonly DependencyProperty OrigineProperty = DependencyProperty.RegisterAttached("Origine", typeof(Point), typeof(Touche), new FrameworkPropertyMetadata(new Point(560, 182), FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
     public static readonly DependencyProperty FilProperty = DependencyProperty.Register("Fil", typeof(double), typeof(Touche), new FrameworkPropertyMetadata(.3, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty ClaireProperty = DependencyProperty.Register("Claire", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
-    public static readonly DependencyProperty EnfonceeProperty = DependencyProperty.Register("Enfoncee", typeof(bool), typeof(Touche), M(false));
+    public static readonly DependencyProperty EnfonceeProperty = DependencyProperty.Register("Enfoncee", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, (o, e) => Aller(o, PressionProperty, (bool)e.NewValue, 55, 170)));
+    public static readonly DependencyProperty SurvoleeProperty = DependencyProperty.Register("Survolee", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, (o, e) => Aller(o, LueurProperty, (bool)e.NewValue, 110, 300)));
+    static readonly DependencyProperty PressionProperty = DependencyProperty.Register("Pression", typeof(double), typeof(Touche), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsArrange));
+    static readonly DependencyProperty LueurProperty = DependencyProperty.Register("Lueur", typeof(double), typeof(Touche), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>Vite à l'aller, plus doucement au retour. Sans animation si Windows est réglé ainsi.</summary>
+    static void Aller(DependencyObject o, DependencyProperty p, bool oui, int aller, int retour) => UI.Animer((UIElement)o, p, oui ? 1 : 0, !SystemParameters.ClientAreaAnimation ? 0 : oui ? aller : retour);
     public static readonly DependencyProperty RetraitProperty = DependencyProperty.Register("Retrait", typeof(double), typeof(Touche), M(0.0));
     public static void SetOrigine(DependencyObject o, Point p) => o.SetValue(OrigineProperty, p);
     public static Point GetOrigine(DependencyObject o) => (Point)o.GetValue(OrigineProperty);
@@ -94,28 +99,30 @@ namespace Limpide {
     public double Fil { get => (double)GetValue(FilProperty); set => SetValue(FilProperty, value); }
     public bool Claire { get => (bool)GetValue(ClaireProperty); set => SetValue(ClaireProperty, value); }
     public bool Enfoncee { get => (bool)GetValue(EnfonceeProperty); set => SetValue(EnfonceeProperty, value); }
+    /// <summary>La souris est dessus : la touche s'éclaire par en dessous, dans la couleur du thème.</summary>
+    public bool Survolee { get => (bool)GetValue(SurvoleeProperty); set => SetValue(SurvoleeProperty, value); }
     /// <summary>Marge autour du contenu, en part de la hauteur.</summary>
     public double Retrait { get => (double)GetValue(RetraitProperty); set => SetValue(RetraitProperty, value); }
 
     /// <summary>Thème montré par cette touche ; null = celui du bureau.</summary>
     public Theme Habit;
 
-    static Thickness Flancs(double h, bool bas) => bas ? new Thickness(h * .11, h * .11, h * .11, h * .12) : new Thickness(h * .12, h * .05, h * .12, h * .2);
+    static Thickness Flancs(double h, double bas) => new Thickness(h * .12, h * (.05 + .09 * bas), h * .12, h * (.2 - .09 * bas));      // 0 = relevée, 1 = enfoncée ; le dessus descend sans changer de taille
     protected override Size MeasureOverride(Size c) {
       if (Child == null) return new Size();
-      bool libre = double.IsInfinity(c.Height); double h = libre ? 0 : c.Height; var f = Flancs(h, false); double r = h * Retrait * 2;
+      bool libre = double.IsInfinity(c.Height); double h = libre ? 0 : c.Height; var f = Flancs(h, 0); double r = h * Retrait * 2;
       Child.Measure(new Size(Math.Max(0, c.Width - f.Left - f.Right - r), libre ? c.Height : Math.Max(0, h - f.Top - f.Bottom - r)));
-      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .75 - 2 * Retrait); f = Flancs(h, false); r = h * Retrait * 2; }
+      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .75 - 2 * Retrait); f = Flancs(h, 0); r = h * Retrait * 2; }
       return new Size(d.Width + f.Left + f.Right + r, d.Height + f.Top + f.Bottom + r);
     }
     protected override Size ArrangeOverride(Size t) {
-      var f = Flancs(t.Height, Enfoncee); double r = t.Height * Retrait;
+      var f = Flancs(t.Height, (double)GetValue(PressionProperty)); double r = t.Height * Retrait;
       Child?.Arrange(new Rect(f.Left + r, f.Top + r, Math.Max(0, t.Width - f.Left - f.Right - 2 * r), Math.Max(0, t.Height - f.Top - f.Bottom - 2 * r)));
       return t;
     }
     protected override void OnRender(DrawingContext d) {
       double l = RenderSize.Width, h = RenderSize.Height; if (l < 6 || h < 6) return;
-      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); var f = Flancs(h, Enfoncee); double coin = Math.Min(9, h * .15) * th.Arrondi;
+      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), lueur = (double)GetValue(LueurProperty); var f = Flancs(h, bas); double coin = Math.Min(9, h * .15) * th.Arrondi;
       var tout = new Rect(.5, .5, l - 1, h - 1); var haut = new Rect(f.Left, f.Top, Math.Max(1, l - f.Left - f.Right), Math.Max(1, h - f.Top - f.Bottom));
       bool decor = h >= 30; ImageBrush motif = null;                      // trop petit : un bout de motif ressemblerait à une rayure
       if (decor) { var o = GetOrigine(this); motif = Toile.Morceau(th.Touches(), new Rect(o.X, o.Y, l, h)); }
@@ -128,7 +135,8 @@ namespace Limpide {
       }
       // Fil va de .16 (sous un texte) à .8 (sous une icône) : chaque thème a ses propres bornes.
       double t = (Fil - .16) / .64, force0 = th.Lisible + (th.Vif - th.Lisible) * t; if (Fil <= 0) force0 = 0; if (Claire) force0 = th.Image ? force0 * .45 : Fil;
-      if (!Enfoncee && decor) for (int i = 1; i <= 3; i++) d.DrawRoundedRectangle(portee, null, new Rect(tout.X - i * .6, tout.Y + h * .03 + i, tout.Width + i * 1.2, tout.Height), coin + i, coin + i);
+      if (lueur > 0) { d.PushOpacity(lueur); for (int i = 1; i <= 4; i++) d.DrawRoundedRectangle(th.Lumiere.Halo, null, Rect.Inflate(tout, i * 1.1, i * 1.1), coin + i, coin + i); d.Pop(); }
+      if (bas < 1 && decor) { d.PushOpacity(1 - bas); for (int i = 1; i <= 3; i++) d.DrawRoundedRectangle(portee, null, new Rect(tout.X - i * .6, tout.Y + h * .03 + i, tout.Width + i * 1.2, tout.Height), coin + i, coin + i); d.Pop(); }
       d.DrawRoundedRectangle(a.Flanc, a.Bord, tout, coin, coin);
       Motif(tout, coin, Claire ? .5 : th.Image ? 1 : .85);
       // Quatre facettes, éclairées d'en haut à gauche
@@ -136,12 +144,15 @@ namespace Limpide {
       void Facette(Brush b, Point p, Point q, Point r, Point s) { var g = new StreamGeometry(); using (var c = g.Open()) { c.BeginFigure(p, true, true); c.LineTo(q, false, false); c.LineTo(r, false, false); c.LineTo(s, false, false); } g.Freeze(); d.DrawGeometry(b, null, g); }
       Facette(facetteHaut, tout.TopLeft, tout.TopRight, haut.TopRight, haut.TopLeft); Facette(facetteGauche, tout.TopLeft, haut.TopLeft, haut.BottomLeft, tout.BottomLeft);
       Facette(facetteDroite, tout.TopRight, haut.TopRight, haut.BottomRight, tout.BottomRight); Facette(facetteBas, tout.BottomLeft, haut.BottomLeft, haut.BottomRight, tout.BottomRight);
+      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRectangle(th.Lumiere.Flancs, null, tout); d.Pop(); }
       d.Pop();
       double ch = coin * .8; d.DrawRoundedRectangle(pourtour, null, Rect.Inflate(haut, 1.2, 1.2), ch + 1, ch + 1);
       d.DrawRoundedRectangle(a.Dessus, null, haut, ch, ch);
       Motif(haut, ch, force0);
       d.DrawRoundedRectangle(cuvette, null, haut, ch, ch);                // le dessus est creusé comme une vraie touche
       if (Retrait > 0) d.DrawEllipse(sousIcone, null, new Point(haut.X + haut.Width / 2, haut.Y + haut.Height * .62), haut.Width * .5, haut.Height * .42);
+      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRoundedRectangle(th.Lumiere.Dessus, th.Lumiere.Trait, haut, ch, ch); d.Pop(); }
+      if (bas > 0) { d.PushOpacity(bas); d.DrawRoundedRectangle(pourtour, null, haut, ch, ch); d.Pop(); }
       d.DrawRoundedRectangle(null, a.Arete, haut, ch, ch); d.DrawRoundedRectangle(null, lisere, Rect.Inflate(haut, -.5, -.5), ch, ch);
     }
     static Brush Degrade(Point de, Point a, params (double, string)[] c) { var b = new LinearGradientBrush { StartPoint = de, EndPoint = a }; foreach (var x in c) b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(x.Item2), x.Item1)); b.Freeze(); return b; }
