@@ -16,7 +16,7 @@ using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 
 namespace Limpide {
-  /// <summary>Le traducteur de Firefox, sur ce PC : le texte des pages ne part nulle part. Une langue (35 Mo environ) se télécharge chez Mozilla la première fois. Le moteur se ferme une minute après la dernière traduction.</summary>
+  /// <summary>Le traducteur de Firefox, sur ce PC : le texte des pages ne part nulle part. Une langue (35 Mo environ) se télécharge chez Mozilla la première fois. Le moteur prend environ 500 Mo : il se ferme 15 secondes après la dernière traduction.</summary>
   static class Traducteur {
     const string Hote = "traducteur.limpide", Base = "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/"; static string Dossier => Path.Combine(Moteur.Dossier, "Langues");
     [DataContract] sealed class Demande { [DataMember(Name = "id")] public int Id { get; set; } [DataMember(Name = "paires")] public string[] Paires { get; set; } [DataMember(Name = "textes")] public string[] Textes { get; set; } }
@@ -69,7 +69,7 @@ namespace Limpide {
     }
     public static void Fermer() { repos?.Stop(); ouvre = null; var m = moteur; moteur = null; foreach (var t in attente.Values.ToList()) t.TrySetCanceled(); attente.Clear(); try { m?.Close(); } catch { } }
     public static async Task Preparer(string de, Carnet carnet) { foreach (var p in Paires(de)) await Chercher(p); if (ouvre == null || ouvre.IsFaulted) ouvre = Lancer(carnet); await ouvre; Veiller(); }
-    static void Veiller() { if (repos == null) { repos = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) }; repos.Tick += (s, e) => { if (attente.Count == 0) Fermer(); }; } repos.Stop(); repos.Start(); }
+    static void Veiller() { if (repos == null) { repos = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) }; repos.Tick += (s, e) => { if (attente.Count == 0) Fermer(); }; } repos.Stop(); repos.Start(); }
     public static async Task<string[]> Traduire(string de, string[] textes, Carnet carnet) {
       await Preparer(de, carnet); var c = await ouvre; var t = new TaskCompletionSource<string[]>(); var d = new Demande { Id = ++n, Paires = Paires(de), Textes = textes }; attente[d.Id] = t; using (var m = new MemoryStream()) { new DataContractJsonSerializer(typeof(Demande)).WriteObject(m, d); c.PostWebMessageAsString(Encoding.UTF8.GetString(m.ToArray())); } var r = await t.Task; Veiller(); return r;
     }
