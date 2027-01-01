@@ -77,6 +77,8 @@ namespace Limpide {
           Valeurs = new[] { new Valeur(CV + "AdvertisingInfo", "Enabled", 0, 1), new Valeur(CV + "Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0, 1) } },
         new Reglage { Titre = "Couper l'enregistrement des jeux en arrière-plan", Detail = "Libère un peu de carte graphique en jeu. Laisse-le désactivé si tu enregistres tes parties avec la Game Bar.",
           Valeurs = new[] { new Valeur(@"System\GameConfigStore", "GameDVR_Enabled", 0, 1), new Valeur(CV + "GameDVR", "AppCaptureEnabled", 0, 1) } },
+        new Reglage { Titre = "Couper les animations et la transparence", Detail = "Les fenêtres s'ouvrent d'un coup. Soulage surtout les vieux PC. Complet à la prochaine ouverture de session.",
+          Valeurs = new[] { new Valeur(PERSO, "EnableTransparency", 0, 1), new Valeur(AV, "TaskbarAnimations", 0, 1), new Valeur(@"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0", "1") } },
         new Reglage { Titre = "Menus instantanés", Detail = "Les sous-menus s'ouvrent sans les 0,4 seconde d'attente de Windows.",
           Valeurs = new[] { new Valeur(@"Control Panel\Desktop", "MenuShowDelay", "40", "400") }, Apres = DelaiMenus },
         new Reglage { Titre = "Afficher les extensions de fichiers", Detail = "« facture.pdf.exe » ne peut plus se faire passer pour un PDF.", Explorateur = true,

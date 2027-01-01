@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   static class Programme {
     /// <summary>Navigateur.exe, Meteo.exe et Fichiers.exe : une seule de nos applis, sans le bureau et sans rien installer. Null dans Limpide.exe.</summary>
-    public static readonly string Seul = new[] { "Navigateur", "Meteo", "Fichiers", "Parametres" }.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
+    public static readonly string Seul = new[] { "Navigateur", "Meteo", "Fichiers", "Parametres", "Entretien", "AirPlay" }.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
@@ -52,10 +52,10 @@ namespace Limpide {
     static bool Demander(string qui, string appli, string quoi) { if (!EventWaitHandle.TryOpenExisting("Limpide." + qui + "." + appli, out var e)) return false; using (e) { try { System.IO.Directory.CreateDirectory(Config.Dossier); System.IO.File.WriteAllText(Mot(appli), quoi ?? ""); } catch { } Natif.AllowSetForegroundWindow(-1); e.Set(); } return true; }
     static readonly List<object> ecoutes = new List<object>();
     static void Attendre(string qui, string appli) { var e = new EventWaitHandle(false, EventResetMode.AutoReset, "Limpide." + qui + "." + appli); ecoutes.Add(e); ecoutes.Add(ThreadPool.RegisterWaitForSingleObject(e, (s, t) => app.Dispatcher.BeginInvoke(new Action(() => { var q = ""; try { q = System.IO.File.ReadAllText(Mot(appli)); System.IO.File.Delete(Mot(appli)); } catch { } OuvrirAppli(appli, q); })), null, -1, false)); }
-    static void OuvrirAppli(string appli, string quoi) { if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
+    static void OuvrirAppli(string appli, string quoi) { if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Entretien") OuvrirPrincipal(Seul == null ? "Problèmes" : null); else if (appli == "AirPlay") OuvrirPrincipal("AirPlay"); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
     static int LancerSeul(string[] a) {
       Installation.Portable = true; var quoi = a.FirstOrDefault(x => !x.StartsWith("--")); if (Demander("Seul", Seul, quoi) || Demander("App", Seul, quoi)) return 0;
-      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres") Applis.Demarrer(false); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
+      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres" || Seul == "Entretien") Applis.Demarrer(false); if (Seul == "Entretien") Fenetres.Suivre(); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
     }
     static void Habiller() {
       app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -66,7 +66,7 @@ namespace Limpide {
     }
 
     static void Ouvrir(bool discret, string[] a) {
-      Habiller(); app.SessionEnding += (s, e) => FermerBureau(); foreach (var x in new[] { "Navigateur", "Meteo", "Fichiers", "Parametres" }) Attendre("App", x);
+      Habiller(); app.SessionEnding += (s, e) => FermerBureau(); foreach (var x in new[] { "Navigateur", "Meteo", "Fichiers", "Parametres", "Entretien", "AirPlay" }) Attendre("App", x);
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
       messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
       barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
@@ -175,7 +175,7 @@ namespace Limpide {
     }
 
     public static void Quitter(Action apres) {
-      if (Seul == null) { AirPlay.Quitter(); FermerBureau(); }
+      if (Seul == null || Seul == "AirPlay") AirPlay.Quitter(); if (Seul == null) FermerBureau();
       if (principal != null) { var p = principal; principal = null; p.Hide(); }
       try { unique.ReleaseMutex(); } catch { }
       unique.Dispose();

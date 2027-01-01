@@ -16,7 +16,7 @@ namespace Limpide {
     public bool Actif => Valeurs.All(v => Equals(v.Lire()?.ToString(), v.Active.ToString()));
   }
   /// <summary>Un outil de Windows, lancé en administrateur dans sa propre fenêtre.</summary>
-  class Outil { public string Titre, Detail, Bouton, Ordre, Programme; }
+  class Outil { public string Id, Titre, Detail, Bouton, Ordre, Programme, Options = ""; public bool Simple; }       // Simple : sans droits administrateur
 
   /// <summary>
   /// Les réglages avancés. Limpide reste un programme ordinaire, sinon tout ce qu'on ouvre depuis le Dock deviendrait administrateur :
@@ -45,22 +45,24 @@ namespace Limpide {
           Valeurs = new[] { V(POL + @"Windows\DeliveryOptimization", "DODownloadMode", 0) } },
         new ReglagePC { Id = "donnees", Titre = "Réduire les données envoyées à Microsoft", Detail = "Niveau le plus bas permis par ton édition de Windows, et service de télémétrie arrêté.",
           Valeurs = new[] { V(POL + @"Windows\DataCollection", "AllowTelemetry", 0), V(@"SYSTEM\CurrentControlSet\Services\DiagTrack", "Start", 4, 2) }, Apres = oui => Lancer("sc.exe", (oui ? "stop" : "start") + " DiagTrack") },
+        new ReglagePC { Id = "inventaire", Titre = "Ne plus inspecter tes programmes", Detail = "Windows en fait régulièrement la liste pour Microsoft (CompatTelRunner) : le disque et le processeur travaillent pour rien.",
+          Valeurs = new[] { V(POL + @"Windows\AppCompat", "AITEnable", 0), V(POL + @"Windows\AppCompat", "DisableInventory", 1) } },
+        new ReglagePC { Id = "services", Titre = "Arrêter les services dont presque personne ne se sert", Detail = "Cartes hors connexion, mode démonstration des magasins, partage Windows Media et fax. À laisser si tu utilises l'un d'eux.",
+          Valeurs = new[] { ("MapsBroker", 2), ("RetailDemo", 3), ("WMPNetworkSvc", 3), ("Fax", 3) }.Where(x => { using (var pc = Pc()) using (var k = pc.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + x.Item1)) return k != null; }).Select(x => V(@"SYSTEM\CurrentControlSet\Services\" + x.Item1, "Start", 4, x.Item2)).ToArray() },
         new ReglagePC { Id = "chemins", Titre = "Autoriser les chemins de fichiers longs", Detail = "Lève la limite de 260 caractères pour les programmes qui le permettent.",
           Valeurs = new[] { V(CTL + "FileSystem", "LongPathsEnabled", 1, 0) } },
       };
       if (Environment.OSVersion.Version.Build >= 26100) l.Insert(3, new ReglagePC { Id = "recall", Titre = "Bloquer les captures d'écran de Recall", Detail = "Sur les PC Copilot+, Windows ne peut plus photographier ton écran pour s'en souvenir.",
         Valeurs = new[] { V(POL + @"Windows\WindowsAI", "DisableAIDataAnalysis", 1) } });
-      return l.Where(r => r.Id != "donnees" || r.Valeurs[1].Lire() != null).ToList();      // pas de service DiagTrack : ne pas en créer un bout
+      return l.Where(r => r.Valeurs.Length > 0).Where(r => r.Id != "donnees" || r.Valeurs[1].Lire() != null).ToList();      // pas de service DiagTrack : ne pas en créer un bout
     }
 
     public static readonly List<Outil> Outils = new List<Outil> {
       new Outil { Titre = "Point de restauration", Detail = "Une photo des réglages du PC, à faire avant de gros changements. Windows en accepte un par jour.", Bouton = "Créer",
         Ordre = "powershell -NoProfile -Command \"Checkpoint-Computer -Description 'Avant Limpide' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop; Get-ComputerRestorePoint | Select-Object -Last 1\"" },
-      new Outil { Titre = "Réparer les fichiers de Windows", Detail = "Compare Windows à l'original et remplace ce qui est abîmé. Compte 10 à 30 minutes.", Bouton = "Réparer", Ordre = "DISM /Online /Cleanup-Image /RestoreHealth & sfc /scannow" },
       new Outil { Titre = "Supprimer les anciennes mises à jour", Detail = "Peut libérer plusieurs Go. Les mises à jour déjà installées ne pourront plus être toutes retirées.", Bouton = "Nettoyer", Ordre = "DISM /Online /Cleanup-Image /StartComponentCleanup" },
       new Outil { Titre = "Nettoyage de disque, version complète", Detail = "L'outil de Windows avec les fichiers système : ancienne version de Windows, journaux, pilotes inutilisés. C'est toi qui coches.", Bouton = "Ouvrir", Programme = "cleanmgr.exe" },
       new Outil { Titre = "Optimiser les disques", Detail = "Le bon traitement pour chaque disque : TRIM pour un SSD, défragmentation pour un disque dur.", Bouton = "Optimiser", Ordre = "defrag /C /O /U" },
-      new Outil { Titre = "Réparer la connexion internet", Detail = "Vide le cache DNS et remet à neuf la couche réseau. Redémarre ensuite le PC ; certains VPN devront être réinstallés.", Bouton = "Réparer", Ordre = "ipconfig /flushdns & netsh winsock reset" },
     }.Where(o => o.Programme == null || File.Exists(Systeme(o.Programme))).ToList();
 
     // ---- Côté administrateur ----
@@ -101,6 +103,7 @@ namespace Limpide {
     /// <summary>« rendre », ou « edge=1,widgets=0 ». Rien d'autre n'est accepté : ce code tourne en administrateur.</summary>
     public static bool Executer(string quoi) {
       try {
+        if (quoi.StartsWith("reparer:")) return Problemes.Executer(quoi.Substring(8));
         if (quoi == "rendre") { ToutRendre(); return true; }
         var l = quoi.Split(',').Select(x => x.Split('=')).Select(x => (r: Tous.Single(r => r.Id == x[0]), oui: x[1] == "1")).ToList();
         foreach (var x in l) Mettre(x.r, x.oui);
@@ -120,8 +123,8 @@ namespace Limpide {
     }
     public static void Ouvrir(Outil o) {
       try {
-        var d = o.Programme != null ? new ProcessStartInfo(Systeme(o.Programme)) : new ProcessStartInfo(Systeme("cmd.exe"), $"/c title Limpide : {o.Titre} & {o.Ordre} & echo. & pause");
-        d.Verb = "runas"; d.UseShellExecute = true; using (Process.Start(d)) { }
+        var d = o.Programme != null ? new ProcessStartInfo(Systeme(o.Programme), o.Options) : new ProcessStartInfo(Systeme("cmd.exe"), $"/c title Limpide : {o.Titre} & {o.Ordre} & echo. & pause");
+        if (!o.Simple) d.Verb = "runas"; d.UseShellExecute = true; using (Process.Start(d)) { }
       } catch (System.ComponentModel.Win32Exception) { }
     }
   }

@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -201,6 +201,17 @@ static class Tests {
     int e = Veille.Lire(true, true); Ok(Veille.Mettre(true, true, 45) && Veille.Lire(true, true) == 45, "paramètres : extinction de l'écran"); if (e >= 0) Veille.Mettre(true, true, e);
     var s = Ecrans.Lister(); Ok(s.Count > 0 && Ecrans.Actuel(s[0].ecran) is Ecrans.Mode o && o.L >= 640 && o.H >= 480 && Ecrans.Modes(s[0].ecran).Count > 0, "paramètres : écran lu, " + string.Join(", ", s.Select(x => x.nom + " " + Ecrans.Actuel(x.ecran)?.L + " × " + Ecrans.Actuel(x.ecran)?.H + " à " + Ecrans.Actuel(x.ecran)?.Hz)));
     bool ca = Acces.Lire("webcam"); Acces.Mettre("webcam", !ca); Ok(Acces.Lire("webcam") != ca, "paramètres : accès à la caméra"); Acces.Mettre("webcam", ca); Console.WriteLine("info    son : " + string.Join(", ", Appareils.Lister(true).Select(x => x.nom)) + " ; micros : " + Appareils.Lister(false).Count);
+  }
+
+  static void LesProblemes() {
+    var t = Stopwatch.StartNew(); var r = Problemes.Chercher().Result; foreach (var x in r.trouves) Console.WriteLine("info    problème " + x.Gravite + " : " + x.Titre + " | " + x.Detail + " | " + x.Bouton);
+    Ok(r.rates.Count == 0, "problèmes : tous les examens passent, " + r.trouves.Count + " trouvés en " + (t.ElapsedMilliseconds / 1000.0).ToString("0.0") + " s " + Problemes.pourquoi); Ok(r.trouves.Where(x => x.Auto).All(x => Problemes.Rapide(x.Admin) || Problemes.Long(x.Admin) != null), "problèmes : chaque réparation existe"); Ok(Problemes.Pannes.Select(o => o.Id).Distinct().Count() == Problemes.Pannes.Count && new[] { "fichiers", "maj", "disque" }.All(i => Problemes.Long(i) != null), "problèmes : les réparations longues existent");
+    Ok(!Avance.Executer("reparer:inconnu") && !Avance.Executer("reparer:") && !Avance.Executer("reparer:dns&calc"), "problèmes : une réparation inconnue est refusée");
+    if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)) return;
+    void C(string exe, string a) { using (var p = Process.Start(new ProcessStartInfo(exe, a) { UseShellExecute = false, CreateNoWindow = true })) p.WaitForExit(30000); } bool Vu(string q) => Problemes.Chercher().Result.trouves.Any(x => x.Admin == q);
+    C("netsh.exe", "advfirewall set publicprofile state off"); Ok(Vu("parefeu"), "problèmes : pare-feu coupé, vu"); Ok(Avance.Executer("reparer:parefeu") && !Vu("parefeu"), "problèmes : pare-feu rallumé");
+    C("fsutil.exe", "behavior set DisableDeleteNotify 1"); Ok(Vu("trim"), "problèmes : entretien du SSD coupé, vu"); Ok(Avance.Executer("reparer:trim") && !Vu("trim"), "problèmes : entretien du SSD remis");
+    C("sc.exe", "config Audiosrv start= auto"); C("net.exe", "stop Audiosrv /y"); Ok(Vu("services"), "problèmes : son arrêté, vu"); Ok(Avance.Executer("reparer:services"), "problèmes : services relancés"); System.Threading.Thread.Sleep(1500); Ok(!Vu("services"), "problèmes : et ils tournent");
   }
 
   static void LaMaj() {

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Entretien</AssemblyName>
+    <ApplicationIcon>icones/Entretien.ico</ApplicationIcon>
+    <Product>Entretien</Product>
+    <Description>Entretien</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Entretien.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>
