@@ -31,6 +31,7 @@ namespace Limpide {
       ("Éteindre le PC", "eteindre arreter", "eclair", () => Barre.Confirmer("Éteindre le PC maintenant ?", "/s /t 0")), ("Redémarrer le PC", "redemarrer relancer", "retour", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0")),
       ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal(3)),
       ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal(4)),
+      ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal(6)),
       ("Changer de thème", "theme couleur style apparence toile trou noir cafe blocs maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal(2)) };
 
     readonly Action ferme; bool fini;

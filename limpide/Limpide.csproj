@@ -8,7 +8,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>Limpide</AssemblyName>
     <RootNamespace>Limpide</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Company>MyBlackWhite</Company>
     <Product>Limpide</Product>
     <Description>Limpide</Description>

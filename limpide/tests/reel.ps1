@@ -69,7 +69,7 @@ Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shel
 $wa = [W]::Zone(); Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and [int]$wa.Split(',')[1] -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la fenêtre'
-$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Thèmes', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
+$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Thèmes', 'Nettoyage', 'Démarrage', 'Windows', 'Avancé', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
 $ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Blocs' = 'blocs'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Redless' = 'redless'; 'Toile' = 'toile' }
 foreach ($x in $ids.Keys) { Cliquer 'Limpide' 'Thèmes'; Start-Sleep -Milliseconds 500; Cliquer 'Limpide' "Thème $x"; Start-Sleep 1; Cliquer 'Limpide' 'Accueil'; Start-Sleep 1; Photo "theme-$($ids[$x])"; Ok ((Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json).Theme -eq $ids[$x]) "thème $x" }
 Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur pendant les changements de thème'; Peser 'après les dix thèmes, fenêtre ouverte'
@@ -77,11 +77,13 @@ Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetC
 (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Cliquer 'Limpide' 'Windows'; Start-Sleep 1; (Bouton 'Limpide' 'Menus instantanés').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -eq '40') 'un réglage Windows activé depuis la fenêtre'
+$edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Cliquer 'Limpide' 'Avancé'; Start-Sleep 1; (Bouton 'Limpide' 'Empêcher Edge de rester ouvert').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Photo '17-avance'; Ok ((Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq $null) 'réglage avancé : rien ne change avant « Appliquer »'
+Cliquer 'Limpide' 'Appliquer'; Ok (Attendre { (Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq 0 } 15) 'réglage avancé appliqué en administrateur'; Start-Sleep 2; Photo '18-avance-fait'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
 Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
 Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
-Ok ($p.PrivateMemorySize64 -lt 400MB) 'mémoire raisonnable au repos'
+Ok ($p.PrivateMemorySize64 -lt 200MB) 'mémoire raisonnable au repos'
 # Plantage : on tue Limpide, le gardien doit rendre la barre
 "info    zone avant l'arrêt : $([W]::Zone())"; Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
 $t0 = Get-Date; $suite = @(); while (((Get-Date) - $t0).TotalSeconds -lt 5) { $z = [W]::Zone(); if ($z -ne $suite[-1]) { $suite += $z }; Start-Sleep -Milliseconds 50 }; "info    zone après l'arrêt : $($suite -join ' > ')"; Ok ([W]::Zone() -eq $avant) "zone de travail d'origine retrouvée ($([W]::Zone()), avant $avant)"; Photo '14-rendu'
@@ -93,6 +95,7 @@ Ok (Attendre { (Test-Path $inst) -and (Visible 'Limpide, Dock') } 20) 'activé e
 Ok ((Get-Process Limpide | Where-Object Path -eq $inst).Count -ge 1) 'tourne depuis le dossier installé'; Ok ((Get-ItemProperty $run).Limpide -like '*--discret') "s'ouvre avec Windows"
 Start-Process $inst '--desinstaller --oui' -Wait
 Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé'; Ok (Barre) 'désinstallé : barre des tâches de retour'; Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -ne '40') "désinstallé : réglage Windows d'origine remis"
+Ok ((Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq $null -and -not (Test-Path 'HKLM:\SOFTWARE\Limpide')) 'désinstallé : réglage avancé remis'
 Ok (-not (Get-ItemProperty $run).Limpide -and -not (Test-Path $cfg)) 'désinstallé : plus aucune trace'
 if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" }
 "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }

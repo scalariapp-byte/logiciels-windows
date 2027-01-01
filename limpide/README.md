@@ -52,6 +52,10 @@
 
 <p align="center">Les programmes qui ralentissent le démarrage, les fichiers inutiles, les publicités de Windows. Pas de « nettoyage du registre » ni de « boost de RAM » : ça n'accélère rien.</p>
 
+<h3 align="center">Ce que Windows ne propose pas</h3>
+
+<p align="center">La page <b>Avancé</b> change le PC en profondeur : Edge en arrière-plan, widgets, télémétrie, veille prolongée, réparation de Windows. L'autorisation administrateur n'est demandée qu'au moment d'appliquer, et les valeurs d'origine sont gardées pour revenir en arrière.</p>
+
 ## Installer
 
 1. Télécharge [Limpide.zip](https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip), ouvre-le et double-clique sur **Limpide.exe**.
@@ -68,7 +72,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - La touche Windows ouvre toujours le menu Démarrer.
 - Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
 - La luminosité ne se règle que sur un écran de PC portable.
-- Limpide occupe 90 à 170 Mo de mémoire, et presque rien en processeur au repos.
+- Limpide réserve environ 50 Mo de mémoire au démarrage et une centaine après usage, plus 25 Mo pour le petit programme qui rend la barre des tâches en cas de plantage. Presque rien en processeur au repos.
 
 <details>
 <summary>Compiler soi-même</summary>

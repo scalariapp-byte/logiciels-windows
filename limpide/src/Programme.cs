@@ -25,6 +25,7 @@ namespace Limpide {
     static int Main(string[] a) {
       try {
         if (a.Length > 1 && a[0] == "--gardien") { BarreWindows.Garder(int.Parse(a[1])); return 0; }
+        if (a.Length == 2 && a[0] == "--admin") return Avance.Executer(a[1]) ? 0 : 1;
         if (a.Length == 4 && a[0] == "--demarrage") { Demarrage.Ecrire(true, a[1], Encoding.UTF8.GetString(Convert.FromBase64String(a[3])), a[2] == "1"); return 0; }
         if (a.Length > 0 && a[0] == "--desinstaller") { Installation.Desinstaller(a.Contains("--oui")); return 0; }
         Installation.Portable = a.Contains("--portable");

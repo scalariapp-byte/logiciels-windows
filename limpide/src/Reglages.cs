@@ -6,13 +6,14 @@ using Microsoft.Win32;
 namespace Limpide {
   /// <summary>Une valeur de registre : ce qu'on écrit quand le réglage est activé, et la valeur de Windows sinon (null = absente).</summary>
   class Valeur {
-    public string Cle, Nom; public object Active, Defaut;
+    public string Cle, Nom; public object Active, Defaut; public bool Machine;      // Machine : commun à tout le PC (HKLM)
+    RegistryKey Ruche() => Machine ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : Registry.CurrentUser;
     public Valeur(string cle, string nom, object active, object defaut) { Cle = cle; Nom = nom; Active = active; Defaut = defaut; }
     public string Repere => Cle + "|" + Nom;
-    public object Lire() { using (var k = Registry.CurrentUser.OpenSubKey(Cle)) return k?.GetValue(Nom); }
+    public object Lire() { using (var k = Ruche().OpenSubKey(Cle)) return k?.GetValue(Nom); }
     public void Ecrire(object v) {
-      if (v == null) { using (var k = Registry.CurrentUser.OpenSubKey(Cle, true)) k?.DeleteValue(Nom, false); return; }
-      using (var k = Registry.CurrentUser.CreateSubKey(Cle)) k.SetValue(Nom, v, v is int ? RegistryValueKind.DWord : RegistryValueKind.String);
+      if (v == null) { using (var k = Ruche().OpenSubKey(Cle, true)) k?.DeleteValue(Nom, false); return; }
+      using (var k = Ruche().CreateSubKey(Cle)) k.SetValue(Nom, v, v is int ? RegistryValueKind.DWord : RegistryValueKind.String);
     }
   }
 
@@ -41,8 +42,8 @@ namespace Limpide {
       Natif.Diffuser("Environment");
     }
 
-    static string Coder(object v) => v == null ? "-" : v is int i ? "d:" + i : "s:" + v;
-    static object Decoder(string s) => s == "-" ? null : s.StartsWith("d:") ? int.Parse(s.Substring(2)) : (object)s.Substring(2);
+    public static string Coder(object v) => v == null ? "-" : v is int i ? "d:" + i : "s:" + v;
+    public static object Decoder(string s) => s == "-" ? null : s.StartsWith("d:") ? int.Parse(s.Substring(2)) : (object)s.Substring(2);
 
     /// <summary>Remet exactement les valeurs d'avant Limpide.</summary>
     public static void ToutRendre() {

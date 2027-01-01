@@ -15,7 +15,7 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Thèmes", "palette"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Revenir en arrière", "retour") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Thèmes", "palette"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
 
     public Principal() {
       Title = "Limpide"; Width = 940; Height = 660; MinWidth = 760; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
@@ -46,8 +46,8 @@ namespace Limpide {
       page = n;
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
-      var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, Themes, Menage, Lancements, Options, Retour }[n](s);
+      var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
+      new Action<StackPanel>[] { Accueil, Bureau, Themes, Menage, Lancements, Options, Avances, Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() => Aller(page);
@@ -193,12 +193,30 @@ namespace Limpide {
       return c;
     }
 
+    // ---- Réglages avancés ----
+    void Avances(StackPanel s) {
+      Intro(s, "Ceux-ci changent Windows pour tous les comptes. Choisis, puis applique : Windows demande l'autorisation une seule fois. Limpide garde les valeurs d'origine et ne touche ni à l'antivirus ni aux mises à jour de sécurité.");
+      var voulus = new Dictionary<string, bool>(); var etat = UI.Texte("Aucun changement en attente", 13.5, "Gris"); Button go = null;
+      void Dire() { int n = voulus.Count; go.IsEnabled = n > 0; etat.Text = n == 0 ? "Aucun changement en attente" : n == 1 ? "1 changement en attente" : n + " changements en attente"; }
+      var inter = new List<CheckBox>();
+      s.Children.Add(UI.Groupe(Avance.Tous.Select(r => { bool actif = r.Actif; var c = UI.Inter(actif, v => { if (v == actif) voulus.Remove(r.Id); else voulus[r.Id] = v; Dire(); }, r.Titre); inter.Add(c); return (UIElement)UI.Ligne(null, r.Titre, r.Detail, c); })));
+      go = UI.Bouton("Appliquer", async () => {
+        go.IsEnabled = false; foreach (var c in inter) c.IsEnabled = false; etat.Text = "En cours…";
+        bool ok = await Avance.Demander(string.Join(",", voulus.Select(x => x.Key + "=" + (x.Value ? 1 : 0))));
+        if (vue.Content == s) Rafraichir();
+        MessageBox.Show(ok ? "C'est fait. Redémarre le PC pour que tout soit pris en compte." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC. Les interrupteurs montrent l'état réel.", "Limpide");
+      }, "Principal"); go.IsEnabled = false;
+      var bas = new DockPanel { Margin = new Thickness(4, 16, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(etat); s.Children.Add(bas);
+      Rubrique(s, "Outils de réparation et de nettoyage");
+      s.Children.Add(UI.Groupe(Avance.Outils.Select(o => (UIElement)UI.Ligne(null, o.Titre, o.Detail, UI.Bouton(o.Bouton, () => Avance.Ouvrir(o), "Second")))));
+    }
+
     // ---- Retour arrière ----
     void Retour(StackPanel s) {
       Intro(s, "Tout ce que Limpide change est réversible.");
       var l = new List<UIElement> {
         UI.Ligne(null, "Retrouver le bureau Windows", "Referme la barre et le Dock, la barre des tâches revient comme avant.", UI.Bouton("Désactiver", Programme.Desactiver, "Second")),
-        UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", () => { Reglage.ToutRendre(); MessageBox.Show(this, "Les réglages d'origine sont de retour.", "Limpide"); }, "Second")) };
+        UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second")) };
       if (Installation.Installe) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
       s.Children.Add(UI.Groupe(l));
       var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Rien n'est envoyé sur internet.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);

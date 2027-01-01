@@ -38,6 +38,8 @@ namespace Limpide {
 
     public static void Desinstaller(bool oui) {
       if (!oui && !Confirmer()) return;
+      if (Avance.Touche && !Avance.Demander("rendre").Result && !oui &&
+        MessageBox.Show("Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.\nDésinstaller quand même, en les laissant ?", "Limpide", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
       Programme.FermerLAutre();
       BarreWindows.Rendre(); Reglage.ToutRendre(); Demarrage.Limpide = false;
       try { File.Delete(Raccourci); } catch { }

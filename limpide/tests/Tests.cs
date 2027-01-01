@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, Lancements, Configuration, Recherches }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Configuration, Recherches }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -58,6 +58,21 @@ static class Tests {
       if (!actif && r.CleCreee != null) using (var k = Registry.CurrentUser.OpenSubKey(r.CleCreee)) Ok(k == null, r.Titre + " : clé créée retirée");
     }
     Ok(Config.I.Origines.Count == 0, "aucune valeur d'origine oubliée");
+  }
+
+  static void ReglagesAvances() {
+    Ok(!Avance.Executer("inconnu=1") && !Avance.Executer("") && !Avance.Executer("edge"), "avancé : une demande inconnue est refusée");
+    if (!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)) { Console.WriteLine("info    réglages avancés non essayés : il faut être administrateur"); return; }
+    foreach (var r in Avance.Tous) {
+      var avant = r.Valeurs.Select(Etat).ToList(); bool actif = r.Actif;
+      if (r.Commande != null) { Ok(Avance.Executer(r.Id + "=1") && r.Actif, r.Titre + " : activé"); Avance.ToutRendre(); Console.WriteLine("info    " + r.Titre + " : " + string.Join(",", avant) + " > " + string.Join(",", r.Valeurs.Select(Etat))); continue; }   // une machine virtuelle ne sait pas toujours la rallumer
+      if (!actif) {
+        Ok(Avance.Executer(r.Id + "=1") && Avance.Touche, r.Titre + " : activé");
+        Ok(Avance.Executer(r.Id + "=0") && r.Valeurs.Select(Etat).SequenceEqual(avant), r.Titre + " : valeurs d'origine remises");
+      }
+      Avance.Mettre(r, true); Avance.Mettre(r, true); Ok(Avance.Executer("rendre") && r.Valeurs.Select(Etat).SequenceEqual(avant), r.Titre + " : « tout remettre » rend l'origine, même activé deux fois");
+    }
+    Ok(!Avance.Touche, "avancé : aucune valeur d'origine oubliée");
   }
 
   static void Lancements() {
