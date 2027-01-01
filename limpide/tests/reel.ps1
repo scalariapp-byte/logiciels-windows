@@ -59,9 +59,9 @@ $n = Start-Process notepad -PassThru; Attendre { $n.Refresh(); $n.MainWindowHand
 $r = New-Object W+R; [W]::GetWindowRect($n.MainWindowHandle, [ref]$r) | Out-Null; $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 Ok ($r.T -ge 20 -and $r.B -le $e.Height - 60) "une fenêtre agrandie s'arrête entre la barre et le Dock (haut $($r.T), bas $($r.B) sur $($e.Height))"
 # Fenêtre aspirée par le Dock, puis rappelée par sa touche
-[W]::ShowWindow($n.MainWindowHandle, 9) | Out-Null; Start-Sleep 4
+$note = $n.MainWindowHandle; [W]::ShowWindow($note, 9) | Out-Null; Start-Sleep 4
 foreach ($k in 1, 2) {
-  Filmer "20-aspire-$k" 8 { [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null }; Start-Sleep 1; Montrer "20-aspire-$k"
+  Filmer "20-aspire-$k" 8 { [W]::ShowWindow($note, 6) | Out-Null }; Start-Sleep 1; Montrer "20-aspire-$k"
   if ((Get-Content "$cfg\aspiration.txt" -Raw) -match '(?s).*cible (\d+),(\d+),(\d+),(\d+)') { $x = ([int]$Matches[1] + [int]$Matches[3]) / 2; [W]::SetCursorPos($x, $e.Height - 40) | Out-Null; Start-Sleep 1; Filmer "21-sortie-$k" 8 { [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 40; [W]::mouse_event(4, 0, 0, 0, 0) }; if ($k -eq 1) { Montrer "21-sortie-$k" } }
   Start-Sleep 1; Ok (-not [W]::IsIconic($n.MainWindowHandle)) 'la touche du Dock rappelle la fenêtre'; [W]::SetCursorPos(200, 300) | Out-Null; Start-Sleep 4
 }
