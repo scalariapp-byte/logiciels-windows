@@ -30,9 +30,10 @@ namespace Limpide {
         Config.I.Ecrire(true);                     // l'original est à l'abri avant la modification
         foreach (var v in Valeurs) v.Ecrire(v.Active);
       } else {
+        bool deja = Valeurs.All(v => o.TryGetValue(v.Repere, out var s) && Equals(Decoder(s)?.ToString(), v.Active.ToString()));      // entièrement activé avant Limpide : l'origine ne couperait rien
         foreach (var v in Valeurs) {
           object avant = o.TryGetValue(v.Repere, out var s) ? Decoder(s) : v.Defaut;
-          if (Equals(avant?.ToString(), v.Active.ToString())) avant = v.Defaut;   // c'était déjà activé avant Limpide
+          if (deja) avant = v.Defaut;
           v.Ecrire(avant); o.Remove(v.Repere);
         }
         if (CleCreee != null) Registry.CurrentUser.DeleteSubKeyTree(CleCreee, false);

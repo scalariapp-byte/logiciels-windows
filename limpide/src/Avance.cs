@@ -81,7 +81,8 @@ namespace Limpide {
           o.Flush();                           // l'original est à l'abri avant la modification
           Ecrire(r, v => v.Active);
         } else {
-          Ecrire(r, v => { var avant = o.GetValue(v.Repere) is string s ? Reglage.Decoder(s) : v.Defaut; return Equals(avant?.ToString(), v.Active.ToString()) ? v.Defaut : avant; });
+          bool deja = r.Valeurs.All(v => o.GetValue(v.Repere) is string s && Equals(Reglage.Decoder(s)?.ToString(), v.Active.ToString()));      // entièrement activé avant Limpide : l'origine ne couperait rien
+          Ecrire(r, v => !deja && o.GetValue(v.Repere) is string s ? Reglage.Decoder(s) : v.Defaut);
           foreach (var v in r.Valeurs) o.DeleteValue(v.Repere, false);
         }
       }
