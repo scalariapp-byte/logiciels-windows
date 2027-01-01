@@ -1,14 +1,15 @@
 # Installe un kit de skills Claude Code (Windows PowerShell).
 #   $env:KIT='android'; irm https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.ps1 | iex
-# KIT : android, site, idees ou tout. $env:GLOBAL='1' pour installer dans ~\.claude\skills.
+# KIT : android, site, idees, readme ou tout. $env:GLOBAL='1' pour installer dans ~\.claude\skills.
 $ErrorActionPreference = 'Stop'
 $kit = if ($env:KIT) { $env:KIT } else { 'tout' }
 $kits = switch ($kit) {
   'android' { @('appli-android') }
   'site'    { @('site-eco') }
   'idees'   { @('idees') }
-  'tout'    { @('site-eco', 'appli-android', 'idees') }
-  default   { throw "Kit inconnu : $kit (android, site, idees ou tout)" }
+  'readme'  { @('readme') }
+  'tout'    { @('site-eco', 'appli-android', 'idees', 'readme') }
+  default   { throw "Kit inconnu : $kit (android, site, idees, readme ou tout)" }
 }
 $cible = if ($env:GLOBAL -eq '1') { Join-Path $HOME '.claude\skills' } else { '.claude\skills' }
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())

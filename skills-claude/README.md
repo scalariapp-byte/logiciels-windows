@@ -1,6 +1,6 @@
 <h1 align="center">Skills Claude Code</h1>
 
-<p align="center">Trois kits de commandes prêtes à l'emploi : applis Android, sites web et idées.</p>
+<p align="center">Quatre kits de commandes prêtes à l'emploi : applis Android, sites web, idées et README.</p>
 
 <p align="center">
 <a href="#installer"><img src="../docs/readme/bouton-kit.svg" width="440" alt="Installer un kit"></a>
@@ -40,6 +40,12 @@
 
 <p align="center">Une commande, <code>/idea</code>, pour trouver des idées réalisables et en tirer un cahier des charges.</p>
 
+<br>
+
+<h3 align="center">Kit README</h3>
+
+<p align="center">Une commande, <code>/readme</code>, qui te pose des questions de plus en plus précises et crée une page GitHub à ton image.</p>
+
 ## Installer
 
 À lancer dans le dossier de ton projet (ajoute `--global` pour tous tes projets).
@@ -57,6 +63,11 @@ curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/m
 **Kit Idées**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- idees
+```
+
+**Kit README**
+```bash
+curl -fsSL https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/main/skills-claude/install.sh | bash -s -- readme
 ```
 
 **Tous les kits** : remplace `android` par `tout`.
@@ -134,6 +145,21 @@ Une seule commande, `/idea`, pour trouver des idées d'applis et de logiciels or
 - **`/idea complement`** : idées qui complètent le projet ouvert
 
 Plateformes : `all`, `android`, `ios`, `mobile`, `windows`, `mac`, `linux`, `pc`, `web`, `pwa`, `extension`, `cli`, `jeu`, `ia`, `bot`, `widget`, `montre`, `tv`, `auto`, `plugin`, `dev`, `domotique`, `api`, `saas`. Filtres : `facile`, `moyen`, `ambitieux`, `hors-ligne`, `sans-serveur`, `gratuit`, `open-source`, `argent`, `niche`, `fun`, un nombre. Tout autre mot est pris comme thème.
+
+</details>
+
+<details>
+<summary><b>Kit README</b></summary>
+<br>
+
+Quatre séries de questions, du large au précis : l'essentiel, ta personnalité, les inspirations, les détails. Claude regarde de vrais README sur GitHub, te propose trois directions, puis fabrique la page avec ses boutons et ses visuels. Tes choix sont gardés pour tes prochains dépôts.
+
+- **`/readme`** : Crée ou refait le README du projet ouvert
+- **`/readme profil`** : Ta page de profil GitHub
+- **`/readme <lien>`** : Part d'un README qui te plaît
+- **`/readme rapide`** : Une seule série de questions, Claude choisit le reste
+
+Les boutons demandent Python ; les grandes images et l'aperçu demandent Node et Playwright.
 
 </details>
 

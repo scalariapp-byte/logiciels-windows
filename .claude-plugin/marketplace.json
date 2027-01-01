@@ -18,6 +18,11 @@
       "name": "idees",
       "source": "./skills-claude/kits/idees",
       "description": "Kit Idées : /idea all, /idea android, /idea jeu facile… et /idea approfondir <n>."
+    },
+    {
+      "name": "readme",
+      "source": "./skills-claude/kits/readme",
+      "description": "Kit README : /readme pose des questions de plus en plus précises et crée un README à ton image."
     }
   ]
 }
