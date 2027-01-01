@@ -13,7 +13,8 @@ static class Tests {
 
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages }.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    var tous = new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
+    foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
