@@ -40,8 +40,11 @@ namespace Limpide {
     public static bool Bonjour { get { try { using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\Bonjour Service")) return k != null; } catch { return false; } } }
     public static async Task<bool> Installer() {
       if (Chemin() == null && !await MisesAJour.Ajouter(Paquet) && Chemin() == null) return false;
-      if (!Bonjour) await MisesAJour.Ajouter("Apple.Bonjour"); return Chemin() != null;
+      if (!Bonjour) await MisesAJour.Ajouter("Apple.Bonjour"); await Task.Run(() => Ranger()); return Chemin() != null;
     }
+
+    /// <summary>Intégré à Limpide, le récepteur n'a pas besoin de son icône sur le bureau.</summary>
+    static void Ranger() { foreach (var d in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory }) try { foreach (var f in Directory.GetFiles(Environment.GetFolderPath(d), "uxplay*.lnk")) File.Delete(f); } catch { } }
 
     public static async Task<bool> Demarrer() {
       if (p != null) return true; var e = await Task.Run(() => Chemin()); if (e == null || p != null) return p != null;

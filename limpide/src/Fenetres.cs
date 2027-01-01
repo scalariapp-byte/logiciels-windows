@@ -28,7 +28,7 @@ namespace Limpide {
       Applis.Change += Relire; Places.Commencer();
       Relire();
     }
-    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Places.Finir(); Aspiration.Rendre(); foreach (var h in Epinglees) Natif.SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4000 | 0x1 | 0x2 | 0x10); Epinglees.Clear(); }
+    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Deguise.Rendre(); Places.Finir(); Aspiration.Rendre(); foreach (var h in Epinglees) Natif.SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4000 | 0x1 | 0x2 | 0x10); Epinglees.Clear(); }
 
     static bool EstFenetre(IntPtr h) {
       if (!Natif.IsWindowVisible(h)) return false;
@@ -47,14 +47,14 @@ namespace Limpide {
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
       var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
-      f.Appli = pid == Nous ? Notre(h) : Applis.Trouver(f.Id, f.Exe);
+      f.Appli = pid == Nous ? Notre(h) : Deguise.EstAirPlay(f.Exe) ? new Appli { Id = Disposition.DockId("AirPlay"), Nom = "AirPlay", Cle = "airplay" } : Applis.Trouver(f.Id, f.Exe);
       return f;
     }
 
     public static void Relire() {
       var l = new List<Fenetre>();
       Natif.EnumWindows((h, p) => { if (EstFenetre(h) && Natif.Titre(h) != "") { var c = Natif.Classe(h); if (c != "Progman" && c != "WorkerW") { var f = Decrire(h); if (f.Cle != "") l.Add(f); } } return true; }, IntPtr.Zero);
-      Ouvertes = l; Aspiration.Suivre(l.Select(f => f.H));
+      Ouvertes = l; Deguise.Suivre(l); Aspiration.Suivre(l.Select(f => f.H));
       var a = Natif.GetForegroundWindow();
       Natif.GetWindowThreadProcessId(a, out var pid);
       var cl = Natif.Classe(a);

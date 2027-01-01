@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Magasin</AssemblyName>
+    <ApplicationIcon>icones/Magasin.ico</ApplicationIcon>
+    <Product>Magasin</Product>
+    <Description>Magasin</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Magasin.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

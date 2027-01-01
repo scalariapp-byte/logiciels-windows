@@ -104,8 +104,11 @@ namespace Limpide {
       if (change) Animer();
     }
 
+    /// <summary>Redessine toutes les touches.</summary>
+    public void Rehabiller() { foreach (var c in cases) { toile.Children.Remove(c.Vue); c.Mini?.Fermer(); } cases.Clear(); Relire(); }
+
     Case Creer(string id, Fenetre mini = null) {
-      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" || id == ":navigateur" || id.StartsWith(":b:") ? .35 : .8 },
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" || id == ":navigateur" || id.StartsWith(":b:") || Deguise.Dessin(id) != null ? .35 : .8 },
         Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
@@ -117,9 +120,10 @@ namespace Limpide {
       else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
       else if (mini != null) {
         c.H = mini.H; c.Mini = new Aspiration.Mini(mini.H); var z = new Grid(); dessin = z;
-        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = UI.Icone("dossier", double.NaN, "Texte", 1.3); else if (mini.Cle == ":navigateur") c.Petite = UI.Icone("monde", double.NaN, "Texte", 1.3); else if (mini.Cle.StartsWith(":b:")) c.Petite = UI.Icone(Disposition.ParDock(mini.Cle)?.Dessin ?? "fenetres", double.NaN, "Texte", 1.3); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
+        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = UI.Icone("dossier", double.NaN, "Texte", 1.3); else if (mini.Cle == ":navigateur") c.Petite = UI.Icone("monde", double.NaN, "Texte", 1.3); else if (mini.Cle.StartsWith(":b:")) c.Petite = UI.Icone(Disposition.ParDock(mini.Cle)?.Dessin ?? "fenetres", double.NaN, "Texte", 1.3); else if (Deguise.Dessin(mini.Cle) is string dm) c.Petite = UI.Icone(dm, double.NaN, "Texte", 1.3); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
         if (c.Mini.Prete) c.Petite.VerticalAlignment = VerticalAlignment.Bottom; z.Children.Add(c.Petite);       // la vue au-dessus, l'icône de l'appli dessous
       }
+      else if (Deguise.Dessin(id) is string de) dessin = UI.Icone(de, double.NaN, "Texte", 1.3);
       else {
         var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;
         Applis.Icone(id, s => i.Source = s);
@@ -179,6 +183,7 @@ namespace Limpide {
       else {
         m.Items.Add(UI.Entree(c.Fen.Count > 0 && (c.Id[0] != ':' || c.Id == ":fichiers" || c.Id == ":navigateur") ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
         m.Items.Add(c.Epingle ? UI.Entree("Retirer du Dock", () => { Config.I.Dock.Remove(c.Id); Config.I.Ecrire(); Relire(); }) : UI.Entree("Garder dans le Dock", () => { Config.I.Dock.Add(c.Id); Config.I.Ecrire(); Relire(); }));
+        if (c.Id[0] != ':' && !Masquees.Est(c.Id)) m.Items.Add(UI.Entree("Masquer cette appli", () => Masquees.Mettre(c.Id, true)));
         if (c.Id != ":applis" && (!c.Id.StartsWith(":b:") || Programme.Noms.Contains(c.Id.Substring(3)))) m.Items.Add(UI.Entree("Où s'ouvre cette appli…", () => Places.Editer(Places.Cle(c.Id), c.Nom)));
         if (c.Fen.Count > 0) { m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Quitter", () => { foreach (var f in c.Fen.ToList()) Fenetres.Fermer(f.H); })); }
       }

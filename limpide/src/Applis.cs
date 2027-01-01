@@ -21,6 +21,8 @@ namespace Limpide {
     public const string Explorateur = "Microsoft.Windows.Explorer", Parametres = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
     public static List<Appli> Toutes = new List<Appli>();
     public static event Action Change;
+    /// <summary>Même liste, autre présentation : ceux qui l'affichent la redessinent.</summary>
+    public static void Rafraichir() { if (Toutes.Count > 0) Toutes = Toutes.ToList(); }
     static readonly BlockingCollection<Action> Travaux = new BlockingCollection<Action>();
     static readonly ConcurrentDictionary<string, WeakReference<ImageSource>> Cache = new ConcurrentDictionary<string, WeakReference<ImageSource>>();     // faible : une icône que plus rien n'affiche est oubliée
 
@@ -58,7 +60,7 @@ namespace Limpide {
           string nom = (string)x.Lire("Name"), id = (string)x.Lire("Path"), cible = "", args = "";
           try { cible = x.Appel("ExtendedProperty", "System.Link.TargetParsingPath") as string ?? ""; args = x.Appel("ExtendedProperty", "System.Link.Arguments") as string ?? ""; } catch { }
           if (id == Explorateur) cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-          if (Utile(nom, id) && !EstNotice(cible)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
+          if (Utile(nom, id) && !EstNotice(cible) && !Deguise.EstAirPlay(cible)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
         }
       } catch (Exception e) { Journal.Note("AppsFolder", e); }
       return l;
@@ -117,6 +119,7 @@ namespace Limpide {
 
     /// <summary>Charge l'icône sans attendre, puis la donne à l'interface.</summary>
     public static void Icone(string id, Action<ImageSource> recu) {
+      if (Deguise.Dessin(id) is string de) { recu(Deguise.Image(de)); return; }
       if (EnCache(id) is ImageSource c) { recu(c); return; }
       var d = Application.Current.Dispatcher;
       Travaux.Add(() => {

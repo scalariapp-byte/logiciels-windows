@@ -26,13 +26,13 @@ jobs:
         run: |
           dotnet build limpide/Limpide.csproj -c Release
           if ($LASTEXITCODE) { exit 1 }
-          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'AirPlay', 'Envoi', 'Captures', 'Agenda', 'Apercu', 'Sauvegarde', 'Piles', 'Concentration', 'Raccourcis') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
+          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers', 'Parametres', 'Entretien', 'AirPlay', 'Envoi', 'Captures', 'Agenda', 'Apercu', 'Sauvegarde', 'Piles', 'Concentration', 'Raccourcis', 'Magasin') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
           dotnet build limpide/tests/Tests.csproj -c Release
       - name: Tests des suppressions, du registre et de la config
         shell: pwsh
         run: |
           limpide\tests\bin\Release\net48\LimpideTests.exe; $c = $LASTEXITCODE; "code de sortie : $c"
-          if ($c) { Start-Sleep 3; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue | Where-Object Message -like '*LimpideTests*' | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message }
+          if ($c) { foreach ($s in 'SeulLeTexte', 'SeulLeFilm', 'SeulLePdf', 'LExplorateur', 'LesApercus') { limpide\tests\bin\Release\net48\LimpideTests.exe $s | Out-Null; "$s : code $LASTEXITCODE" }; Start-Sleep 3; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue | Where-Object Message -like '*LimpideTests*' | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message }
           exit $c
       - name: Essai sur un vrai bureau Windows
         shell: powershell

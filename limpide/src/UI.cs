@@ -14,7 +14,19 @@ namespace Limpide {
     public static readonly FontFamily Titres = new FontFamily("Segoe UI Variable Display, Segoe UI, Inter");
 
     // ---- Icônes au trait, sur une grille de 24 ----
+    public static Geometry Trace(string nom) => Geometry.Parse(Traces[nom]);
     static readonly Dictionary<string, string> Traces = new Dictionary<string, string> {
+      ["magasin"] = "M5,8.5 H19 L18,20.5 H6 Z M8.5,11 V7.5 A3.5,3.5 0 0 1 15.5,7.5 V11",
+      ["terminal"] = "M4,5.5 H20 V18.5 H4 Z M7.5,9.5 L10.5,12 L7.5,14.5 M12.5,15 H16.5",
+      ["camera"] = "M4,8 H7.5 L9,5.5 H15 L16.5,8 H20 V18.5 H4 Z M12,9.8 A3.2,3.2 0 1 0 12.01,9.8 Z",
+      ["horloge"] = "M12,4 A8,8 0 1 0 12.01,4 Z M12,8 V12 L15,14",
+      ["micro"] = "M9.5,6.5 A2.5,2.5 0 0 1 14.5,6.5 V11 A2.5,2.5 0 0 1 9.5,11 Z M6.5,11 A5.5,5.5 0 0 0 17.5,11 M12,16.5 V20",
+      ["musique"] = "M9,17.5 V6 L18,4.5 V16 M6.8,15.3 A2.2,2.2 0 1 0 6.81,15.3 Z M15.8,13.8 A2.2,2.2 0 1 0 15.81,13.8 Z",
+      ["film"] = "M4,5.5 H20 V18.5 H4 Z M10,9 L15,12 L10,15 Z",
+      ["courrier"] = "M4,6.5 H20 V17.5 H4 Z M4.5,7 L12,13 L19.5,7",
+      ["manette"] = "M7.5,8 H16.5 C20,8 21,17 18.5,17.5 C16.5,17.8 16,14.5 14.5,14.5 H9.5 C8,14.5 7.5,17.8 5.5,17.5 C3,17 4,8 7.5,8 Z M8.5,10 V12.5 M7.25,11.25 H9.75 M15.5,11.2 H15.6",
+      ["note"] = "M6,4 H18 V20 H6 Z M9,8 H15 M9,11.5 H15 M9,15 H12.5",
+      ["pinceau"] = "M19.5,4.5 L10.5,12.5 L12.5,14.5 L20,5 Z M9.5,13.5 C6.5,13.5 7.5,17.5 4.5,18.5 C8,20.5 12,19 11.5,15.5 Z",
       ["loupe"] = "M10.5,4 A6.5,6.5 0 1 1 10.49,4 M15.5,15.5 L20.5,20.5",
       ["centre"] = "M7.5,4 L16.5,4 A3.5,3.5 0 0 1 16.5,11 L7.5,11 A3.5,3.5 0 0 1 7.5,4 M7.5,13 L16.5,13 A3.5,3.5 0 0 1 16.5,20 L7.5,20 A3.5,3.5 0 0 1 7.5,13 M7.5,7.5 L7.6,7.5 M16.5,16.5 L16.6,16.5",
       ["wifi"] = "M3,9.5 A13,13 0 0 1 21,9.5 M6.2,13 A8.3,8.3 0 0 1 17.8,13 M9.3,16.3 A4,4 0 0 1 14.7,16.3 M12,19.4 L12.1,19.4",

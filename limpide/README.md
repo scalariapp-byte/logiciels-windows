@@ -60,7 +60,17 @@
 
 <h3 align="center">L'écran de l'iPhone sur ton PC</h3>
 
-<p align="center">La page <b>AirPlay</b> installe un récepteur libre, puis l'allume et l'éteint d'un clic. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
+<p align="center">Un seul interrupteur dans la page <b>AirPlay</b> : Limpide prépare le reste tout seul. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
+
+<br>
+
+<h3 align="center">Un magasin qui comprend ce que tu cherches</h3>
+
+<p align="center">Écris « filmer mon écran » ou « mots de passe ». <b>Magasin</b> cherche dans le Microsoft Store et sur GitHub, écarte les projets abandonnés, les copies et ce qui n'est pas fait pour Windows, puis installe en un clic.</p>
+
+<h3 align="center">Seulement ce que tu veux voir</h3>
+
+<p align="center">Clic droit sur une appli, <b>Masquer</b> : elle quitte le Dock, la liste et la recherche, sans être désinstallée. Celles de Windows prennent les icônes et les couleurs de Limpide.</p>
 
 <br>
 
@@ -107,6 +117,8 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Pour l'aperçu et les accents, Limpide écoute le clavier, sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.
 - La page **Mises à jour** passe par winget, l'outil de Microsoft, qui contacte ses serveurs quand tu cliques.
 - AirPlay est assuré par [UxPlay pour Windows](https://github.com/leapbtw/uxplay-windows), un logiciel libre séparé, que Limpide installe seulement si tu le demandes. Il reçoit l'écran et le son ; AirDrop et les appels restent réservés à Apple.
+- **Magasin** envoie les mots cherchés à Microsoft et à GitHub, rien d'autre. Quand winget connaît le logiciel, c'est lui qui l'installe. Sinon le fichier vient de la page GitHub de l'auteur : Limpide compare son empreinte quand GitHub la donne, montre sa signature et te demande avant de le lancer. Un tri automatique ne remplace pas la confiance en l'auteur.
+- Les icônes et les couleurs des applis de Windows changent seulement à l'affichage : aucun fichier de Windows n'est modifié.
 - Supprimer dans **Fichiers** passe par la corbeille de Windows.
 - La touche Windows ouvre toujours le menu Démarrer.
 - Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
