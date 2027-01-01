@@ -56,6 +56,7 @@ namespace Limpide {
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
         if (!Config.I.BureauActif || !discret) OuvrirPrincipal();
+        if (Array.IndexOf(a, "--meteo") >= 0) OuvrirMeteo();
         int q = Array.IndexOf(a, "--fichiers"); if (q >= 0) OuvrirFichiers(q + 1 < a.Length ? a[q + 1] : null, true);
         int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(a[p + 1]);
       };
@@ -117,7 +118,7 @@ namespace Limpide {
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
     public static void OuvrirPrincipal(string page) => OuvrirPrincipal(Principal.Rang(page));
     static void OuvrirPrincipal(int page) {
-      if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null && Fichiers.Ouvertes.Count == 0) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
+      if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null && Fichiers.Ouvertes.Count == 0 && FenetreMeteo.Une == null) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
       principal.Activate();
@@ -127,7 +128,8 @@ namespace Limpide {
       if (!neuve && Fichiers.Ouvertes.Count > 0) { Fenetres.Activer(UI.Poignee(Fichiers.Ouvertes.Last())); return; }
       var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
-    public static void FichiersFermes() { if (barre == null && principal == null && Fichiers.Ouvertes.Count == 0) Quitter(null); }
+    public static void OuvrirMeteo() { if (FenetreMeteo.Une == null) new FenetreMeteo().Show(); Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
+    public static void FichiersFermes() { if (barre == null && principal == null && Fichiers.Ouvertes.Count == 0 && FenetreMeteo.Une == null) Quitter(null); }
     public static void Sombre(bool v) => Reglage.Sombre = v;
 
     /// <summary>Remontre un instant la vraie barre des tâches, pour ses icônes (antivirus, VPN, Discord…).</summary>

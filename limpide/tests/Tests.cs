@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -134,6 +134,14 @@ static class Tests {
       using (var b = new System.Drawing.Bitmap(800, 400)) b.Save(f, System.Drawing.Imaging.ImageFormat.Png); var i = Apercu.LireImage(f, 200, 200); Ok(i.Item2 == 800 && i.Item3 == 400 && i.Item1.PixelWidth == 200, "aperçu : image réduite, dimensions d'origine");
     } finally { File.Delete(f); }
     Ok(Config.I.LesCoins.Length == 4 && new Config { Coins = "n'importe quoi" }.LesCoins.Length == 4, "coins : toujours quatre");
+  }
+
+  static void LaMeteo() {
+    var t = Meteo.Decoder<Temps>("{\"latitude\":45.76,\"current\":{\"time\":\"2027-01-01T14:15\",\"interval\":900,\"temperature_2m\":-0.4,\"weather_code\":71,\"is_day\":1,\"wind_speed_10m\":12},\"hourly\":{\"time\":[\"2027-01-01T13:00\",\"2027-01-01T14:00\"],\"temperature_2m\":[1.5,null],\"weather_code\":[3,71]},\"daily\":{\"time\":[\"2027-01-01\",\"2027-01-02\",\"2027-01-03\"],\"sunrise\":[\"2027-01-01T08:22\"]}}");
+    Ok(Meteo.Depart(t) == 1 && t.Maintenant.Ressenti == null && Meteo.A(t.ParHeure.Degres, 1) == null && Meteo.A(t.ParJour.Max, 0) == null, "météo : réponse lue, même avec des trous"); Ok(Meteo.Degres(t.Maintenant.Degres) == "0°" && Meteo.Degres(-3.6) == "−4°" && Meteo.Degres(null) == "–", "météo : degrés");
+    Ok(Meteo.Dire(71).mot == "Neige faible" && Meteo.Dire(0, false).icone == "lune" && Meteo.Dire(null).mot == "", "météo : mots"); Ok(Meteo.Jour(t.ParJour.Jour[2], 2) == "Dimanche" && Meteo.Heure(t.ParJour.Lever[0]) == "08:22", "météo : jours et heures");
+    var a = Meteo.Adresse(new Ville { Lat = 45.74846, Lon = -4.84671 }); Ok(a.Contains("latitude=45.75&longitude=-4.85&"), "météo : position arrondie, avec des points"); Ok(Meteo.Decoder<Villes>("{\"generationtime_ms\":0.5}").Trouvees == null, "météo : ville inconnue");
+    var v = Meteo.Decoder<Villes>("{\"results\":[{\"id\":1,\"name\":\"Lyon\",\"latitude\":45.7,\"longitude\":4.8,\"country\":\"France\",\"admin1\":\"Auvergne-Rhône-Alpes\"}]}").Trouvees[0]; Ok(v.Ou == "Auvergne-Rhône-Alpes, France", "météo : ville");
   }
 
   static void LExplorateur() {

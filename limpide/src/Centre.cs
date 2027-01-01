@@ -80,6 +80,7 @@ namespace Limpide {
         if (AirPlay.Actif) AirPlay.Arreter(); else if (AirPlay.Chemin() == null || !await AirPlay.Demarrer()) { Cacher(); Programme.OuvrirPrincipal("AirPlay"); return; }
         F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
       g.Children.Add(Tuile("dossier", "Fichiers", "Ouvrir", false, () => { Cacher(); Programme.OuvrirFichiers(null, true); }));
+      g.Children.Add(Tuile("eclaircie", "Météo", Config.I.LaVille?.Nom ?? "Choisir la ville", false, () => { Cacher(); Programme.OuvrirMeteo(); }));
       s.Children.Add(g);
 
       void Glissiere(string ic, string nom, double v, Action<double> f) {
@@ -94,7 +95,7 @@ namespace Limpide {
       var fond = new Plaque { Ombre = 0, Padding = new Thickness(8), Child = s, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
       fond.Arrondir(13); fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond; F.Show();
-      var e = UI.Ecran(); UI.Placer(F, e.Width - 364, Barre.Hauteur + 2, 364, 500);
+      var e = UI.Ecran(); UI.Placer(F, e.Width - 364, Barre.Hauteur + 2, 364, 564);
       F.Activate();
       Task.Run(() => Lumiere.Lire()).ContinueWith(t => { if (t.Result >= 0 && F.Content == fond) { // écriture différée : WMI est lent, on n'envoie que la dernière valeur
         int but = t.Result; var d = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; d.Tick += (x, y) => { d.Stop(); int v = but; Task.Run(() => Lumiere.Mettre(v)); };

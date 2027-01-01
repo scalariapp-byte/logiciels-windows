@@ -32,6 +32,7 @@ namespace Limpide {
       ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal("Nettoyage")),
       ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal("Démarrage")),
       ("Fichiers", "fichiers explorateur dossiers documents telechargements", "dossier", () => Programme.OuvrirFichiers(null, true)),
+      ("Météo", "meteo temps pluie temperature previsions soleil", "eclaircie", Programme.OuvrirMeteo),
       ("AirPlay : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "airplay", () => Programme.OuvrirPrincipal("AirPlay")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
       ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
