@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   static class Programme {
     /// <summary>Navigateur.exe, Meteo.exe et Fichiers.exe : une seule de nos applis, sans le bureau et sans rien installer. Null dans Limpide.exe.</summary>
-    public static readonly string Seul = new[] { "Navigateur", "Meteo", "Fichiers" }.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
+    public static readonly string Seul = new[] { "Navigateur", "Meteo", "Fichiers", "Parametres" }.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
@@ -27,19 +27,20 @@ namespace Limpide {
     static int Main(string[] a) {
       Pieces.Brancher(); try { System.IO.Directory.CreateDirectory(Config.Dossier); System.Runtime.ProfileOptimization.SetProfileRoot(Config.Dossier); System.Runtime.ProfileOptimization.StartProfile((Seul ?? "Limpide") + ".demarrage"); } catch { }       // Windows retient ce qui sert au démarrage, et le prépare sur plusieurs cœurs la fois d'après
       try {
-        if (Seul != null) return LancerSeul(a);
+        if (a.Length > 1 && a[0] == "--apres") { try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(10000); } catch (ArgumentException) { } a = a.Skip(2).ToArray(); }       // relancé par lui-même : l'ancien finit de se fermer
         if (a.Length > 1 && a[0] == "--gardien") { BarreWindows.Garder(int.Parse(a[1])); return 0; }
         if (a.Length == 2 && a[0] == "--admin") return Avance.Executer(a[1]) ? 0 : 1;
         if (a.Length == 4 && a[0] == "--demarrage") { Demarrage.Ecrire(true, a[1], Encoding.UTF8.GetString(Convert.FromBase64String(a[3])), a[2] == "1"); return 0; }
+        if (Seul != null) return LancerSeul(a);
         if (a.Length > 0 && a[0] == "--desinstaller") { Installation.Desinstaller(a.Contains("--oui")); return 0; }
         Installation.Portable = a.Contains("--portable");
         bool discret = a.Contains("--discret");
         if (!Installation.Portable && !Installation.Installe && System.IO.File.Exists(Installation.Cible)) {   // déjà installé : on l'ouvre, après mise à jour si celui-ci est différent
-          if (!Installation.Pareil()) { FermerLAutre(); Installation.Copier(); }
-          Process.Start(Installation.Cible); return 0;
+          if (!Installation.Pareil() && !Installation.PlusVieux()) { FermerLAutre(); Installation.Copier(); }
+          Process.Start(new ProcessStartInfo(Installation.Cible, string.Join(" ", a.Select(x => "\"" + x.Replace("\"", "") + "\""))) { UseShellExecute = false }); return 0;
         }
         unique = new Mutex(true, NOM, out var premier);
-        if (!premier) { if (!discret) Signaler(MONTRER); return 0; }
+        if (!premier) { int w = Array.IndexOf(a, "--web"); if (w >= 0) Demander("App", "Navigateur", w + 1 < a.Length ? a[w + 1] : null); else if (a.Contains("--parametres")) Demander("App", "Parametres", null); else if (!discret) Signaler(MONTRER); return 0; }
         Ouvrir(discret, a);
         return 0;
       } catch (Exception e) { Journal.Note("principal", e); if (Seul == null && Config.I.EtatBarre >= 0) BarreWindows.Rendre(); MessageBox.Show((Seul ?? "Limpide") + " s'est arrêté : " + e.Message, Seul ?? "Limpide"); return 1; }
@@ -51,10 +52,10 @@ namespace Limpide {
     static bool Demander(string qui, string appli, string quoi) { if (!EventWaitHandle.TryOpenExisting("Limpide." + qui + "." + appli, out var e)) return false; using (e) { try { System.IO.Directory.CreateDirectory(Config.Dossier); System.IO.File.WriteAllText(Mot(appli), quoi ?? ""); } catch { } Natif.AllowSetForegroundWindow(-1); e.Set(); } return true; }
     static readonly List<object> ecoutes = new List<object>();
     static void Attendre(string qui, string appli) { var e = new EventWaitHandle(false, EventResetMode.AutoReset, "Limpide." + qui + "." + appli); ecoutes.Add(e); ecoutes.Add(ThreadPool.RegisterWaitForSingleObject(e, (s, t) => app.Dispatcher.BeginInvoke(new Action(() => { var q = ""; try { q = System.IO.File.ReadAllText(Mot(appli)); System.IO.File.Delete(Mot(appli)); } catch { } OuvrirAppli(appli, q); })), null, -1, false)); }
-    static void OuvrirAppli(string appli, string quoi) { if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(string.IsNullOrWhiteSpace(quoi) ? null : Toiles.Comprendre(quoi, null), true); }
+    static void OuvrirAppli(string appli, string quoi) { if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
     static int LancerSeul(string[] a) {
       Installation.Portable = true; var quoi = a.FirstOrDefault(x => !x.StartsWith("--")); if (Demander("Seul", Seul, quoi) || Demander("App", Seul, quoi)) return 0;
-      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers") Applis.Demarrer(false); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
+      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres") Applis.Demarrer(false); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
     }
     static void Habiller() {
       app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -65,7 +66,7 @@ namespace Limpide {
     }
 
     static void Ouvrir(bool discret, string[] a) {
-      Habiller(); app.SessionEnding += (s, e) => FermerBureau(); foreach (var x in new[] { "Navigateur", "Meteo", "Fichiers" }) Attendre("App", x);
+      Habiller(); app.SessionEnding += (s, e) => FermerBureau(); foreach (var x in new[] { "Navigateur", "Meteo", "Fichiers", "Parametres" }) Attendre("App", x);
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
       messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
       barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
@@ -73,9 +74,9 @@ namespace Limpide {
       Applis.Demarrer();
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
-        if (!Config.I.BureauActif || !discret) OuvrirPrincipal();
+        if ((!Config.I.BureauActif || !discret) && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres")) OuvrirPrincipal(); if (Installation.Installe) ParDefaut.Suivre(); Maj.Veiller(); if (a.Contains("--parametres")) OuvrirParametres();
         if (Array.IndexOf(a, "--meteo") >= 0) OuvrirMeteo();
-        int w = Array.IndexOf(a, "--web"); if (w >= 0) OuvrirNavigateur(w + 1 < a.Length ? Toiles.Comprendre(a[w + 1], null) : null);
+        int w = Array.IndexOf(a, "--web"); if (w >= 0) OuvrirNavigateur(w + 1 < a.Length ? ParDefaut.Lien(a[w + 1]) : null);
         int q = Array.IndexOf(a, "--fichiers"); if (q >= 0) OuvrirFichiers(q + 1 < a.Length ? a[q + 1] : null, true);
         int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(a[p + 1]);
       };
@@ -147,6 +148,7 @@ namespace Limpide {
       if (!neuve && Fichiers.Ouvertes.Count > 0) { Fenetres.Activer(UI.Poignee(Fichiers.Ouvertes.Last())); return; }
       var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
+    public static void OuvrirParametres(string page = null) { if (Seul == null && Parametres.Une == null && Demander("Seul", "Parametres", page)) return; if (Parametres.Une == null) new Parametres().Show(); if (!string.IsNullOrWhiteSpace(page)) Parametres.Une.Aller(page); if (Parametres.Une.WindowState == WindowState.Minimized) Parametres.Une.WindowState = WindowState.Normal; Fenetres.Activer(UI.Poignee(Parametres.Une)); }
     public static void OuvrirMeteo() { if (Seul == null && FenetreMeteo.Une == null && Demander("Seul", "Meteo", null)) return; if (FenetreMeteo.Une == null) new FenetreMeteo().Show(); Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
     public static void OuvrirNavigateur(string url = null, bool neuve = false, bool prive = false, Profil qui = null) {
       if (!neuve && url == null && Programme.Navigateurs.Count > 0) { Fenetres.Activer(UI.Poignee(Programme.Navigateurs.Last())); return; }
@@ -154,7 +156,7 @@ namespace Limpide {
       var f = new Navigateur(url, prive, qui); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static readonly List<Window> Navigateurs = new List<Window>(), Minis = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
-    static bool DesFenetres => Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;
+    static bool DesFenetres => Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Parametres.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;
     public static void FichiersFermes() { if (barre == null && principal == null && !DesFenetres) Quitter(null); }
     public static void Sombre(bool v) => Reglage.Sombre = v;
 

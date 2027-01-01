@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Parametres</AssemblyName>
+    <ApplicationIcon>icones/Parametres.ico</ApplicationIcon>
+    <Product>Paramètres</Product>
+    <Description>Paramètres</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Parametres.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

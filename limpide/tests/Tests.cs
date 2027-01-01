@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -106,7 +106,7 @@ static class Tests {
   }
 
   static void Configuration() {
-    var c = Config.I; c.Dock = new List<string> { "a", "é!b" }; c.EtatBarre = 2; c.Origines["k|v"] = "-"; c.Ecrire(); c.Ecrire();
+    var c = Config.I; c.Dock = new List<string> { "a", "é!b" }; c.EtatBarre = 2; c.Origines["k|v"] = "-"; c.Ecrire(true); c.Ecrire();
     var r = Config.Lire(); Ok(r.Dock.SequenceEqual(c.Dock) && r.EtatBarre == 2 && r.Origines["k|v"] == "-", "config relue à l'identique");
     File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{\"Boug"); Ok(Config.Lire().EtatBarre == 2, "config abîmée : la copie précédente prend le relais");
     File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{}", new System.Text.UTF8Encoding(true)); r = Config.Lire(); Ok(r.EtatBarre == -1 && r.Loupe && r.Leger && r.TailleDock == 58 && r.Theme == "toile" && r.Origines != null, "config incomplète : valeurs par défaut");
@@ -190,6 +190,27 @@ static class Tests {
       Ok(!F(Disque.Acte.Copier, d + @"\absent.txt", d + @"\vers"), "fichiers : un fichier absent ne passe pas pour copié"); Ok(Disque.Libre(d, "vers") == d + @"\vers 2", "fichiers : nom libre");
       var g = d + @"\gros"; Directory.CreateDirectory(g); for (int i = 0; i < 20000; i++) File.Create(g + @"\f" + i + ".txt").Dispose(); long m = GC.GetTotalMemory(true); var t = Stopwatch.StartNew(); var q = Disque.Lister(g, false); var lu = t.ElapsedMilliseconds; Disque.Trier(q, 0, false); Console.WriteLine($"info    20 000 fichiers : lus en {lu} ms, triés en {t.ElapsedMilliseconds - lu} ms, {(GC.GetTotalMemory(true) - m) / 1024} Ko"); Ok(q.Count == 20000 && q[10].Nom == "f10.txt" && t.ElapsedMilliseconds < 3000, "fichiers : grand dossier");
     } finally { Directory.Delete(d, true); }
+  }
+
+  static void LesParametres() {
+    var t = Annuaire.Tout; Ok(t.Count > 110 && t.All(p => p.Nom != "" && p.Cible != "" && p.Groupe != ""), "paramètres : " + t.Count + " pages de Windows réunies"); Ok(t.GroupBy(p => p.Nom).All(g => g.Count() == 1), "paramètres : aucun doublon");
+    Ok(Annuaire.Va("ecran res", "Écran", "resolution luminosite") && Annuaire.Va("veille", "Alimentation", "veille") && !Annuaire.Va("zebre", "Écran", "resolution"), "paramètres : recherche sans accents, par début de mot");
+    var a = Installe.Decouper("\"C:\\Mes Programmes\\enlever.exe\" /S"); var b = Installe.Decouper("MsiExec.exe /I{ABC-1}"); var c = Installe.Decouper(@"C:\Un dossier\uninst.exe -x"); Ok(a.exe == @"C:\Mes Programmes\enlever.exe" && a.options == "/S" && b.options == "/X{ABC-1}" && c.exe == @"C:\Un dossier\uninst.exe" && c.options == "-x", "paramètres : désinstalleurs bien lus (" + b.options + ")");
+    var l = Installe.Lister(); Ok(l.Count > 0 && l.All(x => x.Nom != "" && x.Ordre != ""), "paramètres : " + l.Count + " programmes installés trouvés");
+    int v = Gestuelle.Vitesse; Gestuelle.Vitesse = v == 7 ? 8 : 7; Ok(Gestuelle.Vitesse == (v == 7 ? 8 : 7), "paramètres : vitesse de la souris"); Gestuelle.Vitesse = v; int m = Gestuelle.Molette; Gestuelle.Molette = 6; Ok(Gestuelle.Molette == 6, "paramètres : molette"); Gestuelle.Molette = m; bool p0 = Gestuelle.Precision; Gestuelle.Precision = !p0; Ok(Gestuelle.Precision != p0, "paramètres : accélération"); Gestuelle.Precision = p0; int r = Gestuelle.Repetition; Gestuelle.Repetition = 12; Ok(Gestuelle.Repetition == 12, "paramètres : répétition du clavier"); Gestuelle.Repetition = r;
+    int e = Veille.Lire(true, true); Ok(Veille.Mettre(true, true, 45) && Veille.Lire(true, true) == 45, "paramètres : extinction de l'écran"); if (e >= 0) Veille.Mettre(true, true, e);
+    var s = Ecrans.Lister(); Ok(s.Count > 0 && Ecrans.Actuel(s[0].ecran) is Ecrans.Mode o && o.L >= 640 && o.H >= 480 && Ecrans.Modes(s[0].ecran).Count > 0, "paramètres : écran lu, " + string.Join(", ", s.Select(x => x.nom + " " + Ecrans.Actuel(x.ecran)?.L + " × " + Ecrans.Actuel(x.ecran)?.H + " à " + Ecrans.Actuel(x.ecran)?.Hz)));
+    bool ca = Acces.Lire("webcam"); Acces.Mettre("webcam", !ca); Ok(Acces.Lire("webcam") != ca, "paramètres : accès à la caméra"); Acces.Mettre("webcam", ca); Console.WriteLine("info    son : " + string.Join(", ", Appareils.Lister(true).Select(x => x.nom)) + " ; micros : " + Appareils.Lister(false).Count);
+  }
+
+  static void LaMaj() {
+    var d = Path.Combine(Path.GetTempPath(), "limpide-maj-" + Guid.NewGuid()); Directory.CreateDirectory(d); var cible = d + @"\Appli.exe"; byte[] B(byte n) { var x = new byte[200000]; x[0] = (byte)'M'; x[1] = (byte)'Z'; x[9] = n; return x; } string S(byte[] x) { using (var h = System.Security.Cryptography.SHA256.Create()) return string.Concat(h.ComputeHash(x).Select(y => y.ToString("x2"))); } bool Refuse(Action q) { try { q(); return false; } catch (InvalidDataException) { return true; } }
+    try {
+      File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), cible); using (var p = Process.Start(new ProcessStartInfo(cible, "-n 20 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })) { System.Threading.Thread.Sleep(500); Maj.Poser(Maj.Ouvrir(B(1), S(B(1)), false), cible); Ok(!p.HasExited && File.ReadAllBytes(cible)[9] == 1 && File.Exists(cible + ".ancien"), "mise à jour : remplace un programme ouvert sans le couper"); p.Kill(); p.WaitForExit(); }
+      Ok(Refuse(() => Maj.Ouvrir(B(2), S(B(1)), false)) && Refuse(() => { var x = B(1); x[0] = 0; Maj.Ouvrir(x, S(x), false); }), "mise à jour : un fichier abîmé ou qui n'est pas un programme est refusé");
+      using (var m = new MemoryStream()) { using (var z = new System.IO.Compression.ZipArchive(m, System.IO.Compression.ZipArchiveMode.Create, true)) using (var w = z.CreateEntry("Limpide.exe").Open()) w.Write(B(3), 0, 200000); var o = m.ToArray(); Ok(Maj.Ouvrir(o, S(o), true)[9] == 3, "mise à jour : lue dans le zip"); }
+      Ok(ParDefaut.Lien("https://exemple.fr/a?b=1") == "https://exemple.fr/a?b=1" && ParDefaut.Lien("") == null && !ParDefaut.Lien("javascript:alert(1)").StartsWith("javascript") && !ParDefaut.Lien("ms-settings:about").StartsWith("ms-"), "liens venus d'ailleurs : le web, rien d'autre"); File.WriteAllText(d + @"\page été.html", "x"); Ok(ParDefaut.Lien(d + @"\page été.html").StartsWith("file:///"), "liens venus d'ailleurs : une page du PC");
+    } finally { try { Directory.Delete(d, true); } catch { } }
   }
 
   static void Recherches() {

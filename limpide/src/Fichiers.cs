@@ -169,6 +169,7 @@ namespace Limpide {
 
       var d = new DockPanel(); Grid.SetColumn(d, 1); g.Children.Add(d);
       var haut = new DockPanel { Height = 48, Margin = new Thickness(8, 6, 10, 0) }; DockPanel.SetDock(haut, Dock.Top); d.Children.Add(haut);
+      if (Programme.Seul != null) { var pa = Theme.Petit(); pa.Margin = new Thickness(5, 0, 0, 0); DockPanel.SetDock(pa, Dock.Right); haut.Children.Add(pa); }
       Button B(string ic, string nom, Action a) { var b = UI.Bouton(UI.Icone(ic, 17, "Herite"), a, "Touche"); b.Width = b.Height = 32; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 3, 0); b.ToolTip = nom; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, nom); WindowChrome.SetIsHitTestVisibleInChrome(b, true); haut.Children.Add(b); return b; }
       arriere = B("gauche", "Précédent", () => Historique(-1)); avant = B("droite", "Suivant", () => Historique(1)); monter = B("haut", "Dossier parent", Monter);
       Border Creux(UIElement x, double l) { var b = new Rainure { Height = 32, Child = x, Margin = new Thickness(5, 0, 0, 0) }.Arrondir(7); if (l > 0) b.Width = l; b.SetResourceReference(Border.BackgroundProperty, "Champ"); WindowChrome.SetIsHitTestVisibleInChrome(b, true); return b; }

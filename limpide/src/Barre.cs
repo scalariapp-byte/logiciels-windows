@@ -84,7 +84,7 @@ namespace Limpide {
     static ContextMenu MenuPc() {
       var m = new ContextMenu(); void A(string t, Action a, string k = null) => m.Items.Add(UI.Entree(t, a, k));
       A("À propos de ce PC", () => Applis.Lancer("ms-settings:about"));
-      A("Paramètres Windows", () => Applis.Lancer("ms-settings:"), "Win+I");
+      A("Paramètres Windows", () => Programme.OuvrirParametres());
       A("Réglages de Limpide", Programme.OuvrirPrincipal);
       m.Items.Add(new Separator());
       A("Toutes les applications", Programme.OuvrirLanceur);

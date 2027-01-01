@@ -23,6 +23,7 @@ namespace Limpide {
     [DataMember] public Ville LaVille;             // pour la météo ; null = pas encore choisie
     [DataMember] public double TailleDock = 58;
     [DataMember] public string Theme = "toile";
+    [DataMember] public bool MajAuto = true;       // remplace Limpide quand une nouvelle version sort
     [DataMember] public bool Leger = true;         // le moins de mémoire possible
     [DataMember] public string Raccourci = "alt";  // alt+espace ou ctrl+espace
     [DataMember] public List<string> Dock;         // null = jamais configuré
@@ -30,31 +31,34 @@ namespace Limpide {
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
 
     const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
     public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }
 
     public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide");
     static string Fichier => Path.Combine(Dossier, "config.json");
-    static Config _i;
+    [IgnoreDataMember] string avant = "toile"; static Config _i;
     public static Config I => _i ?? (_i = Lire());
 
     static DataContractJsonSerializer Json() => new DataContractJsonSerializer(typeof(Config), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
 
     public static Config Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" })
-        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
+        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { c.avant = c.Theme; c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
       return new Config();
     }
     public static void Oublier() => _i = null;
+    /// <summary>Paramètres.exe et Limpide notent tous deux les valeurs d'origine de Windows : on repart toujours de celles du disque, pour n'en perdre aucune.</summary>
+    public void Relire() { var d = Lire().Origines; if (d.Count > 0 || Origines.Count == 0) Origines = d; }
 
     /// <summary>Écrit à côté puis remplace : une coupure ne peut pas laisser un fichier à moitié écrit.</summary>
-    public void Ecrire() {
+    public void Ecrire(bool origines = false) {
       try {
+        if (!origines) Relire();
         Directory.CreateDirectory(Dossier);
         var tmp = Fichier + ".tmp";
-        var c = this; if (Programme.Seul != null) { c = Lire(); c.LaVille = LaVille; }       // une appli seule ne touche qu'à sa ville : le reste est à Limpide
+        var c = this; if (Programme.Seul != null) { c = Lire(); c.LaVille = LaVille; c.MajAuto = MajAuto; c.Origines = Origines; if (Theme != avant) c.Theme = avant = Theme; }       // une appli seule ne touche qu'à ses affaires : le reste est à Limpide
         using (var s = File.Create(tmp)) Json().WriteObject(s, c);
         if (File.Exists(Fichier)) File.Replace(tmp, Fichier, Fichier + ".avant"); else File.Move(tmp, Fichier);
       } catch (Exception e) { Journal.Note("config", e); }

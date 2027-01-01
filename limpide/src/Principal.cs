@@ -51,7 +51,7 @@ namespace Limpide {
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Themes, LeAirPlay, Logiciels, Menage, Lancements, Options, Avances, Retour }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Themes, LeAirPlay, Logiciels, Menage, Lancements, Options, x => Avances(x, Rafraichir), Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() => Aller(page);
@@ -192,7 +192,13 @@ namespace Limpide {
 
     // ---- Mises à jour ----
     static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
+    static UIElement LigneMaj(Action refaire) {
+      var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Chercher", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) MessageBox.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); MessageBox.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
+      return UI.Ligne(null, "Limpide " + Maj.Ici, Maj.Prete != null ? "La version " + Maj.Prete + " est prête. Elle s'ouvrira au prochain démarrage." : "Se met à jour tout seul, sans te couper.", d);
+    }
+    internal static UIElement LaMaj(Action refaire) => LigneMaj(refaire);
     void Logiciels(StackPanel s) {
+      var moi = UI.Groupe(new[] { LigneMaj(Rafraichir) }); moi.Margin = new Thickness(0, 0, 0, 16); s.Children.Add(moi);
       Intro(s, "Tous tes logiciels d'un coup, avec winget, l'outil de Microsoft. Il contacte ses serveurs seulement quand tu cliques.");
       if (!MisesAJour.Possible) { s.Children.Add(UI.Carte(UI.Ligne(null, "winget manque sur ce PC", "Il arrive avec « Programme d'installation d'application », gratuit dans le Microsoft Store.", UI.Bouton("Ouvrir le Store", () => Applis.Lancer("ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1"), "Principal")))); return; }
       var dit = UI.Texte("", 15, "Texte", true); var liste = new StackPanel { Margin = new Thickness(0, 14, 0, 0) }; Button chercher = null, tout = null; var etats = new Dictionary<MiseAJour, ContentControl>();
@@ -258,7 +264,7 @@ namespace Limpide {
     }
 
     // ---- Démarrage ----
-    void Lancements(StackPanel s) {
+    internal static void Lancements(StackPanel s) {
       Intro(s, "Ces programmes s'ouvrent avec Windows. C'est ici que tu gagnes le plus : garde ton antivirus et tes pilotes (son, carte graphique, pavé tactile), coupe ce que tu peux ouvrir toi-même. Rien n'est désinstallé.");
       var l = Demarrage.Lister();
       if (l.Count == 0) { s.Children.Add(UI.Carte(UI.Texte("Aucun programme ne se lance tout seul.", 13.5, "Gris"))); return; }
@@ -271,21 +277,21 @@ namespace Limpide {
     }
 
     // ---- Réglages de Windows ----
-    void Options(StackPanel s) {
+    internal static void Options(StackPanel s) {
       Intro(s, "Chaque interrupteur garde la valeur d'origine et la remet quand tu le coupes. Aucun droit administrateur n'est nécessaire.");
       var note = new StackPanel { Visibility = Visibility.Collapsed };
       s.Children.Add(UI.Groupe(Reglage.Tous.Select(r => (UIElement)UI.Ligne(null, r.Titre, r.Detail, Essayer(r, note)))));
       var b = UI.Bouton("Relancer l'Explorateur", () => { foreach (var p in Process.GetProcessesByName("explorer")) try { if (p.SessionId == Process.GetCurrentProcess().SessionId) p.Kill(); } catch { } note.Visibility = Visibility.Collapsed; }, "Second");
       note.Children.Add(UI.Carte(UI.Ligne(null, "Un réglage attend l'Explorateur", "Il s'appliquera à la prochaine ouverture de session, ou tout de suite si tu le relances (tes dossiers ouverts se fermeront).", b), 12)); note.Margin = new Thickness(0, 12, 0, 0); s.Children.Add(note);
     }
-    static CheckBox Essayer(Reglage r, UIElement note) {
+    internal static CheckBox Essayer(Reglage r, UIElement note) {
       CheckBox c = null;
       c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); MessageBox.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } UI.Fixer(c, r.Actif); }, r.Titre);
       return c;
     }
 
     // ---- Réglages avancés ----
-    void Avances(StackPanel s) {
+    internal static void Avances(StackPanel s, Action refaire) {
       Intro(s, "Ceux-ci changent Windows pour tous les comptes. Choisis, puis applique : Windows demande l'autorisation une seule fois. Limpide garde les valeurs d'origine et ne touche ni à l'antivirus ni aux mises à jour de sécurité.");
       var voulus = new Dictionary<string, bool>(); var etat = UI.Texte("Aucun changement en attente", 13.5, "Gris"); Button go = null;
       void Dire() { int n = voulus.Count; go.IsEnabled = n > 0; etat.Text = n == 0 ? "Aucun changement en attente" : n == 1 ? "1 changement en attente" : n + " changements en attente"; }
@@ -294,7 +300,7 @@ namespace Limpide {
       go = UI.Bouton("Appliquer", async () => {
         go.IsEnabled = false; foreach (var c in inter) c.IsEnabled = false; etat.Text = "En cours…";
         bool ok = await Avance.Demander(string.Join(",", voulus.Select(x => x.Key + "=" + (x.Value ? 1 : 0))));
-        if (vue.Content == s) Rafraichir();
+        if (s.IsLoaded) refaire();
         MessageBox.Show(ok ? "C'est fait. Redémarre le PC pour que tout soit pris en compte." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC. Les interrupteurs montrent l'état réel.", "Limpide");
       }, "Principal"); go.IsEnabled = false;
       var bas = new DockPanel { Margin = new Thickness(4, 16, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(etat); s.Children.Add(bas);
@@ -303,14 +309,16 @@ namespace Limpide {
     }
 
     // ---- Retour arrière ----
+    static UIElement LigneRemettre() => UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second"));
+    internal static UIElement Remettre() => UI.Groupe(new[] { LigneRemettre() });
     void Retour(StackPanel s) {
       Intro(s, "Tout ce que Limpide change est réversible.");
       var l = new List<UIElement> {
         UI.Ligne(null, "Retrouver le bureau Windows", "Referme la barre et le Dock, la barre des tâches revient comme avant.", UI.Bouton("Désactiver", Programme.Desactiver, "Second")),
-        UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second")) };
+        LigneRemettre() };
       if (Installation.Installe) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
       s.Children.Add(UI.Groupe(l));
-      var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Rien n'est envoyé sur internet.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
+      var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Limpide demande seulement à GitHub le numéro de la dernière version.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
     }
   }
 }

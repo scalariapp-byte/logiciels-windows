@@ -1,6 +1,6 @@
 <!-- Plusieurs projets dans ce dossier : chacun a son propre dossier de travail -->
 <Project>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Navigateur' Or '$(MSBuildProjectName)' == 'Meteo' Or '$(MSBuildProjectName)' == 'Fichiers'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Navigateur' Or '$(MSBuildProjectName)' == 'Meteo' Or '$(MSBuildProjectName)' == 'Fichiers' Or '$(MSBuildProjectName)' == 'Parametres'">
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
     <BaseOutputPath>$(MSBuildThisFileDirectory)bin/$(MSBuildProjectName)/</BaseOutputPath>
   </PropertyGroup>

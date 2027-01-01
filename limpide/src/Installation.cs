@@ -20,6 +20,9 @@ namespace Limpide {
 
     public static bool Pareil() { try { return File.ReadAllBytes(Ici).SequenceEqual(File.ReadAllBytes(Cible)); } catch { return false; } }
 
+    /// <summary>Celui qui est installé a pu se mettre à jour entre-temps : un vieux téléchargement ne doit pas le faire reculer.</summary>
+    public static bool PlusVieux() { try { return Version.Parse(FileVersionInfo.GetVersionInfo(Cible).FileVersion) > Assembly.GetExecutingAssembly().GetName().Version; } catch { return false; } }
+
     public static void Copier() {
       Directory.CreateDirectory(Path.GetDirectoryName(Cible));
       var octets = File.ReadAllBytes(Ici);
@@ -42,11 +45,11 @@ namespace Limpide {
         MessageBox.Show("Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.\nDésinstaller quand même, en les laissant ?", "Limpide", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
       Programme.FermerLAutre();
       BarreWindows.Rendre(); Reglage.ToutRendre(); Demarrage.Limpide = false;
-      try { File.Delete(Raccourci); } catch { }
+      try { File.Delete(Raccourci); } catch { } ParDefaut.Oublier();
       Registry.CurrentUser.DeleteSubKeyTree(DESINST, false);
       try { Directory.Delete(Config.Dossier, true); } catch { }
       if (Installe)     // un programme ne peut pas s'effacer lui-même : cmd attend puis le fait
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & del /q \"{Cible}\" & rmdir \"{Path.GetDirectoryName(Cible)}\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & del /q \"{Cible}\" \"{Cible}.ancien\" & rmdir \"{Path.GetDirectoryName(Cible)}\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
     }
   }
 }

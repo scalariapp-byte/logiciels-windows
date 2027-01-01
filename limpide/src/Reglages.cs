@@ -24,10 +24,10 @@ namespace Limpide {
     public bool Actif => Valeurs.All(v => Equals(v.Lire()?.ToString(), v.Active.ToString()));
 
     public void Mettre(bool oui) {
-      var o = Config.I.Origines;
+      Config.I.Relire(); var o = Config.I.Origines;
       if (oui) {
         foreach (var v in Valeurs) if (!o.ContainsKey(v.Repere)) o[v.Repere] = Coder(v.Lire());
-        Config.I.Ecrire();                     // l'original est à l'abri avant la modification
+        Config.I.Ecrire(true);                     // l'original est à l'abri avant la modification
         foreach (var v in Valeurs) v.Ecrire(v.Active);
       } else {
         foreach (var v in Valeurs) {
@@ -36,7 +36,7 @@ namespace Limpide {
           v.Ecrire(avant); o.Remove(v.Repere);
         }
         if (CleCreee != null) Registry.CurrentUser.DeleteSubKeyTree(CleCreee, false);
-        Config.I.Ecrire();
+        Config.I.Ecrire(true);
       }
       Apres?.Invoke();
       Natif.Diffuser("Environment");
@@ -47,6 +47,7 @@ namespace Limpide {
 
     /// <summary>Remet exactement les valeurs d'avant Limpide.</summary>
     public static void ToutRendre() {
+      Config.I.Relire();
       foreach (var r in Tous) {
         bool touche = false;
         foreach (var v in r.Valeurs) if (Config.I.Origines.TryGetValue(v.Repere, out var s)) {
@@ -55,7 +56,7 @@ namespace Limpide {
         }
         if (touche) r.Apres?.Invoke();
       }
-      Config.I.Ecrire(); Natif.Diffuser("Environment");
+      Config.I.Ecrire(true); Natif.Diffuser("Environment");
     }
 
     const string CV = @"Software\Microsoft\Windows\CurrentVersion\", CDM = CV + "ContentDeliveryManager", AV = CV + @"Explorer\Advanced", MENU = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";

@@ -34,6 +34,7 @@ namespace Limpide {
       ("Fichiers", "fichiers explorateur dossiers documents telechargements", "dossier", () => Programme.OuvrirFichiers(null, true)),
       ("Navigateur", "navigateur internet web chrome site page", "monde", () => Programme.OuvrirNavigateur(null, true)),
       ("Navigation privée", "prive incognito navigateur", "monde", () => Programme.OuvrirNavigateur(null, true, true)),
+      ("Paramètres de Windows", "parametres reglages panneau configuration windows", "reglages", () => Programme.OuvrirParametres()),
       ("Météo", "meteo temps pluie temperature previsions soleil", "eclaircie", Programme.OuvrirMeteo),
       ("AirPlay : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "airplay", () => Programme.OuvrirPrincipal("AirPlay")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),

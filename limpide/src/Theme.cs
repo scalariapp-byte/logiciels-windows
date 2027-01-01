@@ -65,6 +65,10 @@ namespace Limpide {
       foreach (Window w in Application.Current.Windows) Redessiner(w);
       Memoire.Alleger();
     }
+    /// <summary>Le choix du thème, pour les applis ouvertes sans Limpide.</summary>
+    public static void Menu(System.Windows.Controls.Button sous, Action apres = null) { var m = new System.Windows.Controls.ContextMenu(); foreach (var t in Tous) { var e = UI.Entree(t.Nom, () => { Config.I.Theme = t.Id; Config.I.Ecrire(); Appliquer(t.Id); apres?.Invoke(); }); e.IsChecked = t == Actuel; m.Items.Add(e); } m.PlacementTarget = sous; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; }
+    public static UIElement Ligne() { System.Windows.Controls.Button b = null; b = UI.Bouton(Actuel.Nom, () => Menu(b, () => b.Content = Actuel.Nom), "Second"); System.Windows.Automation.AutomationProperties.SetName(b, "Thème"); return UI.Ligne(null, "Thème", "Les couleurs et le décor des touches.", b); }
+    public static System.Windows.Controls.Button Petit() { System.Windows.Controls.Button b = null; b = UI.Bouton(UI.Icone("palette", 17, "Herite"), () => Menu(b), "Touche"); b.Width = b.Height = 32; b.Padding = new Thickness(0); b.ToolTip = "Changer de thème"; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, "Changer de thème"); System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(b, true); return b; }
     static void Redessiner(DependencyObject o) {
       if (o is Touche || o is Toile) ((UIElement)o).InvalidateVisual();
       for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n; i++) Redessiner(VisualTreeHelper.GetChild(o, i));

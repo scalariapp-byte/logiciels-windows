@@ -36,6 +36,7 @@ namespace Limpide {
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint c);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("shell32.dll")] public static extern void SHChangeNotify(int quoi, int f, IntPtr a, IntPtr b);
     [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
