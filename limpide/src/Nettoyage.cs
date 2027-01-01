@@ -30,6 +30,11 @@ namespace Limpide {
         bool ouvert = Process.GetProcessesByName(n.Item3).Length > 0;
         l.Add(new Poste { Titre = "Cache de " + n.Item1, Detail = "Copies de pages web. Tes mots de passe, favoris et onglets ne bougent pas.", Dossiers = d, Bloque = ouvert ? $"Ferme {n.Item1} pour pouvoir le vider." : null, Coche = !ouvert });
       }
+      var roam = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); void Cache(string titre, string detail, string programme, params string[] d) { var la = d.Where(Directory.Exists).ToList(); if (la.Count == 0) return; bool ouvert = programme != null && Process.GetProcessesByName(programme).Length > 0; l.Add(new Poste { Titre = titre, Detail = detail, Dossiers = la, Bloque = ouvert ? "Ferme " + titre.Substring(9) + " pour pouvoir le vider." : null, Coche = !ouvert }); }
+      Cache("Caches des jeux et de la 3D", "La carte graphique les refait. Le premier lancement d'un jeu peut être un peu plus long.", null, Path.Combine(Local, "D3DSCache"), Path.Combine(Local, @"NVIDIA\DXCache"), Path.Combine(Local, @"NVIDIA\GLCache"), Path.Combine(Local, @"AMD\DxCache"), Path.Combine(Local, @"AMD\DxcCache"));
+      Cache("Cache de Discord", "Images déjà vues. Tes messages ne bougent pas.", "Discord", Path.Combine(roam, @"discord\Cache\Cache_Data"), Path.Combine(roam, @"discord\Code Cache"), Path.Combine(roam, @"discord\GPUCache"));
+      Cache("Cache de Teams", "Images déjà vues. Tes messages ne bougent pas.", "Teams", Path.Combine(roam, @"Microsoft\Teams\Cache"), Path.Combine(roam, @"Microsoft\Teams\Code Cache"), Path.Combine(roam, @"Microsoft\Teams\GPUCache"));
+      Cache("Cache web de Windows", "Copies de pages gardées par Windows et les vieux programmes.", null, Path.Combine(Local, @"Microsoft\Windows\INetCache\IE"));
       l.Add(new Poste { Titre = "Corbeille", Detail = "Ce que tu as déjà supprimé. Après ça, plus de retour possible.", Corbeille = true, Coche = false });
       return l;
     }

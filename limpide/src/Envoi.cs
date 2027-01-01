@@ -19,6 +19,9 @@ namespace Limpide {
   /// <summary>Un tout petit serveur web, ouvert seulement tant que la fenêtre l'est. Le téléphone n'a rien à installer : il ouvre la page du QR code.
   /// Le code secret de l'adresse est exigé partout, et seules les adresses du réseau local sont acceptées.</summary>
   sealed class Relais : IDisposable {
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)] static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string p, uint acces, uint partage, IntPtr s, uint creation, uint a, IntPtr m);
+    /// <summary>La marque « vient d'ailleurs » est un fichier caché dans le fichier : .NET refuse ce genre de nom, Windows non.</summary>
+    internal static void Marquer(string p) { try { var d = File.GetLastWriteTimeUtc(p); using (var h = CreateFile(p + ":Zone.Identifier", 0x40000000, 0, IntPtr.Zero, 2, 0, IntPtr.Zero)) { if (h.IsInvalid) return; var o = Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\n"); using (var f = new FileStream(h, FileAccess.Write)) f.Write(o, 0, o.Length); } File.SetLastWriteTimeUtc(p, d); } catch (Exception e) { Journal.Note("marque", e); } }
     readonly TcpListener ecoute; readonly string code, dossier; volatile bool fini; public readonly int Port; public Func<List<string>> Partages = () => new List<string>(); public string Texte = "";
     public event Action<string> Recu, TexteRecu; public event Action<string, double> Avance; public event Action Vu; readonly SemaphoreSlim places = new SemaphoreSlim(12);
     public Relais(string code, string dossier, int port) { this.code = code; this.dossier = dossier; TcpListener l = null; foreach (var p in new[] { port, port + 1, port + 2, 0 }) try { l = new TcpListener(IPAddress.Any, p); l.Start(); break; } catch (SocketException) when (p != 0) { } ecoute = l; Port = ((IPEndPoint)l.LocalEndpoint).Port; _ = Ecouter(); }
@@ -40,7 +43,7 @@ namespace Limpide {
         q.TryGetValue("nom", out var nom); var cible = Cible(dossier, nom); var tmp = cible + ".part"; try {
           if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dossier))).AvailableFreeSpace < taille + (200L << 20)) { Mot(507, "Plus de place"); return; }
           using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 17)) { var b = new byte[1 << 17]; long fait = 0; var dit = DateTime.MinValue; while (fait < taille) { int k = s.Read(b, 0, (int)Math.Min(b.Length, taille - fait)); if (k <= 0) throw new IOException("coupé"); f.Write(b, 0, k); fait += k; if ((DateTime.UtcNow - dit).TotalMilliseconds > 150) { dit = DateTime.UtcNow; Avance?.Invoke(Path.GetFileName(cible), (double)fait / taille); } } }
-          File.Move(tmp, cible); if (q.TryGetValue("date", out var da) && long.TryParse(da, out var ms) && ms > 0) try { File.SetLastWriteTimeUtc(cible, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(ms)); } catch { } try { File.WriteAllText(cible + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n"); } catch { }       // comme un téléchargement : Windows se méfie des programmes reçus
+          File.Move(tmp, cible); if (q.TryGetValue("date", out var da) && long.TryParse(da, out var ms) && ms > 0) try { File.SetLastWriteTimeUtc(cible, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddMilliseconds(ms)); } catch { } Marquer(cible);       // comme un téléchargement : Windows se méfie des programmes reçus
           Recu?.Invoke(cible); Mot(200, "ok");
         } catch { try { File.Delete(tmp); } catch { } throw; }
       } else Mot(404, "Rien ici");

@@ -14,9 +14,11 @@ using System.Windows.Shell;
 namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
-    readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
+    readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<(Button b, int[] pages)> onglets = new List<(Button, int[])>(); int page;
     static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("AirPlay", "airplay"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
 
+    /// <summary>Le menu, court. Une entrée qui réunit plusieurs pages les montre en onglets.</summary>
+    static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("AirPlay", "airplay", new[] { "AirPlay" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
     /// <summary>Ce que chaque appli seule montre de cette fenêtre.</summary>
@@ -36,9 +38,9 @@ namespace Limpide {
       var f = new DockPanel { LastChildFill = false }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 15, 0, 0) };
       foreach (var b in Feux(this)) feux.Children.Add(b); if (Programme.Seul != null) { var pa = Theme.Petit(); pa.Width = pa.Height = 26; pa.Margin = new Thickness(8, 0, 0, 0); feux.Children.Add(pa); }
       f.LastChildFill = true; DockPanel.SetDock(feux, Dock.Top); f.Children.Add(feux); f.Children.Add(new ScrollViewer { Content = menu, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }); flanc.Child = f; g.Children.Add(flanc);
-      for (int i = 0; i < Pages.Length; i++) {
-        int n = i; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(Pages[i].ic, 19, "Herite")); var t = UI.Texte(Dit(Pages[i].nom), 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
-        var b = UI.Bouton(l, () => Aller(n)); b.Height = 37; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 39)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); if (Montre(i)) menu.Children.Add(b);
+      for (int i = 0; i < Groupes.Length; i++) {
+        var (nom, ic, pages) = Groupes[i]; var siennes = pages.Select(Rang).Where(Montre).ToArray(); if (siennes.Length == 0) continue; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(ic, 19, "Herite")); var t = UI.Texte(Dit(nom), 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
+        var b = UI.Bouton(l, () => Aller(siennes[0])); b.Height = 41; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 43)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, nom); onglets.Add((b, siennes)); menu.Children.Add(b);
       }
       var toile = Toile.Fondue(1, 0, .5, 1.25, .75); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
       Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
@@ -53,9 +55,10 @@ namespace Limpide {
 
     public void Aller(int n) {
       page = n;
-      for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
+      int[] voisines = { n }; foreach (var (b, pages) in onglets) { bool ici = pages.Contains(n); if (ici) voisines = pages; b.SetResourceReference(StyleProperty, ici ? "ToucheClaire" : "Touche"); }
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
+      if (voisines.Length > 1) { var h = new WrapPanel { Margin = new Thickness(0, 0, 0, 18) }; foreach (var v in voisines) { var k = UI.Bouton(Pages[v].nom == "Windows" ? "Réglages" : Pages[v].nom == "Fenêtres" ? "Applis" : Pages[v].nom == "Disposition" ? "Boutons" : Pages[v].nom, () => Aller(v), v == n ? "Principal" : "Second"); k.Height = 33; k.Margin = new Thickness(0, 0, 6, 0); System.Windows.Automation.AutomationProperties.SetName(k, Pages[v].nom); h.Children.Add(k); } s.Children.Add(h); }
       new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
@@ -72,7 +75,7 @@ namespace Limpide {
       var ti = UI.Texte(on ? "Ton bureau est en place" : "Un bureau plus simple, en un clic", 18, "Texte", true); ti.FontFamily = UI.Titres; d.Children.Add(ti);
       var de = UI.Texte(on ? $"{NomRaccourci} ouvre la recherche. La goutte, en haut à gauche, contient le menu du PC." : "Une barre des menus en haut, un Dock en bas, une recherche au clavier. Tes fichiers ne changent pas et tu peux revenir en arrière à tout moment.", 13.5, "Gris"); de.Margin = new Thickness(0, 5, 0, 13); de.LineHeight = 20; d.Children.Add(de);
       var b = on ? UI.Bouton("Ouvrir la recherche", Programme.OuvrirRecherche, "Second") : UI.Bouton("Activer le bureau", Programme.Activer, "Principal"); b.HorizontalAlignment = HorizontalAlignment.Left; d.Children.Add(b);
-      if (Programme.Seul == null) s.Children.Add(UI.Carte(h, 18));
+      if (Programme.Seul == null) s.Children.Add(UI.Carte(h, 18)); var mieux = Optimiser.Carte(() => this, Rafraichir); if (Optimiser.Reste() is var re && re.ici.Count + re.pc.Count > 0) { ((FrameworkElement)mieux).Margin = new Thickness(0, 12, 0, 0); s.Children.Add(mieux); }
 
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 12, -5, 0) };
       void Chiffre(string nom, string v, string det, double part, int vers) {
@@ -277,29 +280,7 @@ namespace Limpide {
     }
 
     // ---- Nettoyage ----
-    void Menage(StackPanel s) {
-      Intro(s, "Uniquement des fichiers que Windows et tes programmes recréent si besoin. Tes documents, photos et téléchargements ne sont jamais touchés.");
-      var liste = new ContentControl { Focusable = false }; var total = UI.Texte("Calcul en cours…", 15, "Texte", true); Button go = null; List<Poste> postes = null;
-      void Somme() { var t = postes.Where(p => p.Coche).Sum(p => p.Taille); total.Text = Nettoyage.Lisible(t) + " à libérer"; go.IsEnabled = t > 0; }
-      async Task Analyser(string fini) {
-        go.IsEnabled = false; postes = await Task.Run(() => { var l = Nettoyage.Postes(); foreach (var p in l) Nettoyage.Mesurer(p); return l; });
-        liste.Content = UI.Groupe(postes.Select(p => {
-          var x = new StackPanel { Orientation = Orientation.Horizontal }; var ta = UI.Texte(Nettoyage.Lisible(p.Taille), 13.5, "Gris"); ta.Margin = new Thickness(0, 0, 14, 0); x.Children.Add(ta);
-          var i = UI.Inter(p.Coche, v => { p.Coche = v; Somme(); }, p.Titre); i.IsEnabled = p.Bloque == null; x.Children.Add(i);
-          return (UIElement)UI.Ligne(null, p.Titre, p.Bloque ?? p.Detail, x);
-        }));
-        Somme(); if (fini != null) total.Text = fini;
-      }
-      go = UI.Bouton("Nettoyer", async () => {
-        if (postes.Any(p => p.Corbeille && p.Coche && p.Taille > 0) && MessageBox.Show(this, "La corbeille sera vidée définitivement. Continuer ?", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-        go.IsEnabled = false; total.Text = "Nettoyage…"; var choisis = postes.Where(p => p.Coche).ToList();
-        long n = await Task.Run(() => choisis.Sum(p => Nettoyage.Nettoyer(p))); await Analyser(Nettoyage.Lisible(n) + " libérés");
-      }, "Principal");
-      s.Children.Add(liste);
-      var bas = new DockPanel { Margin = new Thickness(4, 18, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(total); s.Children.Add(bas);
-      var w = UI.Bouton("Trouver les gros fichiers avec Windows", () => Applis.Lancer("ms-settings:storagesense"), "Second"); w.HorizontalAlignment = HorizontalAlignment.Left; w.Margin = new Thickness(0, 20, 0, 0); s.Children.Add(w);
-      _ = Analyser(null);
-    }
+    void Menage(StackPanel s) => Inutile.Page(s, () => this);
 
     // ---- Démarrage ----
     internal static void Lancements(StackPanel s) {
