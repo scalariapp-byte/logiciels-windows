@@ -10,7 +10,7 @@
 <a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="../docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
 </p>
 
-<p align="center"><sub>Gratuit · Windows 10 et 11 · 200 Ko · Rien n'est envoyé sur internet</sub></p>
+<p align="center"><sub>Gratuit · Windows 10 et 11 · 3 Mo · Rien n'est envoyé sur internet</sub></p>
 
 <p align="center">
 <a href="https://discord.gg/JAg7dEp3c"><img src="../docs/readme/bouton-discord.svg" width="440" alt="Rejoindre le Discord"></a>
@@ -28,9 +28,13 @@
 
 <br>
 
-<h3 align="center">Une toile d'araignée, touche par touche</h3>
+<p align="center">
+<img src="../docs/readme/limpide-themes.webp" width="820" alt="Les thèmes de Limpide">
+</p>
 
-<p align="center">Noir mat et fils blancs, comme un clavier mécanique. Chaque icône est posée sur une touche qui s'enfonce, et la toile passe d'une touche à l'autre.</p>
+<h3 align="center">Neuf thèmes, comme neuf claviers</h3>
+
+<p align="center">Toile, Trou noir, Café renversé, Blocs, Maille, Jean noir, Pluie, Automne, Planche-contact. Chaque icône est posée sur une touche, et le décor passe d'une touche à l'autre. Ça se change en un clic, dans la page <b>Thèmes</b>.</p>
 
 <br>
 
@@ -68,6 +72,8 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 
 <details>
 <summary>Compiler soi-même</summary>
+
+Les décors des thèmes sont dessinés par `themes/dessiner.py`.
 
 ```
 dotnet build limpide/Limpide.csproj -c Release

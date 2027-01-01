@@ -15,7 +15,7 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Revenir en arrière", "retour") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Thèmes", "palette"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Revenir en arrière", "retour") };
 
     public Principal() {
       Title = "Limpide"; Width = 940; Height = 660; MinWidth = 760; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
@@ -31,7 +31,7 @@ namespace Limpide {
       DockPanel.SetDock(feux, Dock.Top); f.Children.Add(feux); DockPanel.SetDock(menu, Dock.Top); f.Children.Add(menu); flanc.Child = f; g.Children.Add(flanc);
       for (int i = 0; i < Pages.Length; i++) {
         int n = i; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(Pages[i].ic, 19, "Herite")); var t = UI.Texte(Pages[i].nom, 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
-        var b = UI.Bouton(l, () => Aller(n)); b.Height = 46; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 118 + i * 48)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
+        var b = UI.Bouton(l, () => Aller(n)); b.Height = 46; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 48)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); menu.Children.Add(b);
       }
       var toile = Toile.Fondue(1, 0, .5, 1.25, .75); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
       Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
@@ -47,7 +47,7 @@ namespace Limpide {
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, Menage, Lancements, Options, Retour }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, Themes, Menage, Lancements, Options, Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() => Aller(page);
@@ -58,7 +58,7 @@ namespace Limpide {
     void Accueil(StackPanel s) {
       bool on = Config.I.BureauActif;
       var h = new Grid(); h.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); h.ColumnDefinitions.Add(new ColumnDefinition());
-      var logo = new Touche { Width = 84, Height = 84, Margin = new Thickness(4, 4, 22, 4), Fil = .9, Retrait = .1, Child = UI.Icone("goutte", double.NaN, "Texte", 1, true) }; Touche.SetOrigine(logo, new Point(Toile.Coeur.X - 42, Toile.Coeur.Y - 38)); h.Children.Add(logo);
+      var logo = new Touche { Width = 84, Height = 84, Margin = new Thickness(4, 4, 22, 4), Fil = .9, Retrait = .1, Child = UI.Icone("goutte", double.NaN, "Goutte", 1, true) }; Touche.SetOrigine(logo, new Point(Toile.Coeur.X - 42, Toile.Coeur.Y - 38)); h.Children.Add(logo);
       var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(d, 1); h.Children.Add(d);
       var ti = UI.Texte(on ? "Ton bureau est en place" : "Un bureau plus simple, en un clic", 18, "Texte", true); ti.FontFamily = UI.Titres; d.Children.Add(ti);
       var de = UI.Texte(on ? $"{NomRaccourci} ouvre la recherche. La goutte, en haut à gauche, contient le menu du PC." : "Une barre des menus en haut, un Dock en bas, une recherche au clavier. Tes fichiers ne changent pas et tu peux revenir en arrière à tout moment.", 13.5, "Gris"); de.Margin = new Thickness(0, 5, 0, 13); de.LineHeight = 20; d.Children.Add(de);
@@ -71,9 +71,9 @@ namespace Limpide {
         if (part >= 0) { var j = new Grid { Height = 5, Margin = new Thickness(0, 11, 0, 0) }; var f = new Border { CornerRadius = new CornerRadius(2.5) }; f.SetResourceReference(Border.BackgroundProperty, "Eteint"); j.Children.Add(f); var k = new Grid(); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(part, GridUnitType.Star) }); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - part, GridUnitType.Star) }); var p = new Border { CornerRadius = new CornerRadius(2.5) }; if (part > .9) p.Background = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C)); else p.SetResourceReference(Border.BackgroundProperty, "Accent"); k.Children.Add(p); j.Children.Add(k); x.Children.Add(j); }
         var ca = UI.Carte(x, 15); ca.Margin = new Thickness(5); if (vers > 0) { ca.Cursor = Cursors.Hand; ca.MouseLeftButtonUp += (o, e) => Aller(vers); } g.Children.Add(ca);
       }
-      try { var di = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); Chiffre("Espace libre", Nettoyage.Lisible(di.AvailableFreeSpace), "sur " + Nettoyage.Lisible(di.TotalSize), 1 - (double)di.AvailableFreeSpace / di.TotalSize, 2); } catch { }
+      try { var di = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); Chiffre("Espace libre", Nettoyage.Lisible(di.AvailableFreeSpace), "sur " + Nettoyage.Lisible(di.TotalSize), 1 - (double)di.AvailableFreeSpace / di.TotalSize, 3); } catch { }
       var m = new Natif.MEMOIRE { dwLength = 64 }; if (Natif.GlobalMemoryStatusEx(ref m) && m.Total > 0) Chiffre("Mémoire utilisée", m.dwMemoryLoad + " %", "de " + Nettoyage.Lisible((long)m.Total), m.dwMemoryLoad / 100.0, 0);
-      int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, 3);
+      int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, 4);
       s.Children.Add(g);
 
       Rubrique(s, "Ce qui occupe la mémoire en ce moment");
@@ -100,7 +100,7 @@ namespace Limpide {
       s.Children.Add(UI.Groupe(new UIElement[] {
         UI.Ligne(null, "Bureau Limpide", "Remplace la barre des tâches par la barre des menus et le Dock.", UI.Inter(c.BureauActif, v => { if (v) Programme.Activer(); else Programme.Desactiver(); }, "Bureau Limpide")),
         UI.Ligne(null, "Ouvrir à chaque démarrage", null, UI.Inter(Demarrage.Limpide, v => Demarrage.Limpide = v, "Ouvrir à chaque démarrage")),
-        UI.Ligne(null, "Mode sombre", "Pour Windows et les applis compatibles. Limpide reste noir.", UI.Inter(Reglage.Sombre, v => Programme.Sombre(v), "Mode sombre")),
+        UI.Ligne(null, "Mode sombre", "Pour Windows et les applis compatibles. Limpide garde les couleurs de son thème.", UI.Inter(Reglage.Sombre, v => Programme.Sombre(v), "Mode sombre")),
       }));
       Rubrique(s, "Dock");
       var taille = UI.Curseur(44, 88, c.TailleDock, v => { c.TailleDock = Math.Round(v); Programme.Dock?.Placer(); }, "Taille du Dock"); taille.Width = 200; taille.PreviewMouseLeftButtonUp += (o, e) => c.Ecrire(); taille.LostFocus += (o, e) => c.Ecrire();
@@ -114,6 +114,23 @@ namespace Limpide {
       var choix = new StackPanel { Orientation = Orientation.Horizontal };
       foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }
       s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Raccourci clavier", c.BureauActif && !Programme.RaccourciPose ? "Déjà pris par un autre programme : choisis l'autre." : "Applis, fichiers, réglages, calculs.", choix) }));
+    }
+
+    // ---- Thèmes ----
+    void Themes(StackPanel s) {
+      Intro(s, "Un clic et tout le bureau change : Dock, barre, recherche et fenêtres.");
+      var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 0, -5, 0) };
+      foreach (var t in Theme.Tous) {
+        var clavier = new Canvas { Width = 168, Height = 88 };            // un coin de clavier, autour du coeur du décor
+        for (int i = 0; i < 8; i++) {
+          double x = i < 4 ? i * 42 : i == 4 ? 0 : 63 + (i - 5) * 42 - 1, y = i < 4 ? 0 : 44, l = i < 4 ? 41 : i == 4 ? 61 : i == 7 ? 22 : 41;
+          var k = new Touche { Width = l, Height = 43, Habit = t, Fil = .8, Claire = i == 4 }; Touche.SetOrigine(k, new Point(Toile.Coeur.X - 84 + x, Toile.Coeur.Y - 40 + y)); Canvas.SetLeft(k, x); Canvas.SetTop(k, y); clavier.Children.Add(k);
+        }
+        var c = new StackPanel(); c.Children.Add(new Viewbox { Child = clavier }); var n = UI.Texte(t.Nom, 14, "Texte", true); n.Margin = new Thickness(0, 11, 0, 1); c.Children.Add(n); var d = UI.Texte(t.Detail, 12, "Gris"); d.MinHeight = 32; d.VerticalAlignment = VerticalAlignment.Top; c.Children.Add(d);
+        var carte = UI.Carte(c, 12); if (t == Theme.Actuel) { carte.BorderThickness = new Thickness(2); carte.Padding = new Thickness(11); carte.SetResourceReference(Border.BorderBrushProperty, "Accent"); }
+        var b = UI.Bouton(carte, () => { Config.I.Theme = t.Id; Config.I.Ecrire(); Theme.Appliquer(t.Id); double y = vue.VerticalOffset; Rafraichir(); vue.ScrollToVerticalOffset(y); }); b.Padding = new Thickness(0); b.Margin = new Thickness(5); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, "Thème " + t.Nom); g.Children.Add(b);
+      }
+      s.Children.Add(g);
     }
 
     // ---- Nettoyage ----

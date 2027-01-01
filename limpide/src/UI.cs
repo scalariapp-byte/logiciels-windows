@@ -40,6 +40,7 @@ namespace Limpide {
       ["web"] = "M12,3.5 A8.5,8.5 0 1 1 11.99,3.5 M3.5,12 L20.5,12 M12,3.5 C7.5,8 7.5,16 12,20.5 C16.5,16 16.5,8 12,3.5",
       ["fichier"] = "M6.5,3.5 L14,3.5 L18,7.5 L18,20.5 L6.5,20.5 Z M14,3.5 L14,7.5 L18,7.5",
       ["pause"] = "M6,6 L6,18 L13,12 Z M16,6.5 L16,17.5 M19.5,6.5 L19.5,17.5", ["suivant"] = "M6,6 L6,18 L15,12 Z M18,6 L18,18", ["precedent"] = "M18,6 L18,18 L9,12 Z M6,6 L6,18",
+      ["palette"] = "M12,3.5 A8.5,8.5 0 1 0 12,20.5 C14,20.5 14.2,19 13.4,17.8 C12.6,16.4 13.4,14.8 15.2,14.8 L17.5,14.8 A3,3 0 0 0 20.5,11.8 C20.5,7 16.7,3.5 12,3.5 M7.6,12 L7.7,12 M9.6,8 L9.7,8 M14.4,8 L14.5,8",
       ["goutte"] = "M12,3 C15.5,7.5 18.5,10.8 18.5,14.5 A6.5,6.5 0 0 1 5.5,14.5 C5.5,10.8 8.5,7.5 12,3 Z",
     };
 
@@ -51,6 +52,8 @@ namespace Limpide {
       var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(p);
       return new Viewbox { Width = taille, Height = taille, Child = c };
     }
+
+    public static Border Arrondir(this Border b, int coin) { b.SetResourceReference(Border.CornerRadiusProperty, "Coin" + coin); return b; }
 
     public static TextBlock Texte(string t, double taille = 13, string couleur = "Texte", bool gras = false) {
       var b = new TextBlock { Text = t, FontSize = taille, FontWeight = gras ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -82,7 +85,7 @@ namespace Limpide {
       return s;
     }
     public static Border Carte(UIElement contenu, double marge = 16) {
-      var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) };
+      var b = new Border { Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) }.Arrondir(10);
       b.SetResourceReference(Border.BackgroundProperty, "Carte"); b.SetResourceReference(Border.BorderBrushProperty, "Bord");
       return b;
     }

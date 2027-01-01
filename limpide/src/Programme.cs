@@ -44,6 +44,7 @@ namespace Limpide {
       app.DispatcherUnhandledException += (s, e) => { Journal.Note("interface", e.Exception); e.Handled = true; };
       app.SessionEnding += (s, e) => FermerBureau();
       app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Limpide;component/src/theme.xaml") });
+      Theme.Appliquer(Config.I.Theme);
       Logo = new BitmapImage(new Uri("pack://application:,,,/Limpide;component/limpide.png"));
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
       messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);

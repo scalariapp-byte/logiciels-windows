@@ -12,13 +12,14 @@ namespace Limpide {
     [DataMember] public bool DockAuto;             // masque le Dock tant que la souris n'est pas en bas
     [DataMember] public bool Loupe = true;
     [DataMember] public double TailleDock = 58;
+    [DataMember] public string Theme = "toile";
     [DataMember] public string Raccourci = "alt";  // alt+espace ou ctrl+espace
     [DataMember] public List<string> Dock;         // null = jamais configuré
     [DataMember] public int EtatBarre = -1;        // état d'origine de la barre des tâches ; -1 = intacte
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; TailleDock = 58; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
 
     public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide");
     static string Fichier => Path.Combine(Dossier, "config.json");

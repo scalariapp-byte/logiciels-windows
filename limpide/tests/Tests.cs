@@ -77,8 +77,10 @@ static class Tests {
     var c = Config.I; c.Dock = new List<string> { "a", "é!b" }; c.EtatBarre = 2; c.Origines["k|v"] = "-"; c.Ecrire(); c.Ecrire();
     var r = Config.Lire(); Ok(r.Dock.SequenceEqual(c.Dock) && r.EtatBarre == 2 && r.Origines["k|v"] == "-", "config relue à l'identique");
     File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{\"Boug"); Ok(Config.Lire().EtatBarre == 2, "config abîmée : la copie précédente prend le relais");
-    File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{}", new System.Text.UTF8Encoding(true)); r = Config.Lire(); Ok(r.EtatBarre == -1 && r.Loupe && r.TailleDock == 58 && r.Origines != null, "config incomplète : valeurs par défaut");
+    File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{}", new System.Text.UTF8Encoding(true)); r = Config.Lire(); Ok(r.EtatBarre == -1 && r.Loupe && r.TailleDock == 58 && r.Theme == "toile" && r.Origines != null, "config incomplète : valeurs par défaut");
     Directory.Delete(Config.Dossier, true); Config.Oublier();
+    Ok(Theme.ParId("inconnu").Id == "toile" && Theme.ParId(null).Id == "toile", "thème inconnu : retour à Toile");
+    Ok(Theme.Tous.Select(t => t.Id).Distinct().Count() == Theme.Tous.Length && Theme.Tous.All(t => t.Couleurs.Count == Theme.Tous[0].Couleurs.Count && t.Normale.Length == 6 && t.Choisie.Length == 6), "thèmes complets");
   }
 
   static void Recherches() {

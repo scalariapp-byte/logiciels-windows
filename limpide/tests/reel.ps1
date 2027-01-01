@@ -67,7 +67,10 @@ Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shel
 $wa = [W]::Zone(); Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and [int]$wa.Split(',')[1] -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la fenêtre'
-$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
+$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Thèmes', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
+$ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Blocs' = 'blocs'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Toile' = 'toile' }
+foreach ($x in $ids.Keys) { Cliquer 'Limpide' 'Thèmes'; Start-Sleep -Milliseconds 500; Cliquer 'Limpide' "Thème $x"; Start-Sleep 1; Cliquer 'Limpide' 'Accueil'; Start-Sleep 1; Photo "theme-$($ids[$x])"; Ok ((Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json).Theme -eq $ids[$x]) "thème $x" }
+Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur pendant les changements de thème'
 Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; Ok ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 0) 'mode sombre activé'; Photo '13-sombre'
 (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Cliquer 'Limpide' 'Windows'; Start-Sleep 1; (Bouton 'Limpide' 'Menus instantanés').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1

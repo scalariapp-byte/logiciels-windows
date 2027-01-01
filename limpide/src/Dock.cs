@@ -16,7 +16,7 @@ namespace Limpide {
     class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
-    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { CornerRadius = new CornerRadius(13), BorderThickness = new Thickness(1) }, bulle = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { BorderThickness = new Thickness(1) }.Arrondir(13), bulle = new Border { Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
     readonly Border trait = new Border { Width = 1, IsHitTestVisible = false }; readonly TextBlock nomBulle = UI.Texte("", 13);
     readonly List<Case> cases = new List<Case>(); readonly DispatcherTimer souris = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
     double largeur, glisse; bool dedans, anime, menuOuvert, bouge; Case tenue; Point depart; DateTime horsDepuis = DateTime.Now; TimeSpan derniere;
@@ -95,7 +95,7 @@ namespace Limpide {
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
       if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);
-      else if (id == ":limpide") dessin = UI.Icone("goutte", double.NaN, "Texte", 1, true);
+      else if (id == ":limpide") dessin = UI.Icone("goutte", double.NaN, "Goutte", 1, true);
       else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
       else {
         var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;

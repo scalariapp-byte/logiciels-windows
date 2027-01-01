@@ -43,7 +43,7 @@ namespace Limpide {
       heure.TextWrapping = TextWrapping.NoWrap;
       droite.Children.Add(B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41))));
       g.Children.Add(droite); g.Children.Add(gauche);
-      var toile = new Toile { Centre = new Point(.5, 1.5), Opacity = .6, Echelle = 1.3 };
+      var toile = new Toile { Centre = new Point(.5, 1.5), Force = .6, Echelle = 1.3 };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
       var fond = new Border { Child = Toile.Derriere(g, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
