@@ -114,6 +114,14 @@ namespace Limpide {
       var choix = new StackPanel { Orientation = Orientation.Horizontal };
       foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }
       s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Raccourci clavier", c.BureauActif && !Programme.RaccourciPose ? "Déjà pris par un autre programme : choisis l'autre." : "Applis, fichiers, réglages, calculs.", choix) }));
+      Rubrique(s, "Mémoire");
+      var combien = UI.Texte("…", 13.5, "Texte", true); combien.Margin = new Thickness(0, 0, 14, 0);
+      async void Mesurer() => combien.Text = Nettoyage.Lisible(await Task.Run(() => Memoire.Totale()));
+      var droite = new StackPanel { Orientation = Orientation.Horizontal }; droite.Children.Add(combien); droite.Children.Add(UI.Bouton("Libérer", async () => { Memoire.Liberer(); await Task.Delay(400); Mesurer(); }, "Second"));
+      s.Children.Add(UI.Groupe(new UIElement[] {
+        UI.Ligne(null, "Mode léger", "Le moins de mémoire possible. Coupe-le si les animations saccadent ou pour des décors plus fins.", UI.Inter(c.Leger, v => { c.Leger = v; c.Ecrire(); Memoire.Regler(); Theme.Appliquer(c.Theme); }, "Mode léger")),
+        UI.Ligne(null, "Mémoire utilisée par Limpide", "Cette fenêtre comprise : le chiffre baisse quand tu la fermes.", droite) }));
+      Mesurer();
     }
 
     // ---- Thèmes ----

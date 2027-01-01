@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -14,7 +15,7 @@ namespace Limpide {
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
-    public static DockBas Dock; public static bool RaccourciPose; public static BitmapImage Logo;
+    public static DockBas Dock; public static bool RaccourciPose; public static ImageSource Logo;
 
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
     static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
@@ -44,8 +45,8 @@ namespace Limpide {
       app.DispatcherUnhandledException += (s, e) => { Journal.Note("interface", e.Exception); e.Handled = true; };
       app.SessionEnding += (s, e) => FermerBureau();
       app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Limpide;component/src/theme.xaml") });
-      Theme.Appliquer(Config.I.Theme);
-      Logo = new BitmapImage(new Uri("pack://application:,,,/Limpide;component/limpide.png"));
+      Memoire.Regler(); Theme.Appliquer(Config.I.Theme);
+      var lo = new BitmapImage(); lo.BeginInit(); lo.UriSource = new Uri("pack://application:,,,/Limpide;component/limpide.png"); lo.DecodePixelWidth = 64; lo.CacheOption = BitmapCacheOption.OnLoad; lo.EndInit(); lo.Freeze(); Logo = lo;
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
       messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
       barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
@@ -87,14 +88,14 @@ namespace Limpide {
       BarreWindows.Cacher();
       Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
       barre = new Barre(); Dock = new DockBas(); Applis.Change += Dock.Relire;
-      centre = new Centre(); recherche = new Recherche(); lanceur = new Lanceur();
-      PoserRaccourci();
+      centre = new Centre();
+      PoserRaccourci(); Memoire.Alleger();
     }
     static void FermerBureau() {
       if (barre == null) return;
       Natif.UnregisterHotKey(messages.Handle, 1); RaccourciPose = false;
       Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
-      barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche.Fermer(); lanceur.Fermer(); Fenetres.Arreter();
+      barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; recherche = null; lanceur = null;
       BarreWindows.Rendre();
     }
@@ -104,12 +105,13 @@ namespace Limpide {
       RaccourciPose = Natif.RegisterHotKey(messages.Handle, 1, (Config.I.Raccourci == "ctrl" ? 2u : 1u) | 0x4000, 0x20);
     }
 
-    public static void OuvrirRecherche() => recherche?.Basculer();
+    // Créés à la demande et jetés après usage : cachés, ils garderaient une image de tout l'écran.
+    public static void OuvrirRecherche() { if (recherche != null) { recherche.Fermer(); return; } if (barre == null) return; recherche = new Recherche(() => { recherche = null; Memoire.Alleger(); }); recherche.Montrer(); }
     public static void OuvrirCentre() => centre?.Basculer();
-    public static void OuvrirLanceur() => lanceur?.Basculer();
+    public static void OuvrirLanceur() { if (lanceur != null) { lanceur.Fermer(); return; } if (barre == null) return; lanceur = new Lanceur(() => { lanceur = null; Memoire.Alleger(); }); lanceur.Montrer(); }
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
     public static void OuvrirPrincipal(int page) {
-      if (principal == null) { principal = new Principal(); principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); else Theme.Alleger(); }; principal.Show(); }
+      if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
       principal.Activate();

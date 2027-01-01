@@ -57,16 +57,11 @@ namespace Limpide {
 
     /// <summary>Change de thème sans rien rouvrir : les couleurs suivent les ressources, les touches et les fonds se redessinent.</summary>
     public static void Appliquer(string id) {
-      var t = ParId(id); Actuel = t; fond = null; var r = Application.Current.Resources;
+      var t = ParId(id); Actuel = t; fond = null; idTouches = null; var r = Application.Current.Resources;
       foreach (var c in t.Couleurs) r[c.Key] = Uni(c.Value);
       foreach (var c in Coins) r["Coin" + c] = new CornerRadius(c * t.Arrondi);
       foreach (Window w in Application.Current.Windows) Redessiner(w);
-      Alleger();
-    }
-    /// <summary>Rend la mémoire des images qui ne servent plus (ancien thème, aperçus) : sans ça, Windows la garde longtemps.</summary>
-    public static void Alleger() {
-      var t = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(2) };
-      t.Tick += (s, e) => { t.Stop(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }; t.Start();
+      Memoire.Alleger();
     }
     static void Redessiner(DependencyObject o) {
       if (o is Touche || o is Toile) ((UIElement)o).InvalidateVisual();
@@ -82,16 +77,17 @@ namespace Limpide {
       public Aspect(string[] c) { Flanc = Degrade(c[0], c[1]); Dessus = Degrade(c[2], c[3]); Texte = Uni(c[5]); Arete = new Pen(Uni(c[4]), 1); Arete.Freeze(); Bord = new Pen(Uni("#A0000000"), 1); Bord.Freeze(); }
     }
 
-    // ---- Images : seul le thème utilisé reste en mémoire ----
+    // ---- Images : seul le thème utilisé reste en mémoire, à la taille utile pour l'écran ----
+    static int Largeur(int pleine, double utile) { if (!Config.I.Leger) return 0; Natif.EcranPrincipal(out var k); return (int)Math.Min(pleine, utile * Math.Max(1, k)); }
     static ImageSource touches, fond; static string idTouches; readonly WeakReference<ImageSource> petite = new WeakReference<ImageSource>(null);
     ImageSource Lire(string quoi, int largeur) {
       var i = new BitmapImage(); i.BeginInit(); i.UriSource = new Uri($"pack://application:,,,/Limpide;component/themes/{Id}-{quoi}.{(Png ? "png" : "jpg")}"); i.CacheOption = BitmapCacheOption.OnLoad; if (largeur > 0) i.DecodePixelWidth = largeur; i.EndInit(); i.Freeze(); return i;
     }
     public ImageSource Touches() {
-      if (this != Actuel) { if (!petite.TryGetTarget(out var p)) petite.SetTarget(p = Image ? Lire("touches", 1000) : Toile.Dessiner(.8)); return p; }     // aperçu
-      if (idTouches != Id) { touches = Image ? Lire("touches", 0) : Toile.Dessiner(0); idTouches = Id; }
+      if (this != Actuel) { if (!petite.TryGetTarget(out var p)) petite.SetTarget(p = Image ? Lire("touches", 800) : Toile.Dessiner(.6)); return p; }     // aperçu
+      if (idTouches != Id) { touches = Image ? Lire("touches", Largeur(2100, 1400)) : Toile.Dessiner(0); idTouches = Id; }
       return touches;
     }
-    public ImageSource Decor() => fond ?? (fond = Lire("fond", 0));
+    public ImageSource Decor() => fond ?? (fond = Lire("fond", Largeur(1600, 1100)));
   }
 }

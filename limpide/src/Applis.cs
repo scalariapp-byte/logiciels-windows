@@ -22,7 +22,7 @@ namespace Limpide {
     public static List<Appli> Toutes = new List<Appli>();
     public static event Action Change;
     static readonly BlockingCollection<Action> Travaux = new BlockingCollection<Action>();
-    static readonly ConcurrentDictionary<string, ImageSource> Cache = new ConcurrentDictionary<string, ImageSource>();
+    static readonly ConcurrentDictionary<string, WeakReference<ImageSource>> Cache = new ConcurrentDictionary<string, WeakReference<ImageSource>>();     // faible : une icône que plus rien n'affiche est oubliée
 
     /// <summary>L'API du Bureau Windows veut un fil dédié (STA) : tout y passe, l'interface ne bloque jamais.</summary>
     public static void Demarrer() {
@@ -112,21 +112,24 @@ namespace Limpide {
 
     /// <summary>Charge l'icône sans attendre, puis la donne à l'interface.</summary>
     public static void Icone(string id, Action<ImageSource> recu) {
-      if (Cache.TryGetValue(id, out var c)) { recu(c); return; }
+      if (EnCache(id) is ImageSource c) { recu(c); return; }
       var d = Application.Current.Dispatcher;
       Travaux.Add(() => {
-        if (!Cache.TryGetValue(id, out var i)) { i = ImageDe(id); if (i != null) Cache[id] = i; }
+        var i = EnCache(id); if (i == null) { i = ImageDe(id); if (i != null) Cache[id] = new WeakReference<ImageSource>(i); }
         if (i != null) d.BeginInvoke(new Action(() => recu(i)));
       });
     }
 
+    static ImageSource EnCache(string id) => Cache.TryGetValue(id, out var r) && r.TryGetTarget(out var i) ? i : null;
+
     static ImageSource ImageDe(string id) {
+      Natif.EcranPrincipal(out var k); int taille = Config.I.Leger && k < 1.3 ? 96 : 128;
       bool fichier = id.Length > 2 && id[1] == ':';
       try {
         var iid = typeof(Natif.IShellItemImageFactory).GUID;
         if (Natif.SHCreateItemFromParsingName(fichier ? id : "shell:AppsFolder\\" + id, IntPtr.Zero, ref iid, out var f) == 0 && f != null)
           try {
-            var b = Prendre(f, 128);
+            var b = Prendre(f, taille);
             if (b != null && Encadree(b)) b = Prendre(f, 48) ?? b;
             if (b != null) return b;
           } finally { Marshal.ReleaseComObject(f); }

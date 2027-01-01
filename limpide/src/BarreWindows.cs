@@ -48,6 +48,7 @@ namespace Limpide {
     }
 
     public static void Garder(int pid) {
+      Memoire.Ranger();                        // il ne fera plus rien avant la fin de Limpide
       try { using (var p = Process.GetProcessById(pid)) p.WaitForExit(); } catch (ArgumentException) { }
       if (Programme.DejaOuvert()) return;      // Limpide a été relancé entre-temps (mise à jour) : il s'en occupe
       Config.Oublier();

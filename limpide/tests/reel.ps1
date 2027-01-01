@@ -45,6 +45,8 @@ Ok (Attendre { -not (Barre) } 5) 'barre des tâches cachée'; Start-Sleep 3; Ok 
 Start-Sleep 5; Photo '1-bureau'
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json
 Ok ($c.Dock.Count -ge 3) "Dock de départ rempli : $($c.Dock -join ', ')"
+function Peser($quoi) { Start-Sleep 5; $p.Refresh(); $g = Get-Process Limpide | Where-Object Id -ne $p.Id; $m = [math]::Round($p.PrivateMemorySize64 / 1MB); "info    mémoire, $quoi : $m Mo réservés, $([math]::Round($p.WorkingSet64 / 1MB)) Mo en RAM ; gardien $([math]::Round(($g | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)) Mo" }
+Peser 'bureau seul'
 $n = Start-Process notepad -PassThru; Attendre { $n.Refresh(); $n.MainWindowHandle -ne 0 } | Out-Null
 [W]::ShowWindow($n.MainWindowHandle, 3) | Out-Null; Start-Sleep 2
 $r = New-Object W+R; [W]::GetWindowRect($n.MainWindowHandle, [ref]$r) | Out-Null; $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -56,7 +58,7 @@ Touches 0x12, 0x20; Ok (Attendre { Visible 'Recherche Limpide' } 4) 'Alt + Espac
 [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('12,5x8'); Start-Sleep 1; Photo '4-calcul'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); [Windows.Forms.SendKeys]::SendWait('{ESC}')
 Ok (Attendre { -not (Visible 'Recherche Limpide') } 3) 'Échap la referme'
 Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle' } 4) 'centre de contrôle'; Start-Sleep 1; Photo '5-centre'
-[W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; [Windows.Forms.SendKeys]::SendWait('{ESC}')
+[W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; Peser 'grille ouverte'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Ok (Attendre { -not (Visible 'Toutes les applications') } 4) 'la grille se ferme'; Peser 'grille refermée'
 # Plein écran (jeu, vidéo) : les barres s'effacent
 $f = Start-Process powershell '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''PleinEcranEssai''; $f.FormBorderStyle = ''None''; $f.WindowState = ''Maximized''; $f.TopMost = $true; $f.Add_Shown({ $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.Activate() }); [Windows.Forms.Application]::Run($f)"' -PassThru
 if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'PleinEcranEssai')) | Out-Null }
@@ -70,12 +72,12 @@ Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la f
 $i = 7; foreach ($x in 'Accueil', 'Bureau', 'Thèmes', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
 $ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Blocs' = 'blocs'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Redless' = 'redless'; 'Toile' = 'toile' }
 foreach ($x in $ids.Keys) { Cliquer 'Limpide' 'Thèmes'; Start-Sleep -Milliseconds 500; Cliquer 'Limpide' "Thème $x"; Start-Sleep 1; Cliquer 'Limpide' 'Accueil'; Start-Sleep 1; Photo "theme-$($ids[$x])"; Ok ((Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json).Theme -eq $ids[$x]) "thème $x" }
-Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur pendant les changements de thème'
+Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur pendant les changements de thème'; Peser 'après les dix thèmes, fenêtre ouverte'
 Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 2; Ok ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 0) 'mode sombre activé'; Photo '13-sombre'
 (Bouton 'Limpide' 'Mode sombre').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Cliquer 'Limpide' 'Windows'; Start-Sleep 1; (Bouton 'Limpide' 'Menus instantanés').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1
 Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -eq '40') 'un réglage Windows activé depuis la fenêtre'
-Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'
+Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
 Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"

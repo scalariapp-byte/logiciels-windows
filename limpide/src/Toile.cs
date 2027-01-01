@@ -59,7 +59,7 @@ namespace Limpide {
 
     /// <summary>La toile en image, partagée par toutes les touches : le Dock peut s'animer sans rien retracer.</summary>
     public static ImageSource Dessiner(double k) {
-      if (k == 0) { Natif.EcranPrincipal(out k); k = Math.Max(1.25, Math.Min(2, k)); }
+      if (k == 0) { Natif.EcranPrincipal(out k); k = Math.Max(Config.I.Leger ? 1 : 1.25, Math.Min(2, k)); }
       var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.PushTransform(new TranslateTransform(Coeur.X, Coeur.Y)); Tracer(d, Brushes.White, 1); d.Pop(); }
       var i = new RenderTargetBitmap((int)(Largeur * k), (int)(Hauteur * k), 96 * k, 96 * k, PixelFormats.Pbgra32); i.Render(v); i.Freeze(); return i;
     }

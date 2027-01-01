@@ -33,7 +33,9 @@ namespace Limpide {
       ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal(4)),
       ("Changer de thème", "theme couleur style apparence toile trou noir cafe blocs maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal(2)) };
 
-    public Recherche() {
+    readonly Action ferme; bool fini;
+    public Recherche(Action ferme) {
+      this.ferme = ferme;
       F.Title = "Recherche Limpide";
       champ.SetResourceReference(Control.ForegroundProperty, "Texte"); champ.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
       System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher");
@@ -47,26 +49,25 @@ namespace Limpide {
       F.Content = fond;
       champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };
       attente.Tick += (o, e) => { attente.Stop(); Fichiers(); };
-      F.PreviewKeyDown += Touche; F.Deactivated += (o, e) => F.Hide();
+      F.PreviewKeyDown += Touche; F.Deactivated += (o, e) => Fermer();
       liste.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(liste, (DependencyObject)e.OriginalSource) is ListBoxItem i) { i.IsSelected = true; Ouvrir(); } };
     }
-    public void Fermer() => F.Close();
-    public void Basculer() {
-      if (F.IsVisible) { F.Hide(); return; }
+    public void Fermer() { if (fini) return; fini = true; attente.Stop(); tour++; F.Hide(); ferme(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // rien ne reste en mémoire ; différé car on peut venir de Deactivated
+    public void Montrer() {
       champ.Text = ""; F.Show();
       var e = UI.Ecran(); UI.Placer(F, (e.Width - 704) / 2, e.Height * .18, 704, 560);
       F.Activate(); champ.Focus();
     }
     void Touche(object s, KeyEventArgs e) {
       int n = liste.Items.Count;
-      if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else F.Hide(); }
+      if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else Fermer(); }
       else if (e.Key == Key.Down && n > 0) liste.SelectedIndex = (liste.SelectedIndex + 1) % n;
       else if (e.Key == Key.Up && n > 0) liste.SelectedIndex = (liste.SelectedIndex + n - 1) % n;
       else if (e.Key == Key.Enter) Ouvrir();
       else return;
       e.Handled = true;
     }
-    void Ouvrir() { if (!(liste.SelectedItem is ListBoxItem i)) return; var t = (Trouve)i.Tag; F.Hide(); t.Ouvrir(); }
+    void Ouvrir() { if (!(liste.SelectedItem is ListBoxItem i)) return; var t = (Trouve)i.Tag; Fermer(); t.Ouvrir(); }
 
     void Chercher() {
       tour++; attente.Stop();
@@ -131,7 +132,9 @@ namespace Limpide {
   class Lanceur {
     readonly Window F = UI.Calque(false); readonly WrapPanel grille = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }; readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 15, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null };
     List<Appli> base_; Button premier; readonly ScrollViewer defile;
-    public Lanceur() {
+    readonly Action ferme; bool fini;
+    public Lanceur(Action ferme) {
+      this.ferme = ferme;
       F.Title = "Toutes les applications";
       var vide = UI.Texte("Rechercher", 15, "Gris"); vide.IsHitTestVisible = false; vide.Margin = new Thickness(3, 0, 0, 0);
       System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher une application");
@@ -141,25 +144,24 @@ namespace Limpide {
       DockPanel.SetDock(b, Dock.Top);
       defile = new ScrollViewer { Content = grille, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(70, 0, 70, 30), FocusVisualStyle = null, Focusable = false };
       var t = new DockPanel { Background = System.Windows.Media.Brushes.Transparent }; F.SetResourceReference(Control.BackgroundProperty, "Voile"); t.Children.Add(b); t.Children.Add(defile);
-      t.MouseLeftButtonUp += (s, e) => { if (!b.IsMouseOver) F.Hide(); };
+      t.MouseLeftButtonUp += (s, e) => { if (!b.IsMouseOver) Fermer(); };
       F.Content = Toile.Derriere(t, Toile.Fondue(1, 0, .6, 1.7, .55));
       champ.TextChanged += (s, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Filtrer(); };
-      F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else F.Hide(); e.Handled = true; } else if (e.Key == Key.Enter && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
-      F.Deactivated += (s, e) => F.Hide();
+      F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (champ.Text != "") champ.Text = ""; else Fermer(); e.Handled = true; } else if (e.Key == Key.Enter && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
+      F.Deactivated += (s, e) => Fermer();
     }
-    public void Fermer() => F.Close();
-    public void Basculer() {
-      if (F.IsVisible) { F.Hide(); return; }
+    public void Fermer() { if (fini) return; fini = true; F.Hide(); ferme(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // rien ne reste en mémoire ; différé car on peut venir de Deactivated
+    public void Montrer() {
       if (base_ != Applis.Toutes) Remplir();
       champ.Text = ""; Filtrer(); defile.ScrollToTop();
-      F.Opacity = 0; F.Show(); var e = UI.Ecran(); UI.Placer(F, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); UI.Animer(F, UIElement.OpacityProperty, 1, 140);
+      bool doux = !Config.I.Leger; if (doux) F.Opacity = 0; F.Show(); var e = UI.Ecran(); UI.Placer(F, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); if (doux) UI.Animer(F, UIElement.OpacityProperty, 1, 140);
     }
     void Remplir() {
       base_ = Applis.Toutes; grille.Children.Clear();
       foreach (var a in base_) {
         var i = new Image(); System.Windows.Media.RenderOptions.SetBitmapScalingMode(i, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => i.Source = s);
         var s2 = new StackPanel(); int n = grille.Children.Count; var to = new Touche { Width = 78, Height = 78, Retrait = .06, Fil = .8, Child = i }; Touche.SetOrigine(to, new Point(Toile.Coeur.X - 390 + n % 10 * 78, n / 10 % 5 * 80)); s2.Children.Add(to); s2.Children.Add(new TextBlock { Text = a.Nom, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) });
-        var b = UI.Bouton(s2, () => { F.Hide(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
+        var b = UI.Bouton(s2, () => { Fermer(); Applis.Lancer(a.Id); }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.Tag = a; b.ToolTip = a.Nom; System.Windows.Automation.AutomationProperties.SetName(b, a.Nom);
         var m = new ContextMenu(); m.Items.Add(UI.Entree("Garder dans le Dock", () => { if (Config.I.Dock != null && !Config.I.Dock.Contains(a.Id)) { Config.I.Dock.Add(a.Id); Config.I.Ecrire(); Fenetres.Relire(); } })); b.ContextMenu = m;
         grille.Children.Add(b);
       }
