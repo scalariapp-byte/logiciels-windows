@@ -56,7 +56,7 @@ namespace Limpide {
 
     public void Basculer() {
       if (F.IsVisible || (DateTime.Now - ferme).TotalMilliseconds < 250) { if (F.IsVisible) Cacher(); return; }
-      var s = new StackPanel { Width = 300 };
+      var s = new StackPanel { Width = 316 };
       Button Tuile(string ic, string t, string d, bool on, Action a) {
         var rond = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Child = UI.Icone(ic, 18, on ? "Blanc" : "Texte") }; rond.SetResourceReference(Border.BackgroundProperty, on ? "Accent" : "Champ");
         var x = new StackPanel { Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; x.Children.Add(UI.Texte(t, 13, "Texte", true)); if (d != null) x.Children.Add(UI.Texte(d, 11.5, "Gris"));
@@ -86,7 +86,7 @@ namespace Limpide {
       var fond = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(8), Child = s, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
       fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond; F.Show();
-      var e = UI.Ecran(); UI.Placer(F, e.Width - 352, Barre.Hauteur + 2, 348, 460);
+      var e = UI.Ecran(); UI.Placer(F, e.Width - 364, Barre.Hauteur + 2, 364, 460);
       F.Activate();
       Task.Run(() => Lumiere.Lire()).ContinueWith(t => { if (t.Result >= 0 && F.Content == fond) { // écriture différée : WMI est lent, on n'envoie que la dernière valeur
         int but = t.Result; var d = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; d.Tick += (x, y) => { d.Stop(); int v = but; Task.Run(() => Lumiere.Mettre(v)); };

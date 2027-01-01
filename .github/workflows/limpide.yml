@@ -33,3 +33,9 @@ jobs:
         with:
           name: images-${{ matrix.os }}
           path: images
+      - name: Captures (provisoire)
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem images\*.png | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); $t = [Convert]::ToBase64String($m.ToArray()); "IMG $($_.BaseName)"; for ($i = 0; $i -lt $t.Length; $i += 4000) { "B64 " + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) } }

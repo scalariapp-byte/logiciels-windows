@@ -18,6 +18,7 @@ public static class W {
 }
 '@
 $script:echecs = 0
+trap { "ECHEC   ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.Exception.Message)"; Photo '99-arret'; if (Test-Path "$env:LOCALAPPDATA\Limpide\erreurs.log") { Get-Content "$env:LOCALAPPDATA\Limpide\erreurs.log" }; exit 1 }
 function Ok($v, $quoi) { if ($v) { "ok      $quoi" } else { "ECHEC   $quoi"; $script:echecs++ } }
 function Barre { [W]::IsWindowVisible([W]::FindWindow('Shell_TrayWnd', [NullString]::Value)) }
 function Visible($t) { $h = [W]::FindWindow([NullString]::Value, $t); $h -ne [IntPtr]::Zero -and [W]::IsWindowVisible($h) }
@@ -26,7 +27,7 @@ function Photo($n) { $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New
 function Touches([byte[]]$k) { foreach ($x in $k) { [W]::keybd_event($x, 0, 0, 0) }; [array]::Reverse($k); foreach ($x in $k) { [W]::keybd_event($x, 0, 2, 0) } }
 function Bouton($fenetre, $nom) {
   $r = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $fenetre)); if (-not $r) { return $null }
-  $r.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $nom)) }
+  foreach ($x in $r.FindAll('Descendants', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $nom))) { if ($x.Current.ControlType -eq [Windows.Automation.ControlType]::Button -or $x.Current.ControlType -eq [Windows.Automation.ControlType]::CheckBox) { return $x } } }
 function Cliquer($fenetre, $nom) { $b = Bouton $fenetre $nom; if (-not $b) { throw "bouton introuvable : $nom" }; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
 $cfg = "$env:LOCALAPPDATA\Limpide"; $inst = "$env:LOCALAPPDATA\Programs\Limpide\Limpide.exe"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 
@@ -36,7 +37,7 @@ $avant = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true}' | Set-Content "$cfg\config.json" -Encoding ascii
 $p = Start-Process $Exe '--portable --discret' -PassThru
 Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') }) 'barre des menus et Dock affichés'
-Ok (-not (Barre)) 'barre des tâches cachée'
+Ok (Attendre { -not (Barre) } 5) 'barre des tâches cachée'; Start-Sleep 3; Ok (-not (Barre)) 'et elle le reste'
 Start-Sleep 5; Photo '1-bureau'
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json
 Ok ($c.Dock.Count -ge 3) "Dock de départ rempli : $($c.Dock -join ', ')"

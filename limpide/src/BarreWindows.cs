@@ -21,6 +21,9 @@ namespace Limpide {
       Etat(1);                       // « masquage automatique » : libère la place réservée en bas
       Natif.ShowWindow(b, 0);
       Cachee = true;
+      // L'Explorateur applique le masquage automatique un peu après, et la remontre à ce moment-là.
+      int n = 0; var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+      t.Tick += (s, e) => { Maintenir(); if (++n > 12 || !Cachee) t.Stop(); }; t.Start();
     }
 
     /// <summary>L'Explorateur la fait parfois réapparaître (menu Démarrer, notification).</summary>
