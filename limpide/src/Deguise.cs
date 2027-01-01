@@ -42,7 +42,7 @@ namespace Limpide {
     const int Defaut = -1;       // 0xFFFFFFFF : la couleur que Windows aurait mise
     static int Couleur(string cle) { var c = (Application.Current.Resources[cle] as SolidColorBrush)?.Color ?? Colors.Black; return c.R | c.G << 8 | c.B << 16; }
     static void Mettre(IntPtr h, int quoi, int v) { try { Natif.DwmSetWindowAttribute(h, quoi, ref v, 4); } catch { } }
-    public static bool EstAirPlay(string exe) => exe != null && Path.GetFileName(exe).StartsWith("uxplay", StringComparison.OrdinalIgnoreCase);
+    public static bool EstAirPlay(string exe) => exe != null && exe.Substring(exe.LastIndexOf('\\') + 1).StartsWith("uxplay", StringComparison.OrdinalIgnoreCase);   // pas Path : la cible d'une appli peut contenir n'importe quoi
     /// <summary>Appelé quand la liste des fenêtres change : chaque nouvelle venue est habillée une seule fois.</summary>
     public static void Suivre(List<Fenetre> l) {
       if (Programme.Seul != null && Programme.Seul != "Recopie") return; if (theme != Theme.Actuel.Id) { theme = Theme.Actuel.Id; foreach (var h in habillees.Keys.ToList()) Peindre(h); }

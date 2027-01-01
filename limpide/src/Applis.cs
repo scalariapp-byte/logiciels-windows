@@ -62,12 +62,12 @@ namespace Limpide {
       try {
         var d = Com.Creer("Shell.Application").Appel("NameSpace", "shell:AppsFolder");
         if (d == null) return l;
-        foreach (var x in (System.Collections.IEnumerable)d.Appel("Items")) {
+        foreach (var x in (System.Collections.IEnumerable)d.Appel("Items")) try {          // une appli bancale ne doit pas cacher les autres
           string nom = (string)x.Lire("Name"), id = (string)x.Lire("Path"), cible = "", args = "";
           try { cible = x.Appel("ExtendedProperty", "System.Link.TargetParsingPath") as string ?? ""; args = x.Appel("ExtendedProperty", "System.Link.Arguments") as string ?? ""; } catch { }
           if (id == Explorateur) cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
           if (Utile(nom, id) && !EstNotice(cible) && !Deguise.EstAirPlay(cible)) l.Add(new Appli { Id = id, Nom = nom, Cible = cible, Args = args != "", Cle = Simplifier(nom) });
-        }
+        } catch (Exception e) { Journal.Note("appli illisible", e); }
       } catch (Exception e) { Journal.Note("AppsFolder", e); }
       return l;
     }
