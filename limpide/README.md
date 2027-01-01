@@ -64,7 +64,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - La touche Windows ouvre toujours le menu Démarrer.
 - Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
 - La luminosité ne se règle que sur un écran de PC portable.
-- Limpide occupe 90 à 150 Mo de mémoire, et presque rien en processeur au repos.
+- Limpide occupe 90 à 170 Mo de mémoire, et presque rien en processeur au repos.
 
 <details>
 <summary>Compiler soi-même</summary>
