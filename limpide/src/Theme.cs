@@ -20,7 +20,7 @@ namespace Limpide {
 
     public static readonly Theme[] Tous = {
       new Theme { Id = "toile", Nom = "Toile", Detail = "Noir mat et fils blancs", Image = false, Lisible = .16, Vif = .8,
-        Normale = new[] { "#33363B", "#121316", "#2C2F34", "#3E4148", "#2EFFFFFF", "#F4F5F7" }, Choisie = Blanche,
+        Normale = new[] { "#555A62", "#24272B", "#2C2F34", "#3E4148", "#2EFFFFFF", "#F4F5F7" }, Choisie = Blanche,
         Couleurs = Palette("#F4F5F7", "#A3A7AF", "#F4F5F7", "#101114", "#17181B", "#0E0F11", "#1F2124", "#3C3F45", "#0B0C0D", "#FA151619", "#EC0C0D0F", "#F50E0F11", "#F4F5F7") },
       new Theme { Id = "trou", Nom = "Trou noir", Detail = "Lumière courbée et disque en feu", Lisible = .42, Vif = 1,
         Normale = new[] { "#3A281C", "#120A06", "#2A1C14", "#3D2A1E", "#40FFC98A", "#FFF3E4" }, Choisie = new[] { "#F0A552", "#8A3F12", "#FFD08A", "#FFEBC8", "#FFF6E6", "#241205" },
@@ -61,6 +61,12 @@ namespace Limpide {
       foreach (var c in t.Couleurs) r[c.Key] = Uni(c.Value);
       foreach (var c in Coins) r["Coin" + c] = new CornerRadius(c * t.Arrondi);
       foreach (Window w in Application.Current.Windows) Redessiner(w);
+      Alleger();
+    }
+    /// <summary>Rend la mémoire des images qui ne servent plus (ancien thème, aperçus) : sans ça, Windows la garde longtemps.</summary>
+    public static void Alleger() {
+      var t = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(2) };
+      t.Tick += (s, e) => { t.Stop(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }; t.Start();
     }
     static void Redessiner(DependencyObject o) {
       if (o is Touche || o is Toile) ((UIElement)o).InvalidateVisual();

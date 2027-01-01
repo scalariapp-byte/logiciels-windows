@@ -16,7 +16,7 @@ namespace Limpide {
     class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public Border Point; public double Ech = 1, X = double.NaN, Saut; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
-    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Border { BorderThickness = new Thickness(1) }.Arrondir(13), bulle = new Border { Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
+    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4 }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
     readonly Border trait = new Border { Width = 1, IsHitTestVisible = false }; readonly TextBlock nomBulle = UI.Texte("", 13);
     readonly List<Case> cases = new List<Case>(); readonly DispatcherTimer souris = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
     double largeur, glisse; bool dedans, anime, menuOuvert, bouge; Case tenue; Point depart; DateTime horsDepuis = DateTime.Now; TimeSpan derniere;
@@ -91,7 +91,7 @@ namespace Limpide {
 
     Case Creer(string id) {
       var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .07, Fil = id == ":applis" || id == ":corbeille" ? .35 : .8 },
-        Point = new Border { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
+        Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;
       if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);

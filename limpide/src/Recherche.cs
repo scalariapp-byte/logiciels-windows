@@ -42,7 +42,7 @@ namespace Limpide {
       var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); haut.Children.Add(ic); haut.Children.Add(g);
       liste.ItemContainerStyle = (Style)Application.Current.Resources["Liste"]; ScrollViewer.SetHorizontalScrollBarVisibility(liste, ScrollBarVisibility.Disabled); ScrollViewer.SetVerticalScrollBarVisibility(liste, ScrollBarVisibility.Hidden);
       var s = new StackPanel(); s.Children.Add(haut); s.Children.Add(liste);
-      var fond = new Border { BorderThickness = new Thickness(1), Child = Toile.Derriere(s, Toile.Fondue(1, 0, .55, 1, .62, 12)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
+      var fond = new Plaque { Ombre = 0, BorderThickness = new Thickness(1), Child = Toile.Derriere(s, Toile.Fondue(1, 0, .55, 1, .62, 12)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
       fond.Arrondir(13); fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };
@@ -136,7 +136,7 @@ namespace Limpide {
       var vide = UI.Texte("Rechercher", 15, "Gris"); vide.IsHitTestVisible = false; vide.Margin = new Thickness(3, 0, 0, 0);
       System.Windows.Automation.AutomationProperties.SetName(champ, "Rechercher une application");
       var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); var d = new DockPanel(); var ic = UI.Icone("loupe", 16, "Texte", 2); ic.Margin = new Thickness(0, 0, 8, 0); d.Children.Add(ic); d.Children.Add(g);
-      var b = new Border { Width = 280, Height = 36, BorderThickness = new Thickness(1), Padding = new Thickness(12, 0, 12, 0), Child = d, Margin = new Thickness(0, 54, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
+      var b = new Rainure { Width = 280, Height = 36, BorderThickness = new Thickness(1), Padding = new Thickness(12, 0, 12, 0), Child = d, Margin = new Thickness(0, 54, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
       b.Arrondir(9); b.SetResourceReference(Border.BorderBrushProperty, "Gris"); b.SetResourceReference(Border.BackgroundProperty, "Creux"); champ.SetResourceReference(Control.ForegroundProperty, "Texte"); champ.SetResourceReference(TextBox.CaretBrushProperty, "Texte");
       DockPanel.SetDock(b, Dock.Top);
       defile = new ScrollViewer { Content = grille, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(70, 0, 70, 30), FocusVisualStyle = null, Focusable = false };

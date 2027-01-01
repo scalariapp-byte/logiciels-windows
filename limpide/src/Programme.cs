@@ -109,7 +109,7 @@ namespace Limpide {
     public static void OuvrirLanceur() => lanceur?.Basculer();
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
     public static void OuvrirPrincipal(int page) {
-      if (principal == null) { principal = new Principal(); principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); }; principal.Show(); }
+      if (principal == null) { principal = new Principal(); principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); else Theme.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
       principal.Activate();

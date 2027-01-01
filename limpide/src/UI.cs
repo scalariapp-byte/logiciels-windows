@@ -49,7 +49,9 @@ namespace Limpide {
       if (couleur == "Blanc") p.Stroke = Brushes.White; else if (couleur == "Herite") p.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Control), 1), Path = new PropertyPath("Foreground") });
       else p.SetResourceReference(Shape.StrokeProperty, couleur);
       if (plein) p.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Stroke") { Source = p });
-      var c = new Canvas { Width = 24, Height = 24 }; c.Children.Add(p);
+      var c = new Canvas { Width = 24, Height = 24 };
+      if (double.IsNaN(taille)) c.Children.Add(new Path { Data = p.Data, Stroke = Brushes.Black, Fill = plein ? Brushes.Black : null, StrokeThickness = trait, StrokeLineJoin = PenLineJoin.Round, Opacity = .45, RenderTransform = new TranslateTransform(.5, 1.2) });
+      c.Children.Add(p);
       return new Viewbox { Width = taille, Height = taille, Child = c };
     }
 
@@ -85,7 +87,7 @@ namespace Limpide {
       return s;
     }
     public static Border Carte(UIElement contenu, double marge = 16) {
-      var b = new Border { Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) }.Arrondir(10);
+      var b = new Plaque { Padding = new Thickness(marge), Child = contenu, BorderThickness = new Thickness(1) }.Arrondir(10);
       b.SetResourceReference(Border.BackgroundProperty, "Carte"); b.SetResourceReference(Border.BorderBrushProperty, "Bord");
       return b;
     }
