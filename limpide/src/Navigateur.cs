@@ -18,11 +18,11 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace Limpide {
   /// <summary>Un onglet. Endormi ou rangé, il ne garde presque rien : son adresse, son titre, son icône.</summary>
-  sealed class Onglet { public string Url, Titre, Cible; public WebView2 Vue; public DateTime Quitte = DateTime.Now; public bool Dort, Garder, Ecrit, Charge, Tombe; public int Coupes, Descentes; public Button Touche; public TextBlock Nom; public Image Dessin; public string Adresse => Url ?? ""; }
+  sealed class Onglet { public string Url, Titre, Cible; public WebView2 Vue; public DateTime Quitte = DateTime.Now; public bool Dort, Garder, Ecrit, Charge, Tombe, Reglages; public string Script; public int Coupes, Descentes; public Button Touche; public TextBlock Nom; public Image Dessin; public string Adresse => Url ?? ""; }
 
   /// <summary>Le navigateur de Limpide. Une page d'accueil vide ne lance même pas le moteur ; un onglet quitté s'endort au bout d'une minute et rend sa mémoire au bout d'une demi-heure.</summary>
   sealed class Navigateur : Window {
-    static List<Window> Ouvertes => Programme.Navigateurs; static readonly bool essai = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") != null; static readonly int Dodo = essai ? 5 : 60, Range = essai ? 25 : 1800;       // en secondes
+    static List<Window> Ouvertes => Programme.Navigateurs; static readonly bool essai = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") != null; static int Dodo => essai ? 5 : Carnet.I.Dodo == 0 ? int.MaxValue : Carnet.I.Dodo * 60; static int Range => essai ? 25 : Carnet.I.Range == 0 ? int.MaxValue : Carnet.I.Range * 60;       // en secondes
     readonly bool prive; readonly List<Onglet> onglets = new List<Onglet>(); readonly Stack<string> fermes = new Stack<string>(); Onglet ici; CoreWebView2ControllerOptions choix;
     readonly StackPanel rangee = new StackPanel { Orientation = Orientation.Horizontal }; readonly Grid page = new Grid(), tout = new Grid(); readonly DockPanel haut, outils; readonly Border cadre;
     readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = 13.5, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 0, 6, 0) }; readonly TextBlock alerte = UI.Texte("Pas sécurisé", 12, "Gris", true), coupes = UI.Texte("", 11.5, "Herite");
@@ -56,7 +56,7 @@ namespace Limpide {
       StateChanged += (s, e) => { Ajuster(); if (ici != null) { if (WindowState == WindowState.Minimized) Poser(ici, false); else Reveiller(ici); } }; Activated += (s, e) => { if (ici?.Vue != null && !champ.IsKeyboardFocused) ici.Vue.Focus(); };
       Closing += (s, e) => { if (!prive) { var l = onglets.Where(o => o.Adresse.StartsWith("http")).Select(o => new Lieu { Url = o.Url, Titre = o.Titre }).ToList(); if (l.Count > 0) Carnet.I.Dernier = l; } noter.Stop(); Carnet.I.Ecrire(); };
       Closed += (s, e) => { veille.Stop(); Ouvertes.Remove(this); foreach (var o in onglets) Jeter(o); onglets.Clear(); page.Children.Clear(); if (Ouvertes.Count == 0) Carnet.Oublier(); Programme.FichiersFermes(); Memoire.Alleger(); };
-      Nouveau(url);
+      Nouveau(url); if (url == null && !prive && Carnet.I.Reprendre && Ouvertes.Count == 1 && Carnet.I.Dernier.Count > 0) Reprendre(Carnet.I.Dernier);
     }
     static Button Petit(string ic, string nom, Action a) { var b = UI.Bouton(UI.Icone(ic, 17, "Herite"), a, "Touche"); b.Width = b.Height = 32; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 3, 0); b.ToolTip = nom; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, nom); WindowChrome.SetIsHitTestVisibleInChrome(b, true); return b; }
 
@@ -72,10 +72,11 @@ namespace Limpide {
       if (ici != null && ici != o) { ici.Touche.SetResourceReference(StyleProperty, "Touche"); Poser(ici, false); } ici = o; o.Touche.SetResourceReference(StyleProperty, "ToucheClaire"); champ.Text = Toiles.Court(o.Adresse);
       for (int i = page.Children.Count - 1; i >= 0; i--) if (!(page.Children[i] is WebView2)) page.Children.RemoveAt(i);
       if (o.Tombe) { Erreur("Cette page s'est arrêtée", "Le reste du navigateur va bien.", "Recharger", () => { o.Tombe = false; Aller(o, o.Url); }); Etat(); return; }
-      if (o.Url == null) { Accueil(); Etat(); Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => champ.Focus())); return; } Reveiller(o); Etat();
+      if (o.Reglages && o.Url == null) { LesReglages(); Etat(); return; }
+      if (o.Url == null) { Accueil(); Etat(); Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => champ.Focus())); return; } Reveiller(o); Etat(); Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => { if (ici == o) { Focus(); o.Vue?.Focus(); } }));       // sinon le clavier resterait dans l'onglet fermé
     }
     void Fermer(Onglet o) { int i = onglets.IndexOf(o); if (i < 0) return; if (o.Url != null && !prive) fermes.Push(o.Url); onglets.RemoveAt(i); rangee.Children.Remove(o.Touche); Jeter(o); if (onglets.Count == 0) { Close(); return; } Largeurs(); if (ici == o) { ici = null; Choisir(onglets[Math.Min(i, onglets.Count - 1)]); } }
-    void Jeter(Onglet o) { var v = o.Vue; o.Vue = null; o.Dort = false; o.Charge = false; o.Descentes = 0; if (v != null) { page.Children.Remove(v); try { v.Dispose(); } catch (Exception e) { Journal.Note("onglet", e); } } }
+    void Jeter(Onglet o) { var v = o.Vue; o.Vue = null; o.Script = null; o.Dort = false; o.Charge = false; o.Descentes = 0; if (v != null) { page.Children.Remove(v); try { v.Dispose(); } catch (Exception e) { Journal.Note("onglet", e); } } }
     /// <summary>Caché, un onglet demande peu de mémoire tout de suite ; le sommeil vient ensuite.</summary>
     void Poser(Onglet o, bool vu) { if (!vu) o.Quitte = DateTime.Now; var v = o.Vue; if (v == null) return; v.Visibility = vu ? Visibility.Visible : Visibility.Collapsed; try { if (v.CoreWebView2 != null) v.CoreWebView2.MemoryUsageTargetLevel = vu ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception e) { Journal.Note("onglet", e); } }
     void Reveiller(Onglet o) { if (o != ici || WindowState == WindowState.Minimized) return; if (o.Vue == null) { if (o.Url != null && !o.Tombe) Aller(o, o.Url); return; } if (o.Dort) { o.Dort = false; try { o.Vue.CoreWebView2.Resume(); } catch { } } Poser(o, true); }
@@ -91,13 +92,13 @@ namespace Limpide {
 
     // ---- Pages ----
     async void Aller(Onglet o, string url, CoreWebView2NewWindowRequestedEventArgs demande = null, CoreWebView2Deferral attend = null) {
-      if (o == null) { attend?.Complete(); return; } o.Url = o.Cible = url; o.Tombe = false; if (o.Vue == null && (o.Titre == null || o.Titre == "Nouvel onglet")) o.Nom.Text = o.Titre = Toiles.Hote(url); if (o == ici) { for (int i = page.Children.Count - 1; i >= 0; i--) if (!(page.Children[i] is WebView2)) page.Children.RemoveAt(i); champ.Text = Toiles.Court(url); }
+      if (o == null) { attend?.Complete(); return; } o.Url = o.Cible = url; o.Tombe = o.Reglages = false; if (o.Vue == null && (o.Titre == null || o.Titre == "Nouvel onglet" || o.Titre == "Réglages")) o.Nom.Text = o.Titre = Toiles.Hote(url); if (o == ici) { for (int i = page.Children.Count - 1; i >= 0; i--) if (!(page.Children[i] is WebView2)) page.Children.RemoveAt(i); champ.Text = Toiles.Court(url); }
       try {
         if (o.Vue == null) {
           if (!Moteur.Present()) { attend?.Complete(); if (o == ici) SansMoteur(); return; }
           var env = await Moteur.Ouvrir(); if (!onglets.Contains(o) || o.Vue != null) { attend?.Complete(); return; }
           if (choix == null) { choix = env.CreateCoreWebView2ControllerOptions(); choix.IsInPrivateModeEnabled = prive; }
-          var v = new WebView2 { DefaultBackgroundColor = Fond() }; o.Vue = v; page.Children.Add(v); await v.EnsureCoreWebView2Async(env, choix); if (o.Vue != v) { attend?.Complete(); return; } Suivre(o, v.CoreWebView2, env); if (o != ici) Poser(o, false);
+          var v = new WebView2 { DefaultBackgroundColor = Fond() }; o.Vue = v; page.Children.Add(v); await v.EnsureCoreWebView2Async(env, choix); if (o.Vue != v) { attend?.Complete(); return; } Suivre(o, v.CoreWebView2, env); await Scripter(o); if (o.Vue != v) { attend?.Complete(); return; } if (o != ici) Poser(o, false);
           if (demande != null) { demande.NewWindow = v.CoreWebView2; demande.Handled = true; attend.Complete(); return; }
         }
         if (o.Dort) { o.Dort = false; o.Vue.CoreWebView2.Resume(); } if (o == ici) { Poser(o, true); o.Vue.Focus(); } o.Vue.CoreWebView2.Navigate(o.Url);
@@ -105,9 +106,11 @@ namespace Limpide {
     }
     static System.Drawing.Color Fond() { var c = (Application.Current.Resources["Fond"] as SolidColorBrush)?.Color ?? Colors.Black; return System.Drawing.Color.FromArgb(255, c.R, c.G, c.B); }
     void Suivre(Onglet o, CoreWebView2 c, CoreWebView2Environment env) {
-      c.Settings.IsPasswordAutosaveEnabled = !prive; c.Settings.IsGeneralAutofillEnabled = !prive;
+      Accorder(c); c.Settings.IsReputationCheckingRequired = true;
+      c.PermissionRequested += (s, e) => { if (e.PermissionKind == CoreWebView2PermissionKind.Notifications && Carnet.I.SansAvis) { e.State = CoreWebView2PermissionState.Deny; e.SavesInProfile = false; } };       // caméra, micro, position : le moteur demande toujours
       foreach (var p in Toiles.Pubs) foreach (var m in new[] { "*://" + p + "/*", "*://*." + p + "/*" }) c.AddWebResourceRequestedFilter(m, CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);       // le moteur ne nous demande rien pour tout le reste
       c.WebResourceRequested += (s, e) => { if (e.Request.Uri == o.Cible || !Filtre(o.Url) || !Toiles.Bloque(e.Request.Uri, o.Url)) return; e.Response = env.CreateWebResourceResponse(null, 403, "Bloqué", ""); o.Coupes++; if (o == ici) coupes.Text = "  " + o.Coupes; };
+      c.ContentLoading += (s, e) => { if (o.Vue != null) o.Vue.DefaultBackgroundColor = System.Drawing.Color.White; };       // sombre en attendant la page, puis blanc comme partout : beaucoup de sites écrivent en noir sans choisir de fond
       c.NavigationStarting += (s, e) => { o.Cible = e.Uri; o.Charge = true; o.Coupes = 0; Etat(); }; c.SourceChanged += (s, e) => { o.Url = c.Source; if (o == ici && !champ.IsKeyboardFocused) champ.Text = Toiles.Court(o.Url); Etat(); }; c.HistoryChanged += (s, e) => Etat();
       c.NavigationCompleted += (s, e) => { o.Charge = false; if (e.IsSuccess && !prive) { Carnet.I.Visiter(c.Source, c.DocumentTitle); noter.Stop(); noter.Start(); } Etat(); };
       c.DocumentTitleChanged += (s, e) => { o.Titre = c.DocumentTitle; o.Nom.Text = o.Titre; o.Touche.ToolTip = o.Titre; Etat(); };
@@ -117,10 +120,14 @@ namespace Limpide {
       c.DownloadStarting += (s, e) => { o.Descentes++; var fini = false; e.DownloadOperation.StateChanged += (q, w) => { if (!fini && e.DownloadOperation.State != CoreWebView2DownloadState.InProgress) { fini = true; o.Descentes--; } }; };
       c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited) return; if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) choix = null; Dispatcher.BeginInvoke(new Action(() => { if (!onglets.Contains(o)) return; Jeter(o); o.Tombe = true; if (o == ici) Choisir(o); })); };
     }
+    void Accorder(CoreWebView2 c) { c.Settings.IsPasswordAutosaveEnabled = c.Settings.IsGeneralAutofillEnabled = !prive && Carnet.I.MotsDePasse; c.Profile.PreferredTrackingPreventionLevel = Carnet.I.Strict ? CoreWebView2TrackingPreventionLevel.Strict : CoreWebView2TrackingPreventionLevel.Balanced; }
+    /// <summary>Pose ou retire le refus des cookies, pour les pages suivantes.</summary>
+    async Task Scripter(Onglet o) { var c = o.Vue?.CoreWebView2; if (c == null) return; if (o.Script != null) { c.RemoveScriptToExecuteOnDocumentCreated(o.Script); o.Script = null; } if (Carnet.I.Refuser) o.Script = await c.AddScriptToExecuteOnDocumentCreatedAsync(Moteur.Cookies()); }
+    static async void Appliquer() { Carnet.I.Ecrire(); foreach (Navigateur n in Ouvertes.ToList()) { foreach (var o in n.onglets.ToList()) try { if (o.Vue?.CoreWebView2 != null) { n.Accorder(o.Vue.CoreWebView2); await n.Scripter(o); } } catch (Exception e) { Journal.Note("réglages", e); } n.Etat(); } }
     void Recharger() { var o = ici; if (o?.Url == null) return; if (o.Vue?.CoreWebView2 == null) Aller(o, o.Url); else if (o.Charge) o.Vue.Stop(); else o.Vue.Reload(); }
     void Montrer() { if (ici != null) champ.Text = Toiles.Court(ici.Adresse); }
     void Etat() {
-      var c = ici?.Vue?.CoreWebView2; arriere.IsEnabled = c?.CanGoBack == true; avant.IsEnabled = c?.CanGoForward == true; relire.IsEnabled = ici?.Url != null; trait.Visibility = ici?.Charge == true ? Visibility.Visible : Visibility.Collapsed; Title = (ici?.Url == null ? "" : ici.Titre + " – ") + "Navigateur";
+      var c = ici?.Vue?.CoreWebView2; arriere.IsEnabled = c?.CanGoBack == true; avant.IsEnabled = c?.CanGoForward == true; relire.IsEnabled = ici?.Url != null; trait.Visibility = ici?.Charge == true ? Visibility.Visible : Visibility.Collapsed; Title = (ici == null || ici.Url == null && !ici.Reglages ? "" : ici.Titre + " – ") + "Navigateur";
       coupes.Text = ici?.Coupes > 0 ? "  " + ici.Coupes : ""; filtre.Opacity = Filtre(ici?.Url) ? 1 : .45; bool fav = ici?.Url != null && Carnet.I.EstFavori(ici.Url); etoile.SetResourceReference(StyleProperty, fav ? "ToucheClaire" : "Touche"); etoile.IsEnabled = ici?.Url != null;
       var u = ici?.Adresse ?? ""; alerte.Visibility = u.StartsWith("http:") && Toiles.Hote(u) != "localhost" && Toiles.Hote(u) != "127.0.0.1" ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -131,12 +138,28 @@ namespace Limpide {
       else {
         var w = new WrapPanel(); foreach (var f in Carnet.I.Favoris.Take(16)) { var t = UI.Texte(f.Titre, 13, "Herite", true); t.TextWrapping = TextWrapping.NoWrap; t.TextTrimming = TextTrimming.CharacterEllipsis; var h = UI.Texte(Toiles.Court(f.Url).Split('/')[0], 11.5, "Herite"); h.Opacity = .65; h.TextWrapping = TextWrapping.NoWrap; h.TextTrimming = TextTrimming.CharacterEllipsis; var p = new StackPanel(); p.Children.Add(t); p.Children.Add(h); var b = UI.Bouton(p, () => Aller(ici, f.Url), "Touche"); b.Width = 134; b.Height = 58; b.Margin = new Thickness(0, 0, 6, 6); b.Padding = new Thickness(11, 0, 8, 0); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.MouseRightButtonUp += (q, e) => { var m = new ContextMenu(); m.Items.Add(UI.Entree("Retirer des favoris", () => { Carnet.I.Favoris.Remove(f); Carnet.I.Ecrire(); Choisir(ici); })); m.IsOpen = true; }; w.Children.Add(b); }
         if (w.Children.Count == 0) { var t = UI.Texte("Tes favoris s'afficheront ici. Ajoute une page avec l'étoile.", 13, "Gris"); t.TextAlignment = TextAlignment.Center; s.Children.Add(t); } else s.Children.Add(w);
-        var d = Carnet.I.Dernier; if (d.Count > 0 && onglets.Count == 1 && Ouvertes.Count == 1) { var b = UI.Bouton(d.Count == 1 ? "Rouvrir l'onglet de la dernière fois" : "Rouvrir les " + d.Count + " onglets de la dernière fois", () => { var vide = ici; foreach (var l in d.ToList()) { var n = Nouveau(l.Url, false); n.Titre = l.Titre; n.Nom.Text = l.Titre ?? n.Nom.Text; } Choisir(onglets[1]); Fermer(vide); }, "Second"); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 24, 0, 0); s.Children.Add(b); }       // chaque page ne se charge que lorsqu'on y va
+        var d = Carnet.I.Dernier; if (d.Count > 0 && onglets.Count == 1 && Ouvertes.Count == 1) { var b = UI.Bouton(d.Count == 1 ? "Rouvrir l'onglet de la dernière fois" : "Rouvrir les " + d.Count + " onglets de la dernière fois", () => Reprendre(d), "Second"); b.HorizontalAlignment = HorizontalAlignment.Center; b.Margin = new Thickness(0, 24, 0, 0); s.Children.Add(b); }       // chaque page ne se charge que lorsqu'on y va
       }
       page.Children.Add(new ScrollViewer { Content = s, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
     }
+    void Reprendre(List<Lieu> d) { var vide = ici; foreach (var l in d.ToList()) { var n = Nouveau(l.Url, false); n.Titre = l.Titre; n.Nom.Text = l.Titre ?? n.Nom.Text; } Choisir(onglets[1]); Fermer(vide); }
     void Erreur(string titre, string detail, string action, Action a) { var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 440 }; var t = UI.Texte(titre, 18, "Texte", true); var d = UI.Texte(detail, 13, "Gris"); t.TextAlignment = d.TextAlignment = TextAlignment.Center; d.Margin = new Thickness(0, 6, 0, 16); var b = UI.Bouton(action, a, "Principal"); b.HorizontalAlignment = HorizontalAlignment.Center; foreach (var e in new UIElement[] { t, d, b }) s.Children.Add(e); page.Children.Add(s); }
     void SansMoteur() => Erreur("Il manque le moteur web", "Ce Windows n'a pas WebView2, le moteur de Microsoft. Il est gratuit et se met à jour tout seul.", "Installer", async () => { var o = ici; for (int i = page.Children.Count - 1; i >= 0; i--) page.Children.RemoveAt(i); var t = UI.Texte("Installation…", 15, "Gris"); t.HorizontalAlignment = HorizontalAlignment.Center; page.Children.Add(t); bool ok = false; try { ok = await MisesAJour.Ajouter("Microsoft.EdgeWebView2Runtime"); } catch (Exception e) { Journal.Note("moteur", e); } page.Children.Remove(t); if (ok || Moteur.Present()) Aller(o, o.Url); else Erreur("Pas réussi", "Vérifie ta connexion, puis réessaie.", "Réessayer", () => Aller(o, o.Url)); });
+
+    // ---- Réglages ----
+    void OuvrirReglages() { var d = onglets.FirstOrDefault(x => x.Reglages); if (d != null) { Choisir(d); return; } var o = ici?.Url == null && ici != null ? ici : Nouveau(null, false); o.Reglages = true; o.Nom.Text = o.Titre = "Réglages"; Choisir(o); }
+    void LesReglages() {
+      var c = Carnet.I; var s = new StackPanel { Width = 620, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 30) };
+      void T(string t) { var x = UI.Texte(t, 15, "Texte", true); x.Margin = new Thickness(4, 18, 0, 8); s.Children.Add(x); } void G(params UIElement[] l) => s.Children.Add(UI.Groupe(l));
+      UIElement I(string t, string d, bool v, Action<bool> f) => UI.Ligne(null, t, d, UI.Inter(v, x => { f(x); Appliquer(); }, t));
+      UIElement Choix(string t, string d, (string nom, bool oui, Action a)[] l) { var p = new StackPanel { Orientation = Orientation.Horizontal }; var b = new List<Button>(); foreach (var x in l) { Button k = null; k = UI.Bouton(x.nom, () => { x.a(); Appliquer(); foreach (var y in b) y.SetResourceReference(StyleProperty, y == k ? "ToucheClaire" : "Touche"); }, x.oui ? "ToucheClaire" : "Touche"); k.Height = 30; k.Padding = new Thickness(11, 0, 11, 0); k.Margin = new Thickness(4, 0, 0, 0); System.Windows.Automation.AutomationProperties.SetName(k, t + " : " + x.nom); b.Add(k); p.Children.Add(k); } return UI.Ligne(null, t, d, p); }
+      (string, bool, Action)[] Min(int v, Action<int> f, params int[] l) => l.Select(n => (n == 0 ? "Jamais" : n + " min", v == n, (Action)(() => f(n)))).ToArray();
+      T("Tranquillité"); G(I("Refuser les cookies", "Clique sur « Refuser » à ta place. Sans bouton pour refuser, la question reste affichée.", c.Refuser, v => c.Refuser = v), I("Bloquer les pubs et le pistage", "Les pages se chargent aussi plus vite.", !c.PasDeFiltre, v => c.PasDeFiltre = !v), I("Protection renforcée", "Bloque plus de pistage, mais certains sites peuvent mal marcher.", c.Strict, v => c.Strict = v), I("Refuser les notifications des sites", "Ils ne te poseront plus la question.", c.SansAvis, v => c.SansAvis = v));
+      T("Légèreté"); G(Choix("Endormir un onglet après", "Il ne travaille plus, sauf s'il joue du son ou télécharge.", Min(c.Dodo, n => c.Dodo = n, 1, 5, 15, 0)), Choix("Libérer sa mémoire après", "Il se recharge quand tu y reviens. Jamais si tu y as commencé un texte.", Min(c.Range, n => c.Range = n, 10, 30, 60, 0)), I("Pas de vidéo qui démarre toute seule", "Un clic suffit pour lancer. Change à la prochaine ouverture.", c.SansLecture, v => c.SansLecture = v));
+      T("Général"); G(Choix("Recherche avec", null, Toiles.Chercheurs.Select(x => (x.nom, (c.Chercheur ?? Toiles.Chercheurs[0].url) == x.url, (Action)(() => c.Chercheur = x.url))).ToArray()), I("Rouvrir mes onglets au démarrage", "Chaque page ne se charge que lorsque tu y vas.", c.Reprendre, v => c.Reprendre = v), I("Proposer de garder les mots de passe", "Ils restent sur ce PC, protégés par Windows.", c.MotsDePasse, v => c.MotsDePasse = v));
+      var bas = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 20, 0, 0) }; bas.Children.Add(UI.Bouton("Effacer les traces…", Effacer, "Second")); var li = UI.Bouton("Licence du moteur", () => MessageBox.Show(this, Moteur.Licence, "Microsoft WebView2")); li.Margin = new Thickness(10, 0, 0, 0); bas.Children.Add(li); s.Children.Add(bas);
+      page.Children.Add(new ScrollViewer { Content = s, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+    }
 
     // ---- Propositions ----
     void Proposer() { proposes = Carnet.I.Proposer(champ.Text); vise = -1; Dessiner(); idees.IsOpen = proposes.Count > 0; }
@@ -148,15 +171,14 @@ namespace Limpide {
     void Deplier(ContextMenu m, UIElement sous) { m.PlacementTarget = sous; m.Placement = PlacementMode.Bottom; m.IsOpen = true; }
     void MenuFiltre() {
       var m = new ContextMenu(); var h = Toiles.Hote(ici?.Url); var c = Carnet.I; m.Items.Add(UI.Entree(ici?.Coupes > 0 ? ici.Coupes + " demande" + (ici.Coupes > 1 ? "s" : "") + " de pub ou de pistage bloquée" + (ici.Coupes > 1 ? "s" : "") : "Rien de bloqué sur cette page", () => { }, null, false)); m.Items.Add(new Separator());
-      if (h != "") { var s = UI.Entree("Bloquer sur " + h, () => { if (!c.SansFiltre.Remove(h)) c.SansFiltre.Add(h); c.Ecrire(); Etat(); Recharger(); }); s.IsChecked = !c.SansFiltre.Contains(h); s.IsEnabled = !c.PasDeFiltre; m.Items.Add(s); } var t = UI.Entree("Bloquer partout", () => { c.PasDeFiltre = !c.PasDeFiltre; c.Ecrire(); Etat(); Recharger(); }); t.IsChecked = !c.PasDeFiltre; m.Items.Add(t); Deplier(m, filtre);
+      if (h != "") { var s = UI.Entree("Protéger sur " + h, () => { if (!c.SansFiltre.Remove(h)) c.SansFiltre.Add(h); Appliquer(); Recharger(); }); s.IsChecked = !c.SansFiltre.Contains(h); s.IsEnabled = !c.PasDeFiltre; m.Items.Add(s); } var t = UI.Entree("Bloquer pubs et pistage partout", () => { c.PasDeFiltre = !c.PasDeFiltre; Appliquer(); Recharger(); }); t.IsChecked = !c.PasDeFiltre; m.Items.Add(t); var k = UI.Entree("Refuser les cookies", () => { c.Refuser = !c.Refuser; Appliquer(); Recharger(); }); k.IsChecked = c.Refuser; m.Items.Add(k); Deplier(m, filtre);
     }
     void MenuOnglet(Onglet o) { var m = new ContextMenu(); m.Items.Add(UI.Entree("Recharger", () => { Choisir(o); Recharger(); }, "F5", o.Url != null)); m.Items.Add(UI.Entree("Dupliquer", () => Nouveau(o.Url, true, o), null, o.Url != null)); var g = UI.Entree("Ne jamais endormir", () => o.Garder = !o.Garder); g.IsChecked = o.Garder; m.Items.Add(g); m.Items.Add(new Separator()); m.Items.Add(UI.Entree("Fermer", () => Fermer(o), "Ctrl+W")); m.Items.Add(UI.Entree("Fermer les autres", () => { Choisir(o); foreach (var x in onglets.Where(x => x != o).ToList()) Fermer(x); }, null, onglets.Count > 1)); m.Placement = PlacementMode.MousePoint; m.IsOpen = true; }
     void Menu() {
       var m = new ContextMenu(); var c = ici?.Vue?.CoreWebView2; void A(string t, Action a, string k = null, bool ok = true) => m.Items.Add(UI.Entree(t, a, k, ok));
       A("Nouvel onglet", () => Nouveau(null), "Ctrl+T"); A("Nouvelle fenêtre", () => Programme.OuvrirNavigateur(null, true), "Ctrl+N"); A("Nouvelle fenêtre privée", () => Programme.OuvrirNavigateur(null, true, true), "Ctrl+Maj+N"); A("Rouvrir l'onglet fermé", Rouvrir, "Ctrl+Maj+T", fermes.Count > 0); m.Items.Add(new Separator());
       A("Téléchargements", () => c.OpenDefaultDownloadDialog(), "Ctrl+J", c != null); A("Imprimer…", () => c.ShowPrintUI(), "Ctrl+P", c != null); A("Ouvrir dans le navigateur de Windows", () => Applis.Lancer(ici.Url), null, ici?.Adresse.StartsWith("http") == true); m.Items.Add(new Separator());
-      var r = new MenuItem { Header = "Moteur de recherche" }; foreach (var x in Toiles.Chercheurs) { var e = UI.Entree(x.nom, () => { Carnet.I.Chercheur = x.url; Carnet.I.Ecrire(); }); e.IsChecked = (Carnet.I.Chercheur ?? Toiles.Chercheurs[0].url) == x.url; r.Items.Add(e); } m.Items.Add(r);
-      A("Effacer les traces…", Effacer); A("Licence du moteur", () => MessageBox.Show(this, Moteur.Licence, "Microsoft WebView2")); Deplier(m, (UIElement)outils.Children[3]);
+      A("Réglages", OuvrirReglages, "Ctrl+,"); Deplier(m, (UIElement)outils.Children[3]);
     }
     async void Effacer() {
       if (MessageBox.Show(this, "Effacer l'historique, les cookies et les fichiers gardés par les sites ?\nTu devras te reconnecter à tes comptes. Les favoris et les mots de passe restent.", "Navigateur", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
@@ -168,7 +190,7 @@ namespace Limpide {
 
     void Raccourcis(object s, KeyEventArgs e) {
       var k = e.Key == Key.System ? e.SystemKey : e.Key; var m = Keyboard.Modifiers; bool c = m == ModifierKeys.Control, cm = m == (ModifierKeys.Control | ModifierKeys.Shift); e.Handled = true; int i = onglets.IndexOf(ici), n = onglets.Count;
-      if (c && k == Key.T) Nouveau(null); else if (c && (k == Key.W || k == Key.F4)) Fermer(ici); else if (cm && k == Key.T) Rouvrir(); else if (c && k == Key.N) Programme.OuvrirNavigateur(null, true); else if (cm && k == Key.N) Programme.OuvrirNavigateur(null, true, true); else if (c && k == Key.L || m == ModifierKeys.Alt && k == Key.D || k == Key.F6) { champ.Focus(); champ.SelectAll(); } else if (c && k == Key.D) Favori();
+      if (c && k == Key.T) Nouveau(null); else if (c && (k == Key.W || k == Key.F4)) Fermer(ici); else if (cm && k == Key.T) Rouvrir(); else if (c && k == Key.N) Programme.OuvrirNavigateur(null, true); else if (cm && k == Key.N) Programme.OuvrirNavigateur(null, true, true); else if (c && k == Key.L || m == ModifierKeys.Alt && k == Key.D || k == Key.F6) { champ.Focus(); champ.SelectAll(); } else if (c && k == Key.D) Favori(); else if (c && k == Key.OemComma) OuvrirReglages();
       else if (c && k == Key.Tab) Choisir(onglets[(i + 1) % n]); else if (cm && k == Key.Tab) Choisir(onglets[(i + n - 1) % n]); else if (c && k >= Key.D1 && k <= Key.D9) Choisir(onglets[k == Key.D9 ? n - 1 : Math.Min(n - 1, k - Key.D1)]); else if (k == Key.F5 && m == 0) Recharger(); else if (m == ModifierKeys.Alt && k == Key.Left && arriere.IsEnabled) ici.Vue.GoBack(); else if (m == ModifierKeys.Alt && k == Key.Right && avant.IsEnabled) ici.Vue.GoForward(); else e.Handled = false;
     }
 

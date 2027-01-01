@@ -25,6 +25,7 @@ namespace Limpide {
   /// </summary>
   static class Moteur {
     static CoreWebView2Environment env;
+    public static string Cookies() { var t = Encoding.UTF8.GetString(Pieces.Lire("cookies.js") ?? new byte[0]); var h = Carnet.I.SansFiltre.Where(x => x.All(c => char.IsLetterOrDigit(c) || c == '.' || c == '-')); return t.Replace("__SAUF__", "[" + string.Join(",", h.Select(x => "\"" + x + "\"")) + "]"); }
     public static string Licence => Encoding.UTF8.GetString(Pieces.Lire("WebView2.txt") ?? new byte[0]);
     public static string Dossier => Path.Combine(Config.Dossier, "Navigateur");
 
@@ -37,7 +38,7 @@ namespace Limpide {
     /// <summary>Faux si Windows n'a pas le moteur (certains Windows 10 anciens).</summary>
     [MethodImpl(MethodImplOptions.NoInlining)] public static bool Present() { try { Preparer(); return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString()); } catch (WebView2RuntimeNotFoundException) { return false; } catch (Exception e) { Journal.Note("moteur", e); return false; } }
     public static async Task<CoreWebView2Environment> Ouvrir() {
-      if (env != null) return env; Preparer(); var e = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Dossier, "Donnees")); e.BrowserProcessExited += (s, x) => { if (env == s) env = null; }; return env = env ?? e;
+      if (env != null) return env; Preparer(); var e = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Dossier, "Donnees"), new CoreWebView2EnvironmentOptions(Carnet.I.SansLecture ? "--autoplay-policy=user-gesture-required" : null)); e.BrowserProcessExited += (s, x) => { if (env == s) env = null; }; return env = env ?? e;
     }
   }
 
@@ -74,6 +75,8 @@ namespace Limpide {
   /// <summary>Favoris, historique et onglets de la dernière fois, sur ce PC seulement.</summary>
   [DataContract] sealed class Carnet {
     [DataMember] public List<Lieu> Favoris = new List<Lieu>(); [DataMember] public List<Lieu> Visites = new List<Lieu>(); [DataMember] public List<Lieu> Dernier = new List<Lieu>(); [DataMember] public List<string> SansFiltre = new List<string>(); [DataMember] public string Chercheur; [DataMember] public bool PasDeFiltre;
+    [DataMember] public bool Refuser = true, SansAvis = true, SansLecture = true, MotsDePasse = true, Strict, Reprendre; [DataMember] public int Dodo = 1, Range = 30;       // minutes, 0 = jamais
+    [OnDeserializing] void Defauts(StreamingContext c) { Refuser = SansAvis = SansLecture = MotsDePasse = true; Dodo = 1; Range = 30; }       // le désérialiseur n'appelle pas le constructeur
     static Carnet un; public static Carnet I => un ?? (un = Lire()); static string Fichier => Path.Combine(Moteur.Dossier, "carnet.json");
     static Carnet Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" }) try { using (var s = File.OpenRead(f)) { var c = (Carnet)new DataContractJsonSerializer(typeof(Carnet)).ReadObject(s); c.Favoris = c.Favoris ?? new List<Lieu>(); c.Visites = c.Visites ?? new List<Lieu>(); c.Dernier = c.Dernier ?? new List<Lieu>(); c.SansFiltre = c.SansFiltre ?? new List<string>(); return c; } } catch { }

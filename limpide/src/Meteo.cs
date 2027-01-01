@@ -38,7 +38,7 @@ namespace Limpide {
 
     public static T Decoder<T>(string t) { using (var s = new MemoryStream(Encoding.UTF8.GetBytes(t))) return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(s); }
     static string Demander(string u) {
-      var r = (HttpWebRequest)WebRequest.Create(u); r.UserAgent = "Limpide"; r.Timeout = r.ReadWriteTimeout = 12000; r.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+      var r = (HttpWebRequest)WebRequest.Create(u); r.UserAgent = "Limpide"; r.Timeout = r.ReadWriteTimeout = 12000; r.AutomaticDecompression = DecompressionMethods.GZip;       // pas Deflate : .NET ne sait pas lire la variante que le service envoie
       using (var x = r.GetResponse()) using (var l = new StreamReader(x.GetResponseStream(), Encoding.UTF8)) return l.ReadToEnd();
     }
     static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);       // au kilomètre près : inutile d'en dire plus
@@ -53,7 +53,7 @@ namespace Limpide {
       try { if (File.Exists(Fichier)) { var l = File.ReadAllText(Fichier).Split(new[] { '\n' }, 2); if (l[0] == cle) { garde = l[1]; quand = File.GetLastWriteTime(Fichier); } } } catch { }
       var age = DateTime.Now - quand; if (garde != null && !forcer && age >= TimeSpan.Zero && age < TimeSpan.FromMinutes(15)) try { return (Decoder<Temps>(garde), quand, true); } catch { garde = null; }
       try { var t = Demander(Adresse(v)); var d = Decoder<Temps>(t); if (d.Maintenant == null || d.ParHeure?.Heure == null || d.ParJour?.Jour == null) throw new SerializationException("réponse incomplète"); try { Directory.CreateDirectory(Config.Dossier); File.WriteAllText(Fichier, cle + "\n" + t); } catch { } return (d, DateTime.Now, true); }
-      catch (Exception e) { Refus = (e as WebException)?.Response != null || e is SerializationException; if (garde != null && age < TimeSpan.FromDays(2)) try { return (Decoder<Temps>(garde), quand, false); } catch { } Journal.Note("météo", e); return (null, quand, false); }
+      catch (Exception e) { Refus = (e as WebException)?.Response != null || e is SerializationException; if (garde != null && age < TimeSpan.FromDays(2)) try { return (Decoder<Temps>(garde), quand, false); } catch { } if (!(e is WebException)) Journal.Note("météo", e); return (null, quand, false); }
     }
 
     /// <summary>Codes de l'Organisation météorologique mondiale.</summary>
