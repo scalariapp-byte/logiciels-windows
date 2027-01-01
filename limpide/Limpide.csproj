@@ -8,7 +8,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>Limpide</AssemblyName>
     <RootNamespace>Limpide</RootNamespace>
-    <Version>1.8.0</Version>
+    <Version>1.9.0</Version>
     <Company>MyBlackWhite</Company>
     <Product>Limpide</Product>
     <Description>Limpide</Description>
@@ -28,6 +28,11 @@
     <Resource Include="limpide.png" />
     <Resource Include="themes/*.jpg;themes/*.png" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Lecture des PDF par Windows : sert à compiler seulement, rien n'est livré avec Limpide -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.9457" PrivateAssets="all" />
+    <Reference Include="Accessibility" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />

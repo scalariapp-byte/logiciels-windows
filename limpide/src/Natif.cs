@@ -52,6 +52,7 @@ namespace Limpide {
     [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr x);
     [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, EvenementWin f, uint pid, uint tid, uint flags);
     [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr h);
+    [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint c, uint t);
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
     [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint p, IntPtr v, uint f);
     [DllImport("powrprof.dll")] public static extern bool SetSuspendState(bool hiberner, bool force, bool sansReveil);

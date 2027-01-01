@@ -73,6 +73,9 @@ namespace Limpide {
       g.Children.Add(Tuile("capture", "Capture", "Zone d'écran", false, () => { Cacher(); Natif.Touches(0x5B, 0x10, 0x53); }));
       g.Children.Add(Tuile("ecran", "Projeter", "Autre écran", false, () => { Cacher(); Natif.Touches(0x5B, 0x50); }));
       g.Children.Add(Tuile("fenetres", "Fenêtres", "Tout voir", false, () => { Cacher(); Natif.Touches(0x5B, 0x09); }));
+      g.Children.Add(Tuile("tasse", "Rester éveillé", Eveil.Actif ? "Veille empêchée" : "Désactivé", Eveil.Actif, () => { Eveil.Mettre(!Eveil.Actif); F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
+      var act = Fenetres.Active; bool dev = Fenetres.Ouvertes.Any(x => x.H == act) && Fenetres.Devant(act);
+      g.Children.Add(Tuile("epingle", "Toujours devant", Fenetres.Ouvertes.Any(x => x.H == act) ? (Fenetres.NomActif.Length > 15 ? Fenetres.NomActif.Substring(0, 14) + "…" : Fenetres.NomActif) : "Aucune fenêtre", dev, () => { Fenetres.Epingler(act); F.Hide(); ferme = DateTime.MinValue; Basculer(); }));
       s.Children.Add(g);
 
       void Glissiere(string ic, string nom, double v, Action<double> f) {

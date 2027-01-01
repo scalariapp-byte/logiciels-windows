@@ -15,10 +15,12 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Thèmes", "palette"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Thèmes", "palette"), ("Mises à jour", "maj"), ("Nettoyage", "balai"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
+
+    public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
     public Principal() {
-      Title = "Limpide"; Width = 940; Height = 660; MinWidth = 760; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
+      Title = "Limpide"; Width = 940; Height = 660; MinWidth = 760; MinHeight = 560; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
       WindowStyle = WindowStyle.None;
       WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
@@ -47,7 +49,7 @@ namespace Limpide {
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Pages[n].nom, 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, Themes, Menage, Lancements, Options, Avances, Retour }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Themes, Logiciels, Menage, Lancements, Options, Avances, Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() => Aller(page);
@@ -71,9 +73,9 @@ namespace Limpide {
         if (part >= 0) { var j = new Grid { Height = 8, Margin = new Thickness(0, 11, 0, 0) }; var f = new Rainure { CornerRadius = new CornerRadius(4) }; f.SetResourceReference(Border.BackgroundProperty, "Eteint"); j.Children.Add(f); var k = new Grid(); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(part, GridUnitType.Star) }); k.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1 - part, GridUnitType.Star) }); var p = new Jonc { CornerRadius = new CornerRadius(3), Margin = new Thickness(1) }; if (part > .9) p.Background = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C)); else p.SetResourceReference(Border.BackgroundProperty, "Accent"); k.Children.Add(p); j.Children.Add(k); x.Children.Add(j); }
         var ca = UI.Carte(x, 15); ca.Margin = new Thickness(5); if (vers > 0) { ca.Cursor = Cursors.Hand; ca.MouseLeftButtonUp += (o, e) => Aller(vers); } g.Children.Add(ca);
       }
-      try { var di = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); Chiffre("Espace libre", Nettoyage.Lisible(di.AvailableFreeSpace), "sur " + Nettoyage.Lisible(di.TotalSize), 1 - (double)di.AvailableFreeSpace / di.TotalSize, 3); } catch { }
+      try { var di = new DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)); Chiffre("Espace libre", Nettoyage.Lisible(di.AvailableFreeSpace), "sur " + Nettoyage.Lisible(di.TotalSize), 1 - (double)di.AvailableFreeSpace / di.TotalSize, Rang("Nettoyage")); } catch { }
       var m = new Natif.MEMOIRE { dwLength = 64 }; if (Natif.GlobalMemoryStatusEx(ref m) && m.Total > 0) Chiffre("Mémoire utilisée", m.dwMemoryLoad + " %", "de " + Nettoyage.Lisible((long)m.Total), m.dwMemoryLoad / 100.0, 0);
-      int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, 4);
+      int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, Rang("Démarrage"));
       s.Children.Add(g);
 
       var entete = new DockPanel { Margin = new Thickness(2, 22, 0, 9) }; var choix = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(choix, Dock.Right); entete.Children.Add(choix); entete.Children.Add(UI.Texte("Ce qui consomme le plus", 14, "Texte", true)); s.Children.Add(entete);
@@ -131,6 +133,7 @@ namespace Limpide {
         UI.Ligne(null, "Taille", null, taille),
         UI.Ligne(null, "Effet de loupe", "Les icônes grossissent sous la souris.", UI.Inter(c.Loupe, v => { c.Loupe = v; c.Ecrire(); }, "Effet de loupe")),
         UI.Ligne(null, "Aspirer les fenêtres réduites", "La fenêtre plonge dans sa touche, et en ressort quand tu la rappelles.", UI.Inter(c.Aspirer, v => { c.Aspirer = v; c.Ecrire(); Fenetres.Relire(); }, "Aspirer les fenêtres réduites")),
+        UI.Ligne(null, "Miniatures des fenêtres réduites", "Chaque fenêtre réduite reste visible en petit, à droite du Dock.", UI.Inter(c.Miniatures, v => { c.Miniatures = v; c.Ecrire(); Programme.Dock?.Relire(); }, "Miniatures des fenêtres réduites")),
         UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.Dock?.Placer(); }, "Masquer automatiquement")),
       }));
       var aide = UI.Texte("Glisse une icône pour la déplacer, ou vers le haut pour la retirer. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
@@ -146,6 +149,54 @@ namespace Limpide {
         UI.Ligne(null, "Mode léger", "Le moins de mémoire possible. Coupe-le si les animations saccadent ou pour des décors plus fins.", UI.Inter(c.Leger, v => { c.Leger = v; c.Ecrire(); Memoire.Regler(); Theme.Appliquer(c.Theme); }, "Mode léger")),
         UI.Ligne(null, "Mémoire utilisée par Limpide", "Cette fenêtre comprise : le chiffre baisse quand tu la fermes.", droite) }));
       Mesurer();
+    }
+
+    // ---- Gestes ----
+    void LesGestes(StackPanel s) {
+      var c = Config.I; Intro(s, "Ce que macOS et Linux ont depuis longtemps." + (c.BureauActif ? "" : " Ils marchent quand le bureau Limpide est activé."));
+      UIElement I(string t, string d, bool v, Action<bool> f) => UI.Ligne(null, t, d, UI.Inter(v, x => { f(x); c.Ecrire(); Gestes.Regler(); }, t));
+      s.Children.Add(UI.Groupe(new[] {
+        I("Aperçu avec Espace", "Dans l'Explorateur ou sur le bureau : photo, PDF, vidéo ou texte, sans l'ouvrir. Les flèches passent au fichier suivant.", c.Apercu, v => c.Apercu = v),
+        I("Accents par appui long", "Garde E enfoncé, puis tape le chiffre sous é, è ou ê.", c.Accents, v => c.Accents = v),
+        I("Alt + glisser", "Déplace une fenêtre en l'attrapant n'importe où. Laissé à Photoshop, Blender et aux autres logiciels de dessin, qui s'en servent.", c.AltGlisser, v => c.AltGlisser = v),
+      }));
+      Rubrique(s, "Coins de l'écran"); var noms = new[] { "En haut à gauche", "En haut à droite", "En bas à gauche", "En bas à droite" };
+      s.Children.Add(UI.Groupe(Enumerable.Range(0, 4).Select(i => {
+        string Nom() => Gestes.Actions.FirstOrDefault(a => a.id == c.LesCoins[i]).nom ?? "Rien"; Button b = null;
+        b = UI.Bouton(Nom(), () => { var m = new ContextMenu(); foreach (var a in Gestes.Actions) { var e = UI.Entree(a.nom, () => { var l = c.LesCoins; l[i] = a.id; c.Coins = string.Join(",", l); c.Ecrire(); Gestes.Regler(); b.Content = Nom(); }); e.IsChecked = a.id == c.LesCoins[i]; m.Items.Add(e); } m.PlacementTarget = b; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; }, "Second"); b.MinWidth = 170; System.Windows.Automation.AutomationProperties.SetHelpText(b, noms[i]);
+        return (UIElement)UI.Ligne(null, noms[i], null, b);
+      })));
+      var aide = UI.Texte("Pousse la souris dans le coin et attends un court instant.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
+      Rubrique(s, "Raccourcis");
+      UIElement R(string t, string d, string k) => UI.Ligne(null, t, d, UI.Texte(k, 13, "Texte", true));
+      s.Children.Add(UI.Groupe(new[] { R("Fenêtre suivante de la même appli", null, "Alt + ² (sous Échap)"), R("Toujours devant", "Garde la fenêtre au-dessus des autres. Aussi dans le menu qui porte son nom, en haut.", "Win + Ctrl + T"),
+        UI.Ligne(null, "Empêcher la veille", "Pour un long téléchargement ou un film. S'arrête tout seul sous 15 % de batterie.", UI.Inter(Eveil.Actif, Eveil.Mettre, "Empêcher la veille")) }));
+      var ecoute = UI.Texte("Ces gestes écoutent le clavier et la souris sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.", 12.5, "Gris"); ecoute.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(ecoute);
+    }
+
+    // ---- Mises à jour ----
+    static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
+    void Logiciels(StackPanel s) {
+      Intro(s, "Tous tes logiciels d'un coup, avec winget, l'outil de Microsoft. Il contacte ses serveurs seulement quand tu cliques.");
+      if (!MisesAJour.Possible) { s.Children.Add(UI.Carte(UI.Ligne(null, "winget manque sur ce PC", "Il arrive avec « Programme d'installation d'application », gratuit dans le Microsoft Store.", UI.Bouton("Ouvrir le Store", () => Applis.Lancer("ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1"), "Principal")))); return; }
+      var dit = UI.Texte("", 15, "Texte", true); var liste = new StackPanel { Margin = new Thickness(0, 14, 0, 0) }; Button chercher = null, tout = null; var etats = new Dictionary<MiseAJour, ContentControl>();
+      void Libre(bool oui) { chercher.IsEnabled = oui; tout.IsEnabled = oui && trouvees?.Count > 0; foreach (var e in etats.Values) if (e.Content is Button b) b.IsEnabled = oui; }
+      async Task Installer(List<MiseAJour> l) {
+        if (installe) return; installe = true; Libre(false); int bon = 0, n = 0;
+        foreach (var m in l) { dit.Text = $"{++n} sur {l.Count} : {m.Nom}"; etats[m].Content = UI.Texte("En cours…", 13); bool ok = false; try { ok = await MisesAJour.Installer(m); } catch (Exception e) { Journal.Note("mise à jour", e); } if (ok) { bon++; trouvees.Remove(m); } etats[m].Content = UI.Texte(ok ? "À jour" : "Pas réussi", 13, ok ? "Texte" : "Gris", ok); }
+        installe = false; dit.Text = bon == l.Count ? (bon == 1 ? "C'est à jour" : $"{bon} logiciels mis à jour") : $"{bon} sur {l.Count} mis à jour. Ferme les autres logiciels et réessaie."; Libre(true);
+      }
+      void Lister() {
+        liste.Children.Clear(); etats.Clear(); if (trouvees == null) { dit.Text = "Pas encore vérifié"; return; }
+        dit.Text = trouvees.Count == 0 ? "Tout est à jour" : trouvees.Count == 1 ? "1 mise à jour" : trouvees.Count + " mises à jour"; if (trouvees.Count == 0) return;
+        liste.Children.Add(UI.Groupe(trouvees.Select(m => { var e = new ContentControl { Focusable = false }; e.Content = UI.Bouton("Mettre à jour", () => _ = Installer(new List<MiseAJour> { m }), "Second"); etats[m] = e; return (UIElement)UI.Ligne(null, m.Nom, m.Version + "  →  " + m.Nouvelle, e); })));
+      }
+      chercher = UI.Bouton("Chercher", async () => { Libre(false); dit.Text = "Recherche…"; try { trouvees = await MisesAJour.Chercher(); Lister(); } catch (Exception e) { Journal.Note("winget", e); dit.Text = "winget n'a pas répondu. Vérifie ta connexion."; } Libre(true); }, "Second");
+      tout = UI.Bouton("Tout mettre à jour", () => _ = Installer(trouvees.ToList()), "Principal"); tout.Margin = new Thickness(8, 0, 0, 0);
+      var d = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; d.Children.Add(chercher); d.Children.Add(tout); DockPanel.SetDock(d, Dock.Right); var h = new DockPanel(); h.Children.Add(d); h.Children.Add(dit); s.Children.Add(UI.Carte(h)); s.Children.Add(liste);
+      Lister(); Libre(!installe); if (installe) dit.Text = "Mise à jour en cours…";
+      var aide = UI.Texte("Enregistre ton travail et ferme les logiciels concernés avant. Windows peut demander ton accord pour certains.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide);
+      Rubrique(s, "Windows"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Mises à jour de Windows", "Elles restent dans les Paramètres.", UI.Bouton("Ouvrir", () => Applis.Lancer("ms-settings:windowsupdate"), "Second")) }));
     }
 
     // ---- Thèmes ----

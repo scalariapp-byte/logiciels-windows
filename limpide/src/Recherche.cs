@@ -29,10 +29,13 @@ namespace Limpide {
     static readonly (string nom, string mots, string ic, Action a)[] Ordres = {
       ("Verrouiller le PC", "verrouiller bloquer", "ecran", () => Natif.LockWorkStation()), ("Mettre en veille", "veille dormir", "lune", () => Natif.SetSuspendState(false, false, false)),
       ("Éteindre le PC", "eteindre arreter", "eclair", () => Barre.Confirmer("Éteindre le PC maintenant ?", "/s /t 0")), ("Redémarrer le PC", "redemarrer relancer", "retour", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0")),
-      ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal(3)),
-      ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal(4)),
-      ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal(6)),
-      ("Changer de thème", "theme couleur style apparence toile trou noir cafe blocs maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal(2)) };
+      ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal("Nettoyage")),
+      ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal("Démarrage")),
+      ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
+      ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
+      ("Gestes et raccourcis", "gestes coins actifs apercu accents alt glisser espace", "main", () => Programme.OuvrirPrincipal("Gestes")),
+      ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal("Avancé")),
+      ("Changer de thème", "theme couleur style apparence toile trou noir cafe blocs maille jean pluie automne planche redless jeu", "palette", () => Programme.OuvrirPrincipal("Thèmes")) };
 
     readonly Action ferme; bool fini;
     public Recherche(Action ferme) {

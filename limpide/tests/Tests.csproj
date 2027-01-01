@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Tests.cs" /><Compile Include="../src/**/*.cs" />
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><Reference Include="System.Data" /><Reference Include="System.Drawing" /><Reference Include="System.Management" /><Reference Include="System.Runtime.Serialization" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.9457" PrivateAssets="all" /><Reference Include="Accessibility" /><Reference Include="UIAutomationClient" /><Reference Include="UIAutomationTypes" /><Reference Include="System.Data" /><Reference Include="System.Drawing" /><Reference Include="System.Management" /><Reference Include="System.Runtime.Serialization" />
   </ItemGroup>
 </Project>

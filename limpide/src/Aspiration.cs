@@ -60,9 +60,30 @@ namespace Limpide {
         foreach (var v in Vols.Where(v => v.Source == h).ToList()) v.Finir();
         var e = Natif.EcranPrincipal(out _);
         if (Vols.Count > 2 || r.Ri - r.L < 80 || r.B - r.T < 60 || (r.L + r.Ri) / 2 < e.Left || (r.L + r.Ri) / 2 > e.Right || r.T < e.Top - 40 || r.T > e.Bottom - 80) return false;       // plusieurs à la fois, minuscule ou sur un autre écran
-        var vol = new Vol(h, r, Programme.Dock.Cible(h), sens, apres); if (!vol.Pret) { vol.Finir(false); return false; }
+        var vol = new Vol(h, r, Programme.Dock.Cible(h, !sens), sens, apres); if (!vol.Pret) { vol.Finir(false); return false; }
         Vols.Add(vol); return true;
       } catch (Exception x) { Journal.Note("aspiration", x); return false; }
+    }
+
+    public static bool EnVol(IntPtr h) => Vols.Any(v => v.Source == h);
+
+    /// <summary>Petite vue d'une fenêtre réduite, posée sur le Dock par le compositeur de Windows : aucune image en mémoire chez nous.</summary>
+    internal class Mini {
+      readonly IntPtr f, t; readonly int sl, sh; R place; bool vue; public readonly bool Prete;
+      public Mini(IntPtr h) {
+        f = CreateWindowEx(0x08000000 | 0x80 | 0x8 | 0x20 | 0x00200000, "Static", "", unchecked((int)0x80000000), 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);       // « Static » laisse passer les clics vers le Dock
+        if (f != IntPtr.Zero && DwmRegisterThumbnail(f, h, out t) == 0 && DwmQueryThumbnailSourceSize(t, out var s) == 0 && s.L >= 200 && s.H >= 80) { sl = s.L; sh = s.H; Prete = true; }       // lancée déjà réduite, une fenêtre n'a pas encore d'image
+      }
+      /// <summary>La plus grande vue possible dans la zone donnée (en pixels), sans la déformer.</summary>
+      public void Placer(Rect z, bool visible) {
+        if (!Prete) return;
+        if (!visible) { if (vue) { vue = false; Natif.ShowWindow(f, 0); } return; }
+        double e = Math.Min(z.Width / sl, z.Height / sh), l = sl * e, h = sh * e, x = z.X + (z.Width - l) / 2, y = z.Y + (z.Height - h) / 2; var r = new R(x, y, x + l, y + h);
+        if (vue && r.Equals(place)) return;
+        var q = new Proprietes { Drapeaux = 1 | 4 | 8, Opacite = 255, Visible = 1, Dest = new R(0, 0, r.Ri - r.L, r.B - r.T) }; DwmUpdateThumbnailProperties(t, ref q);
+        Natif.SetWindowPos(f, (IntPtr)(-1), r.L, r.T, r.Ri - r.L, r.B - r.T, vue ? 0x14u : 0x50u); vue = true; place = r;
+      }
+      public void Fermer() { if (t != IntPtr.Zero) DwmUnregisterThumbnail(t); if (f != IntPtr.Zero) DestroyWindow(f); }
     }
 
     class Vol {
@@ -109,6 +130,7 @@ namespace Limpide {
         foreach (var v in tranches) DwmUnregisterThumbnail(v); if (f != IntPtr.Zero) DestroyWindow(f);
         Noter($"fini : {images} images, le dessin le plus lent {lent:0.0} ms");
         if (suite && sortie && !rendu) { rendu = true; apres?.Invoke(); }
+        Programme.Dock?.Reveiller();             // la miniature prend la suite
       }
     }
   }

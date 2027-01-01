@@ -28,7 +28,7 @@ namespace Limpide {
       Applis.Change += Relire;
       Relire();
     }
-    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Aspiration.Rendre(); }
+    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Aspiration.Rendre(); foreach (var h in Epinglees) Natif.SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4000 | 0x1 | 0x2 | 0x10); Epinglees.Clear(); }
 
     static bool EstFenetre(IntPtr h) {
       if (!Natif.IsWindowVisible(h)) return false;
@@ -56,7 +56,7 @@ namespace Limpide {
         Active = a;
         NomActif = l.FirstOrDefault(f => f.H == a) is Fenetre x ? x.Appli?.Nom ?? Applis.NomExe(x.Exe) : "Bureau";
       } else if (!Natif.IsWindow(Active)) { Active = IntPtr.Zero; NomActif = "Bureau"; }
-      PleinEcran = EstPleinEcran(a, cl, pid);
+      PleinEcran = EstPleinEcran(a, cl, pid); Gestes.Regler();
       Change?.Invoke();
     }
     /// <summary>Un jeu ou une vidéo couvre l'écran principal : nos barres doivent s'effacer.</summary>
@@ -67,6 +67,19 @@ namespace Limpide {
     }
 
     public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Aspiration.Sortir(h, () => { Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }); else Natif.SetForegroundWindow(h); }
+    // ---- Toujours devant ----
+    static readonly HashSet<IntPtr> Epinglees = new HashSet<IntPtr>();       // remises à leur place en quittant
+    public static bool Devant(IntPtr h) => (Natif.GetWindowLong(h, -20) & 8) != 0;
+    public static void Epingler(IntPtr h) {
+      if (!Ouvertes.Any(f => f.H == h)) return; bool oui = !Devant(h);
+      if (!Natif.SetWindowPos(h, (IntPtr)(oui ? -1 : -2), 0, 0, 0, 0, 0x1 | 0x2 | 0x10)) return;       // fenêtre d'administrateur
+      if (oui) Epinglees.Add(h); else Epinglees.Remove(h); Change?.Invoke();
+    }
+    /// <summary>Passe à la fenêtre suivante de la même appli.</summary>
+    public static void Suivante() {
+      var f = Ouvertes.FirstOrDefault(x => x.H == Natif.GetForegroundWindow()); if (f == null) return;
+      var l = Ouvertes.Where(x => x.Cle == f.Cle).OrderBy(x => x.H.ToInt64()).ToList(); if (l.Count > 1) Activer(l[(l.IndexOf(f) + 1) % l.Count].H);
+    }
     public static void Fermer(IntPtr h) => Natif.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
     public static void Reduire(IntPtr h) => Natif.ShowWindowAsync(h, 6);
     public static void Agrandir(IntPtr h) => Natif.ShowWindowAsync(h, Natif.IsZoomed(h) ? 9 : 3);

@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main() {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in new Action[] { Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus }) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -113,6 +113,27 @@ static class Tests {
     Directory.Delete(Config.Dossier, true); Config.Oublier();
     Ok(Theme.ParId("inconnu").Id == "toile" && Theme.ParId(null).Id == "toile", "thème inconnu : retour à Toile");
     Ok(Theme.Tous.Select(t => t.Id).Distinct().Count() == Theme.Tous.Length && Theme.Tous.All(t => t.Couleurs.Count == Theme.Tous[0].Couleurs.Count && t.Normale.Length == 6 && t.Choisie.Length == 6), "thèmes complets");
+  }
+
+  static void LesMisesAJour() {
+    var t = "\r   - \r   \\ \rNom                       ID                     Version   Disponible Source\r\n" + new string('-', 80) + "\r\n" +
+      "Mozilla Firefox (x64 fr)  Mozilla.Firefox        131.0     132.0.1    winget\r\n7-Zip 23.01 (x64)         7zip.7zip              23.01     24.08      winget\r\nUn nom très très long et… Editeur.Identifiant.T… < 1.0     2.0        winget\r\n3 mises à niveau disponibles.\r\n\r\nautre tableau\r\n";
+    var l = MisesAJour.Analyser(t); Ok(l.Count == 3 && l[0].Id == "Mozilla.Firefox" && l[0].Nouvelle == "132.0.1" && l[1].Nom == "7-Zip 23.01 (x64)" && l[2].Id.EndsWith("…") && l[2].Version == "< 1.0", "mises à jour : tableau de winget lu");
+    Ok(MisesAJour.Analyser("Aucun package installé ne correspond.").Count == 0 && MisesAJour.Analyser("").Count == 0 && MisesAJour.Analyser(null).Count == 0, "mises à jour : rien à lire");
+    Ok(!MisesAJour.Installer(new MiseAJour { Id = "x\" --all", Nom = "" }).Result, "mises à jour : identifiant douteux refusé");
+  }
+
+  static void LesApercus() {
+    var f = Path.GetTempFileName();
+    try {
+      File.WriteAllText(f, "été", new System.Text.UTF8Encoding(false)); Ok(Apercu.LireTexte(f) == "été", "aperçu : texte UTF-8");
+      File.WriteAllText(f, "été", System.Text.Encoding.Unicode); Ok(Apercu.LireTexte(f) == "été", "aperçu : texte UTF-16");
+      File.WriteAllBytes(f, new byte[] { 0xE9, 0x74, 0xE9 }); Ok(!Apercu.LireTexte(f).Contains('\uFFFD'), "aperçu : vieux texte Windows");
+      File.WriteAllText(f, new string('a', 300000)); Ok(Apercu.LireTexte(f).Length < 201000, "aperçu : gros texte coupé");
+      Ok(Apercu.LireImage(f, 100, 100) == null, "aperçu : fausse image sans plantage");
+      using (var b = new System.Drawing.Bitmap(800, 400)) b.Save(f, System.Drawing.Imaging.ImageFormat.Png); var i = Apercu.LireImage(f, 200, 200); Ok(i.Item2 == 800 && i.Item3 == 400 && i.Item1.PixelWidth == 200, "aperçu : image réduite, dimensions d'origine");
+    } finally { File.Delete(f); }
+    Ok(Config.I.LesCoins.Length == 4 && new Config { Coins = "n'importe quoi" }.LesCoins.Length == 4, "coins : toujours quatre");
   }
 
   static void Recherches() {

@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>Le Dock : applis épinglées et ouvertes, effet de loupe, glisser pour ranger.</summary>
   class DockBas {
-    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public FrameworkElement Eclat; public bool Vu; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; }
+    class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public FrameworkElement Eclat; public bool Vu; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; public Aspiration.Mini Mini; public FrameworkElement Petite; public IntPtr H; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
     readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4 }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
@@ -46,12 +46,16 @@ namespace Limpide {
     }
     public IntPtr Poignee => UI.Poignee(F);
     /// <summary>Le haut de la touche d'une fenêtre, en pixels de l'écran : c'est là qu'elle est aspirée.</summary>
-    public Rect Cible(IntPtr h) {
-      var e = Natif.EcranPrincipal(out var k); var cle = Fenetres.Ouvertes.FirstOrDefault(f => f.H == h)?.Cle; var c = cases.FirstOrDefault(x => x.Id == cle);
-      double l = T * .8, x = c == null || double.IsNaN(c.X) ? largeur / 2 : c.X + Cote(c) / 2, y = HauteurFenetre - Bas - (glisse > 0 ? 0 : HauteurFond * .62);
+    public Rect Cible(IntPtr h, bool entree) {
+      if (entree && Config.I.Miniatures) { arrive = h; Relire(); arrive = IntPtr.Zero; }
+      var e = Natif.EcranPrincipal(out var k); var cle = Fenetres.Ouvertes.FirstOrDefault(f => f.H == h)?.Cle; var c = cases.FirstOrDefault(x => x.H == h) ?? cases.FirstOrDefault(x => x.Id == cle);
+      double l = T * .8, x = c == null ? largeur / 2 : !double.IsNaN(c.X) ? c.X + Cote(c) / 2 : (largeur - Total) / 2 + cases.TakeWhile(q => q != c).Sum(q => Cote(q) + Ecart) + (Separe && !c.Epingle ? Ecart : 0) + Cote(c) / 2, y = HauteurFenetre - Bas - (glisse > 0 ? 0 : HauteurFond * .62);
       if (c != null) Enfoncer(c.Id, false);
       return new Rect(e.Left + (x - l / 2) * k, e.Bottom - (HauteurFenetre - y) * k, l * k, T * .5 * k);
     }
+    IntPtr arrive;                // fenêtre en train d'être réduite : sa miniature réserve déjà sa place
+    double Total => cases.Sum(c => Cote(c) + Ecart) - Ecart + (Separe ? Ecart : 0);
+    public void Reveiller() => Animer();
     public void Placer() {
       var e = UI.Ecran(); largeur = e.Width;
       place.Reserver(Config.I.DockAuto ? 0 : HauteurFond + Bas + 2);
@@ -61,7 +65,7 @@ namespace Limpide {
       Animer();
     }
     public void Refaire() { place.Refaire(); Placer(); }
-    public void Fermer() { souris.Stop(); CompositionTarget.Rendering -= Image; Fenetres.Change -= Relire; place.Liberer(); F.Close(); }
+    public void Fermer() { souris.Stop(); CompositionTarget.Rendering -= Image; Fenetres.Change -= Relire; place.Liberer(); foreach (var c in cases) c.Mini?.Fermer(); F.Close(); }
 
     /// <summary>Masquage automatique : le Dock revient quand la souris touche le bas de l'écran.</summary>
     void Guetter() {
@@ -75,29 +79,30 @@ namespace Limpide {
 
     // ---- Contenu ----
     public void Relire() {
-      F.Visibility = Fenetres.PleinEcran || BarreWindows.EnApercu ? Visibility.Hidden : Visibility.Visible;
+      var avant = F.Visibility; F.Visibility = Fenetres.PleinEcran || BarreWindows.EnApercu ? Visibility.Hidden : Visibility.Visible; if (avant != F.Visibility) Animer();
       if (Config.I.Dock == null) { if (Applis.Toutes.Count == 0) return; Config.I.Dock = Applis.DockDeDepart(); Config.I.Ecrire(); }
       if (bouge) return;                                     // on ne réorganise pas sous la main de l'utilisateur
       var groupes = Fenetres.Ouvertes.GroupBy(f => f.Cle).ToDictionary(g => g.Key, g => g.ToList());
       var veut = new List<(string id, string nom, bool ep)>();
       foreach (var id in Config.I.Dock) { var n = id == ":applis" ? "Applications" : id == ":limpide" ? "Limpide" : Applis.ParId(id)?.Nom; if (n != null) veut.Add((id, n, true)); }
       foreach (var g in groupes.OrderBy(g => cases.FindIndex(c => c.Id == g.Key) is int i && i >= 0 ? i : 999)) if (!Config.I.Dock.Contains(g.Key)) veut.Add((g.Key, g.Value[0].Appli?.Nom ?? Applis.NomExe(g.Value[0].Exe), false));
+      if (Config.I.Miniatures) foreach (var f in Fenetres.Ouvertes.Where(f => f.H == arrive || Natif.IsIconic(f.H)).OrderBy(f => cases.FindIndex(c => c.H == f.H) is int i && i >= 0 ? i : 999).Take(6)) { var id = ":mini:" + f.H; veut.Add((id, f.Titre, false)); groupes[id] = new List<Fenetre> { f }; }
       veut.Add((":corbeille", "Corbeille", false));
       var suite = new List<Case>();
       foreach (var v in veut) {
-        var c = cases.FirstOrDefault(x => x.Id == v.id) ?? Creer(v.id);
+        var c = cases.FirstOrDefault(x => x.Id == v.id) ?? Creer(v.id, v.id.StartsWith(":mini:") ? groupes[v.id][0] : null);
         c.Nom = v.nom; c.Epingle = v.ep; c.Fen = groupes.TryGetValue(v.id, out var l) ? l : new List<Fenetre>();
-        c.Point.Visibility = c.Fen.Count > 0 ? Visibility.Visible : Visibility.Hidden;
+        c.Point.Visibility = c.Fen.Count > 0 && c.H == IntPtr.Zero ? Visibility.Visible : Visibility.Hidden;
         System.Windows.Automation.AutomationProperties.SetName(c.Vue, c.Nom);
         suite.Add(c);
       }
-      foreach (var c in cases.Except(suite)) toile.Children.Remove(c.Vue);
+      foreach (var c in cases.Except(suite)) { toile.Children.Remove(c.Vue); c.Mini?.Fermer(); }
       bool change = !cases.SequenceEqual(suite);
       cases.Clear(); cases.AddRange(suite);
       if (change) Animer();
     }
 
-    Case Creer(string id) {
+    Case Creer(string id, Fenetre mini = null) {
       var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" ? .35 : .8 },
         Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
@@ -105,6 +110,11 @@ namespace Limpide {
       if (id == ":applis") dessin = UI.Icone("grille", double.NaN, "Texte", 1.3);
       else if (id == ":limpide") { dessin = UI.Logo(out c.Eclat); }
       else if (id == ":corbeille") dessin = UI.Icone("corbeille", double.NaN, "Texte", 1.3);
+      else if (mini != null) {
+        c.H = mini.H; c.Mini = new Aspiration.Mini(mini.H); var z = new Grid(); dessin = z;
+        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
+        if (c.Mini.Prete) c.Petite.VerticalAlignment = VerticalAlignment.Bottom; z.Children.Add(c.Petite);       // la vue au-dessus, l'icône de l'appli dessous
+      }
       else {
         var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); dessin = i;
         Applis.Icone(id, s => i.Source = s);
@@ -112,7 +122,7 @@ namespace Limpide {
       c.Touche.Child = dessin; c.Vue.Children.Add(c.Touche); c.Vue.Children.Add(c.Point);
       c.Vue.MouseLeftButtonDown += (s, e) => { tenue = c; depart = e.GetPosition(toile); bouge = false; F.CaptureMouse(); e.Handled = true; };
       c.Vue.MouseRightButtonUp += (s, e) => { Menu(c); e.Handled = true; };
-      c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) Applis.Lancer(c.Id); };
+      c.Vue.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle && c.H == IntPtr.Zero) Applis.Lancer(c.Id); };
       toile.Children.Add(c.Vue);
       return c;
     }
@@ -139,6 +149,7 @@ namespace Limpide {
       Config.I.Dock = vus; Config.I.Ecrire(); Relire(); Animer();
     }
     void Cliquer(Case c) {
+      if (c.H != IntPtr.Zero) { Fenetres.Activer(c.H); return; }
       if (c.Id == ":corbeille") { Enfoncer(c.Id, false); System.Diagnostics.Process.Start("explorer.exe", "shell:RecycleBinFolder"); return; }
       if (c.Fen.Count == 0 || c.Id == ":applis") { if (c.Id == ":applis") Enfoncer(c.Id, false); Applis.Lancer(c.Id); return; }
       if (c.Fen.Any(f => f.H == Fenetres.Active) && !Natif.IsIconic(Fenetres.Active)) {
@@ -158,7 +169,8 @@ namespace Limpide {
       var m = new ContextMenu();
       foreach (var f in c.Fen.Take(12)) m.Items.Add(UI.Entree(f.Titre, () => Fenetres.Activer(f.H)));
       if (c.Fen.Count > 0) m.Items.Add(new Separator());
-      if (c.Id == ":corbeille") { m.Items.Add(UI.Entree("Ouvrir", () => Cliquer(c))); m.Items.Add(UI.Entree("Vider la corbeille…", () => Natif.SHEmptyRecycleBin(IntPtr.Zero, null, 0))); }
+      if (c.H != IntPtr.Zero) m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(c.H)));
+      else if (c.Id == ":corbeille") { m.Items.Add(UI.Entree("Ouvrir", () => Cliquer(c))); m.Items.Add(UI.Entree("Vider la corbeille…", () => Natif.SHEmptyRecycleBin(IntPtr.Zero, null, 0))); }
       else {
         m.Items.Add(UI.Entree(c.Fen.Count > 0 && c.Id[0] != ':' ? "Nouvelle fenêtre" : "Ouvrir", () => { Applis.Lancer(c.Id); }));
         m.Items.Add(c.Epingle ? UI.Entree("Retirer du Dock", () => { Config.I.Dock.Remove(c.Id); Config.I.Ecrire(); Relire(); }) : UI.Entree("Garder dans le Dock", () => { Config.I.Dock.Add(c.Id); Config.I.Ecrire(); Relire(); }));
@@ -201,6 +213,10 @@ namespace Limpide {
         if (tire) { c.X = m.X - k / 2; calme = false; } else if (bouge || double.IsNaN(c.X)) Vers(ref c.X, x, .3); else c.X = x;
         c.Vue.Width = c.Vue.Height = k; Touche.SetOrigine(c.Touche, new Point(Toile.Coeur.X + c.X - largeur / 2, Toile.Coeur.Y - k * .45)); c.Touche.Enfoncee = c.Lance || c == tenue && !bouge;      // la toile reste fixe, les touches passent devant
         Canvas.SetLeft(c.Vue, c.X); Canvas.SetTop(c.Vue, tire ? m.Y - k / 2 : sol - Marge - 6 - k + plus);
+        if (c.Mini != null) {
+          if (c.Mini.Prete) c.Petite.Height = k * .27; var ec = Natif.EcranPrincipal(out var ek); double haut = sol - Marge - 6 - k + plus;
+          c.Mini.Placer(new Rect(ec.Left + (c.X + k * .1) * ek, ec.Bottom - (HauteurFenetre - haut - k * .1) * ek, k * .8 * ek, k * .5 * ek), F.Visibility == Visibility.Visible && glisse == 0 && Natif.IsIconic(c.H) && !Aspiration.EnVol(c.H));
+        }
         Panel.SetZIndex(c.Vue, tire ? 40 : 1); c.Vue.Opacity = tire && Retire ? .45 : 1;
         if (loupe && m.X >= x - Ecart / 2 && m.X < x + k + Ecart / 2) survol = c;
         x += k + Ecart;

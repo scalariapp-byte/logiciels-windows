@@ -16,6 +16,13 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+  public static string Classe(IntPtr h) { var s = new System.Text.StringBuilder(200); GetClassName(h, s, 200); return s.ToString(); }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, System.Text.StringBuilder l);
+  public static string Texte(IntPtr h) { var s = new System.Text.StringBuilder(2000); SendMessage(FindWindowEx(h, IntPtr.Zero, "Edit", null), 0xD, (IntPtr)2000, s); return s.ToString(); }
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
 }
@@ -32,6 +39,8 @@ function Filmer($n, $combien, [scriptblock]$lancer) {
   $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $v = @(); $q = [Diagnostics.Stopwatch]::StartNew(); $ms = @(); & $lancer
   for ($i = 0; $i -lt $combien; $i++) { $b = New-Object Drawing.Bitmap $e.Width, $e.Height; $g = [Drawing.Graphics]::FromImage($b); $ms += $q.ElapsedMilliseconds; $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $g.Dispose(); $v += $b; Start-Sleep -Milliseconds 25 }
   $p = New-Object Drawing.Bitmap 1600, (450 * [math]::Ceiling($combien / 2)); $g = [Drawing.Graphics]::FromImage($p); for ($i = 0; $i -lt $combien; $i++) { $g.DrawImage($v[$i], ($i % 2) * 800, [math]::Floor($i / 2) * 450, 800, 450); $v[$i].Dispose() }; $g.Dispose(); $p.Save("$Images\$n.png"); $p.Dispose(); "info    film $n, images à $($ms -join ', ') ms" }
+function Montrer($n) { $b = [Drawing.Image]::FromFile("$Images\$n.png"); $p = New-Object Drawing.Bitmap $b, ([int]($b.Width * .75)), ([int]($b.Height * .75)); $s = New-Object IO.MemoryStream; $c = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 55L; $p.Save($s, $c, $q); $b.Dispose(); $t = [Convert]::ToBase64String($s.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 6000) { "PHOTO $n " + $t.Substring($i, [math]::Min(6000, $t.Length - $i)) } }
+function Aller($x, $y) { $z = [Windows.Forms.Screen]::PrimaryScreen.Bounds; [W]::mouse_event(0x8001, [int]($x * 65535 / ($z.Width - 1)), [int]($y * 65535 / ($z.Height - 1)), 0, 0) }
 function Touches([byte[]]$k) { foreach ($x in $k) { [W]::keybd_event($x, 0, 0, 0) }; [array]::Reverse($k); foreach ($x in $k) { [W]::keybd_event($x, 0, 2, 0) } }
 function Bouton($fenetre, $nom) {
   $r = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $fenetre)); if (-not $r) { return $null }
@@ -76,6 +85,32 @@ Cliquer 'Limpide, barre des menus' 'Centre de contrôle'; Ok (Attendre { Visible
 [W]::SetCursorPos(900, 600) | Out-Null; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; Photo '6-menu'; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Ok (Attendre { Visible 'Toutes les applications' } 4) 'grille des applications'; Start-Sleep 3; Photo '12-applis'; Peser 'grille ouverte'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Ok (Attendre { -not (Visible 'Toutes les applications') } 4) 'la grille se ferme'; Peser 'grille refermée'
 $nb = @(Get-Process notepad -ErrorAction SilentlyContinue).Count; Cliquer 'Limpide, barre des menus' 'Menu du PC'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{DOWN}{DOWN}{ENTER}'); Attendre { Visible 'Toutes les applications' } 4 | Out-Null; Start-Sleep 1
 Cliquer 'Toutes les applications' 'Notepad'; Ok (Attendre { @(Get-Process notepad -ErrorAction SilentlyContinue).Count -gt $nb } 10) "la grille lance l'appli après avoir enfoncé sa touche"; Ok (-not (Visible 'Toutes les applications')) 'et se ferme'; Get-Process notepad | Where-Object Id -ne $n.Id | Stop-Process; Start-Sleep 1
+# ---- Gestes ----
+[W]::ShowWindow($n.MainWindowHandle, 9) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Start-Sleep 1
+Touches 0x45; Start-Sleep -Milliseconds 80; Touches 0x45; Start-Sleep 1; Ok ([W]::Texte($note) -eq 'ee') "frappe normale intacte : « $([W]::Texte($note)) »"
+[W]::keybd_event(0x45, 0, 0, 0); Start-Sleep -Milliseconds 500; 1..6 | ForEach-Object { [W]::keybd_event(0x45, 0, 0, 0); Start-Sleep -Milliseconds 40 }
+Ok (Attendre { Visible 'Accents' } 4) 'accents : proposés en gardant E enfoncé'; [W]::keybd_event(0x45, 0, 2, 0); Start-Sleep -Milliseconds 500; Photo '22-accents'; Montrer '22-accents'
+Touches 0x32; Start-Sleep 1; Ok ([W]::Texte($note) -eq "ee$([char]0xE8)") "accents : è remplace la lettre : « $([W]::Texte($note)) »"; Ok (-not (Visible 'Accents')) 'accents : refermés'
+# Alt + glisser
+[W]::GetWindowRect($note, [ref]$r) | Out-Null; $x0 = $r.L; $y0 = $r.T; Aller ($r.L + 300) ($r.T + 200); Start-Sleep -Milliseconds 200; [W]::keybd_event(0x12, 0, 0, 0); [W]::mouse_event(2, 0, 0, 0, 0); 1..8 | ForEach-Object { Aller ($x0 + 300 + 20 * $_) ($y0 + 200 + 10 * $_); Start-Sleep -Milliseconds 30 }; [W]::mouse_event(4, 0, 0, 0, 0); [W]::keybd_event(0x12, 0, 2, 0); Start-Sleep 1
+[W]::GetWindowRect($note, [ref]$r) | Out-Null; Ok ([math]::Abs($r.L - $x0 - 160) -lt 4 -and [math]::Abs($r.T - $y0 - 80) -lt 4) "Alt + glisser déplace la fenêtre ($($r.L - $x0), $($r.T - $y0))"
+# Toujours devant
+[W]::SetForegroundWindow($note) | Out-Null; Start-Sleep 1; Touches 0x5B, 0x11, 0x54; Ok (Attendre { ([W]::GetWindowLong($note, -20) -band 8) -ne 0 } 3) 'Win + Ctrl + T : toujours devant'; Start-Sleep 1; Photo '23-devant'; Touches 0x5B, 0x11, 0x54; Ok (Attendre { ([W]::GetWindowLong($note, -20) -band 8) -eq 0 } 3) 'et de nouveau normale'
+# Fenêtres d'une même appli
+$n2 = Start-Process notepad -PassThru; Attendre { $n2.Refresh(); $n2.MainWindowHandle -ne 0 } | Out-Null; Start-Sleep 2; $a1 = [W]::GetForegroundWindow(); Touches 0x12, 0xC0; Start-Sleep 1; $a2 = [W]::GetForegroundWindow(); Ok ($a1 -ne $a2 -and $a2 -in $note, $n2.MainWindowHandle) "Alt + ² passe à l'autre fenêtre de l'appli"
+# Miniatures
+[W]::ShowWindow($note, 6) | Out-Null; [W]::ShowWindow($n2.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '24-miniatures'; Montrer '24-miniatures'; Stop-Process -Id $n2.Id; [W]::ShowWindow($note, 9) | Out-Null; Start-Sleep 2
+# Coins
+Aller ($e.Width - 1) ($e.Height - 1); Ok (Attendre { [W]::Classe([W]::GetForegroundWindow()) -in 'WorkerW', 'Progman' } 4) "coin bas droit : le bureau ($([W]::Classe([W]::GetForegroundWindow())))"; Aller 500 400; Start-Sleep 1
+Aller 0 ($e.Height - 1); Start-Sleep 2; "info    coin bas gauche : $([W]::Classe([W]::GetForegroundWindow()))"; Photo '25-coin'; Montrer '25-coin'; Aller 500 400; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+# Aperçu
+$d = "$env:TEMP\apercu-limpide"; New-Item -ItemType Directory -Force $d | Out-Null; Copy-Item "$Images\1-bureau.png" "$d\1 photo.png"; 'Bonjour, ceci est un essai.' | Set-Content "$d\2 note.txt"; New-Item -ItemType Directory -Force "$d\0 dossier" | Out-Null
+$o = @('<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F 4 0 R>>>>/Contents 5 0 R>>', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>', "<</Length 47>>stream`nBT /F 40 Tf 60 700 Td (Essai du PDF Limpide) Tj ET`nendstream"); $t = "%PDF-1.4`n"; $pos = @(); $i = 1; foreach ($x in $o) { $pos += $t.Length; $t += "$i 0 obj$x`nendobj`n"; $i++ }; $xr = $t.Length; $t += "xref`n0 6`n0000000000 65535 f `n"; foreach ($x in $pos) { $t += $x.ToString('0000000000') + " 00000 n `n" }; $t += "trailer<</Size 6/Root 1 0 R>>`nstartxref`n$xr`n%%EOF"; [IO.File]::WriteAllText("$d\3 papier.pdf", $t, [Text.Encoding]::ASCII)
+Start-Process explorer "/select,`"$d\1 photo.png`""; Ok (Attendre { [W]::Classe([W]::GetForegroundWindow()) -eq 'CabinetWClass' } 15) "Explorateur ouvert"; Start-Sleep 4
+Touches 0x20; Ok (Attendre { Visible 'Aperçu' } 5) 'Espace montre la photo'; Start-Sleep 1; Photo '26-photo'; Montrer '26-photo'
+Touches 0x28; Start-Sleep 2; Photo '27-texte'; Montrer '27-texte'; Touches 0x28; Start-Sleep 3; Photo '28-pdf'; Montrer '28-pdf'; Ok (Visible 'Aperçu') 'les flèches changent de fichier'; Ok ([W]::Classe([W]::GetForegroundWindow()) -eq 'CabinetWClass') "l'Explorateur garde la main"
+Touches 0x20; Ok (Attendre { -not (Visible 'Aperçu') } 3) 'Espace referme'; (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.LocationURL -like '*apercu-limpide*' } | ForEach-Object { $_.Quit() }; Start-Sleep 1
+if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log"; Ok $false 'aucune erreur pendant les gestes' }; Peser 'après les gestes'; [W]::SetForegroundWindow($note) | Out-Null
 # Plein écran (jeu, vidéo) : les barres s'effacent
 $f = Start-Process powershell '-NoProfile -WindowStyle Hidden -Command "Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = ''PleinEcranEssai''; $f.FormBorderStyle = ''None''; $f.WindowState = ''Maximized''; $f.TopMost = $true; $f.Add_Shown({ $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.Activate() }); [Windows.Forms.Application]::Run($f)"' -PassThru
 if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'PleinEcranEssai')) | Out-Null }
@@ -86,7 +121,9 @@ Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shel
 $wa = [W]::Zone(); Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and [int]$wa.Split(',')[1] -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la fenêtre'
-$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Thèmes', 'Nettoyage', 'Démarrage', 'Windows', 'Avancé', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
+$i = 7; foreach ($x in 'Accueil', 'Bureau', 'Gestes', 'Thèmes', 'Mises à jour', 'Nettoyage', 'Démarrage', 'Windows', 'Avancé', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "page-$i"; if ($x -in 'Gestes', 'Mises à jour') { Montrer "page-$i" }; $i++ }
+Cliquer 'Limpide' 'Gestes'; Start-Sleep 1; (Bouton 'Limpide' 'Empêcher la veille').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Ok ((powercfg /requests | Out-String) -match 'Limpide') 'veille empêchée, vu par Windows'; (Bouton 'Limpide' 'Empêcher la veille').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Ok ((powercfg /requests | Out-String) -notmatch 'Limpide') 'veille de nouveau permise'
+Cliquer 'Limpide' 'Mises à jour'; Start-Sleep 1; if (Bouton 'Limpide' 'Chercher') { Cliquer 'Limpide' 'Chercher'; Start-Sleep 2; Attendre { (Bouton 'Limpide' 'Chercher').Current.IsEnabled } 120 | Out-Null; Photo '29-maj'; Montrer '29-maj' } else { 'info    pas de winget sur ce Windows' }
 $ids = [ordered]@{ 'Trou noir' = 'trou'; 'Café renversé' = 'cafe'; 'Blocs' = 'blocs'; 'Maille' = 'maille'; 'Jean noir' = 'jean'; 'Pluie' = 'pluie'; 'Automne' = 'automne'; 'Planche-contact' = 'planche'; 'Redless' = 'redless'; 'Toile' = 'toile' }
 foreach ($x in $ids.Keys) { Cliquer 'Limpide' 'Thèmes'; Start-Sleep -Milliseconds 500; Cliquer 'Limpide' "Thème $x"; Start-Sleep 1; Cliquer 'Limpide' 'Accueil'; Start-Sleep 1; Photo "theme-$($ids[$x])"; Ok ((Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json).Theme -eq $ids[$x]) "thème $x" }
 Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur pendant les changements de thème'; Peser 'après les dix thèmes, fenêtre ouverte'

@@ -12,6 +12,11 @@ namespace Limpide {
     [DataMember] public bool DockAuto;             // masque le Dock tant que la souris n'est pas en bas
     [DataMember] public bool Loupe = true;
     [DataMember] public bool Aspirer = true;       // la fenêtre réduite est aspirée par le Dock
+    [DataMember] public bool Miniatures = true;    // les fenêtres réduites restent visibles dans le Dock
+    [DataMember] public bool Apercu = true;        // Espace dans l'Explorateur
+    [DataMember] public bool Accents = true;       // appui long sur une lettre
+    [DataMember] public bool AltGlisser = true;    // déplacer une fenêtre de n'importe où
+    [DataMember] public string Coins = CoinsDeDepart;      // haut gauche, haut droite, bas gauche, bas droite
     [DataMember] public double TailleDock = 58;
     [DataMember] public string Theme = "toile";
     [DataMember] public bool Leger = true;         // le moins de mémoire possible
@@ -21,7 +26,10 @@ namespace Limpide {
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; Aspirer = true; Leger = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { Loupe = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); }
+
+    const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
+    public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }
 
     public static string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide");
     static string Fichier => Path.Combine(Dossier, "config.json");

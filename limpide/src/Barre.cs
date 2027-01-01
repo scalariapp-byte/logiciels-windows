@@ -35,6 +35,7 @@ namespace Limpide {
       cadre.Children.Add(bord); cadre.Children.Add(jauge);
       var sp = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(pile); sp.Children.Add(cadre);
       bPile = B(sp, "Batterie", () => Applis.Lancer("ms-settings:batterysaver"));
+      eveil = B(UI.Icone("tasse", 16), "Veille empêchée, cliquer pour la permettre", () => Eveil.Mettre(false)); eveil.Visibility = Visibility.Collapsed; droite.Children.Add(eveil); Eveil.Change += Veille;
       droite.Children.Add(B(UI.Icone("haut", 16), "Icônes de la barre Windows", Programme.ApercuWindows));
       droite.Children.Add(bPile);
       droite.Children.Add(B(reseau, "Réseau", () => Applis.Lancer(Reglage.Windows11 ? "ms-availablenetworks:" : "ms-settings:network")));
@@ -52,10 +53,11 @@ namespace Limpide {
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
       Fenetres.Change += Suivre; Suivre();
     }
+    Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
     void Placer() { place.Reserver(Hauteur); UI.Placer(F, 0, 0, UI.Ecran().Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
-    public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; place.Liberer(); F.Close(); }
-    void Suivre() { nom.Text = Fenetres.NomActif; F.Visibility = Fenetres.PleinEcran ? Visibility.Hidden : Visibility.Visible; }
+    public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; Eveil.Change -= Veille; place.Liberer(); F.Close(); }
+    void Suivre() { nom.Text = Fenetres.NomActif + (Fenetres.Active != IntPtr.Zero && Fenetres.Ouvertes.Any(f => f.H == Fenetres.Active) && Fenetres.Devant(Fenetres.Active) ? "  ·  devant" : ""); F.Visibility = Fenetres.PleinEcran ? Visibility.Hidden : Visibility.Visible; }
 
     static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR");
     void Horloge() {
@@ -66,6 +68,7 @@ namespace Limpide {
     }
     void Etats() {
       if (Natif.GetSystemPowerStatus(out var e) && e.Drapeau != 128 && e.Drapeau != 255 && e.Pourcent <= 100) {
+        Eveil.Surveiller(e.Secteur == 1, e.Pourcent);
         bPile.Visibility = Visibility.Visible; pile.Text = e.Pourcent + " %"; jauge.Width = 20 * e.Pourcent / 100.0;
         jauge.SetResourceReference(Shape.FillProperty, "Texte");
         if (e.Secteur == 1) jauge.Fill = new SolidColorBrush(Color.FromRgb(0x30, 0xC7, 0x54)); else if (e.Pourcent <= 20) jauge.Fill = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C));
@@ -88,6 +91,7 @@ namespace Limpide {
       A("Vue de toutes les fenêtres", () => Natif.Touches(0x5B, 0x09), "Win+Tab");
       A("Forcer à quitter…", () => Systeme("taskmgr.exe", ""), "Ctrl+Maj+Échap");
       m.Items.Add(new Separator());
+      m.Items.Add(new MenuItem { Header = "Empêcher la veille", IsChecked = Eveil.Actif }); ((MenuItem)m.Items[m.Items.Count - 1]).Click += (s, e) => Eveil.Mettre(!Eveil.Actif);
       A("Verrouiller", () => Natif.LockWorkStation(), "Win+L");
       A("Mettre en veille", () => Natif.SetSuspendState(false, false, false));
       A("Redémarrer…", () => Confirmer("Redémarrer le PC maintenant ?", "/r /t 0"));
@@ -102,6 +106,8 @@ namespace Limpide {
       m.Items.Add(UI.Entree(ok && Natif.IsZoomed(h) ? "Taille normale" : "Agrandir", () => Fenetres.Agrandir(h), "Win+↑", ok));
       m.Items.Add(UI.Entree("Moitié gauche", () => Fenetres.Ranger(h, true), "Win+←", ok));
       m.Items.Add(UI.Entree("Moitié droite", () => Fenetres.Ranger(h, false), "Win+→", ok));
+      var d = UI.Entree("Toujours devant", () => Fenetres.Epingler(h), "Win+Ctrl+T", ok); d.IsChecked = ok && Fenetres.Devant(h); m.Items.Add(d);
+      m.Items.Add(UI.Entree("Fenêtre suivante de l'appli", () => { Fenetres.Activer(h); var l = Fenetres.Ouvertes.Where(x => x.Cle == f.Cle).OrderBy(x => x.H.ToInt64()).ToList(); Fenetres.Activer(l[(l.FindIndex(x => x.H == h) + 1) % l.Count].H); }, "Alt+²", ok && Fenetres.Ouvertes.Count(x => x.Cle == f.Cle) > 1));
       m.Items.Add(new Separator());
       m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(h), "Alt+F4", ok));
       m.Items.Add(UI.Entree("Quitter " + Fenetres.NomActif, () => { foreach (var x in Fenetres.Ouvertes.Where(x => x.Cle == f.Cle)) Fenetres.Fermer(x.H); }, null, ok));

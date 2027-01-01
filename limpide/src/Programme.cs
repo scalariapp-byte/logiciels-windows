@@ -56,7 +56,7 @@ namespace Limpide {
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
         if (!Config.I.BureauActif || !discret) OuvrirPrincipal();
-        int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(int.Parse(a[p + 1]));
+        int p = Array.IndexOf(a, "--page"); if (p >= 0) OuvrirPrincipal(a[p + 1]);
       };
       app.Run();
       GC.KeepAlive(unique);
@@ -66,7 +66,7 @@ namespace Limpide {
       new Thread(() => { while (true) { e.WaitOne(); app.Dispatcher.BeginInvoke(a); } }) { IsBackground = true }.Start();
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
-      if (m == 0x312) OuvrirRecherche();
+      if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else OuvrirRecherche(); }
       else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
       return IntPtr.Zero;
     }
@@ -90,14 +90,16 @@ namespace Limpide {
       Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
       barre = new Barre(); Dock = new DockBas(); Applis.Change += Dock.Relire;
       centre = new Centre();
-      PoserRaccourci(); Memoire.Alleger();
+      PoserRaccourci(); Gestes.Regler(); Memoire.Alleger();
+      Natif.RegisterHotKey(messages.Handle, 2, 0x8 | 0x2 | 0x4000, 0x54);                                 // Win + Ctrl + T : toujours devant
+      Natif.RegisterHotKey(messages.Handle, 3, 0x1 | 0x4000, Natif.MapVirtualKey(0x29, 3));             // Alt + la touche sous Échap (²) : fenêtre suivante de l'appli
     }
     static void FermerBureau() {
       if (barre == null) return;
-      Natif.UnregisterHotKey(messages.Handle, 1); RaccourciPose = false;
+      for (int i = 1; i < 4; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
       Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
       barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
-      barre = null; Dock = null; centre = null; recherche = null; lanceur = null;
+      barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler();
       BarreWindows.Rendre();
     }
     public static void PoserRaccourci() {
@@ -111,7 +113,8 @@ namespace Limpide {
     public static void OuvrirCentre() => centre?.Basculer();
     public static void OuvrirLanceur() { if (lanceur != null) { lanceur.Fermer(); return; } if (barre == null) return; lanceur = new Lanceur(() => { lanceur = null; Memoire.Alleger(); }); lanceur.Montrer(); }
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
-    public static void OuvrirPrincipal(int page) {
+    public static void OuvrirPrincipal(string page) => OuvrirPrincipal(Principal.Rang(page));
+    static void OuvrirPrincipal(int page) {
       if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
