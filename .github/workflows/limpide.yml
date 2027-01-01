@@ -13,7 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        include:
+          - os: windows-2022
+            exe: limpide\bin\Release\net48\Limpide.exe
+          - os: windows-2025      # celui-ci essaie le zip proposé au téléchargement
+            exe: zip\Limpide.exe
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -27,15 +31,11 @@ jobs:
         run: limpide\tests\bin\Release\net48\LimpideTests.exe
       - name: Essai sur un vrai bureau Windows
         shell: powershell
-        run: limpide\tests\reel.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
+        run: |
+          Expand-Archive limpide\Limpide.zip zip
+          limpide\tests\reel.ps1 -Exe ${{ matrix.exe }} -Images images
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: images-${{ matrix.os }}
           path: images
-      - name: Captures (provisoire)
-        if: always()
-        shell: powershell
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          Get-ChildItem images\*.png | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); $t = [Convert]::ToBase64String($m.ToArray()); "IMG $($_.BaseName)"; for ($i = 0; $i -lt $t.Length; $i += 4000) { "B64 " + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) } }
