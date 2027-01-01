@@ -1,37 +1,53 @@
-<div align="center">
+<h1 align="center">Logiciels Windows</h1>
 
-# Logiciels Windows
+<p align="center">Les logiciels PC et les outils Claude Code de MyBlackWhite.</p>
 
-**Les logiciels PC et les outils Claude Code de MyBlackWhite.**
+<p align="center">
+<a href="https://discord.gg/JAg7dEp3c"><img src="docs/readme/bouton-discord.svg" width="440" alt="Rejoindre le Discord"></a>
+</p>
 
-[Voir le site](https://scalariapp-byte.github.io/) · [Essayer Assistant IA en ligne](https://scalariapp-byte.github.io/demo/) · [Page des skills](https://scalariapp-byte.github.io/skills.html)
+<br>
 
-</div>
+<p align="center">
+<img src="docs/readme/assistant-ia.webp" width="820" alt="Tableau de bord d'Assistant IA">
+</p>
 
-## [Assistant IA](assistant-ia)
+<h3 align="center"><a href="assistant-ia">Assistant IA</a></h3>
 
-Le tableau de bord de tes projets avec Claude Code et des IA locales, sur Windows 10 et 11.
+<p align="center">Le tableau de bord de tes projets avec Claude Code et des IA locales, sur Windows 10 et 11.</p>
 
-[![Aperçu d'Assistant IA](assistant-ia/docs/apercu.png)](assistant-ia)
+<p align="center">
+<a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/assistant-ia/Assistant-IA.zip"><img src="docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
+</p>
 
-[Télécharger](https://github.com/scalariapp-byte/logiciels-windows/raw/main/assistant-ia/Assistant-IA.zip) · [Installation et fonctions](assistant-ia#readme)
+<p align="center">
+<a href="https://scalariapp-byte.github.io/demo/"><img src="docs/readme/bouton-essayer.svg" width="440" alt="Essayer en ligne"></a>
+</p>
 
-## [Skills Claude Code](skills-claude)
+<br>
 
-Trois kits de commandes prêtes à l'emploi pour Claude Code :
+<p align="center">
+<img src="docs/readme/skills.webp" width="820" alt="Exemples de commandes des kits">
+</p>
 
-| Kit | Pour quoi faire | Commandes |
-|---|---|---|
-| **Appli Android** | Développer, vérifier et publier une appli | `/release`, `/verif-android`, `/play-store`… |
-| **Site Éco** | Faire évoluer un site en dépensant peu de tokens | `/eco`, `/appli`, `/fix`, `/publier`… |
-| **Idées** | Trouver des idées d'applis réalisables | `/idea` |
+<h3 align="center"><a href="skills-claude">Skills Claude Code</a></h3>
 
-[Installer un kit](skills-claude#readme)
+<p align="center">Trois kits de commandes prêtes à l'emploi : <b>Appli Android</b> pour développer et publier, <b>Site Éco</b> pour un site à petit budget de tokens, <b>Idées</b> pour trouver quoi créer.</p>
+
+<p align="center">
+<a href="skills-claude#readme"><img src="docs/readme/bouton-skills.svg" width="440" alt="Installer un kit"></a>
+</p>
 
 ## Mes autres projets
 
-[Applis Android](https://github.com/scalariapp-byte/mes-applis) · [Mes fichiers](https://github.com/scalariapp-byte/Gestionnaire-de-fichiers-android) · [Livre](https://github.com/scalariapp-byte/Livre.com) · [Écrin](https://github.com/scalariapp-byte/Youfree) · [Redless](https://github.com/scalariapp-byte/RedLess-)
+[Applis Android](https://github.com/scalariapp-byte/mes-applis) · [Mes fichiers](https://github.com/scalariapp-byte/Gestionnaire-de-fichiers-android) · [Livre](https://github.com/scalariapp-byte/Livre.com) · [Youfree](https://github.com/scalariapp-byte/Youfree) · [Redless](https://github.com/scalariapp-byte/RedLess-)
 
 ## Licence
 
 Usage personnel gratuit, redistribution et usage commercial interdits sans autorisation. Chaque dossier contient sa licence.
+
+---
+
+<p align="center">
+Fait par <b>MyBlackWhite</b> · <a href="https://scalariapp-byte.github.io/">Site</a> · <a href="https://scalariapp-byte.github.io/applis.html">Toutes les applis</a> · <a href="https://scalariapp-byte.github.io/skills.html">Page des skills</a>
+</p>
