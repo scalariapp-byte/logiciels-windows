@@ -10,6 +10,8 @@ public static class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint a, uint p, ref R r, uint f);
+  public static string Zone() { var r = new R(); SystemParametersInfo(0x30, 0, ref r, 0); return r.L + "," + r.T + "," + r.Rt + "," + r.B; }   // Screen.WorkingArea est mis en cache par .NET
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -35,7 +37,7 @@ try { Set-DisplayResolution -Width 1600 -Height 900 -Force; Start-Sleep 3 } catc
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 "Écran : $([Windows.Forms.Screen]::PrimaryScreen.Bounds)   Windows $([Environment]::OSVersion.Version)"
 Ok (Barre) 'au départ, la barre des tâches est là'
-$avant = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$avant = [W]::Zone()
 New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true}' | Set-Content "$cfg\config.json" -Encoding ascii
 $p = Start-Process $Exe '--portable --discret' -PassThru
 Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') }) 'barre des menus et Dock affichés'
@@ -62,7 +64,7 @@ Ok (Attendre { -not (Visible 'Limpide, Dock') -and -not (Visible 'Limpide, barre
 Stop-Process -Id $f.Id -Force; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') } 8) 'plein écran fini : ils reviennent'
 # L'Explorateur plante et redémarre
 Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shell_TrayWnd', [NullString]::Value) -ne [IntPtr]::Zero } 20) "l'Explorateur redémarre"; Start-Sleep 7
-$wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea; Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and $wa.Y -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
+$wa = [W]::Zone(); Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and [int]$wa.Split(',')[1] -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Nettoyage' } 8) 'le second lancement ouvre la fenêtre'
 $i = 7; foreach ($x in 'Accueil', 'Bureau', 'Nettoyage', 'Démarrage', 'Windows', 'Revenir en arrière') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "$i-page"; $i++ }
@@ -75,8 +77,8 @@ Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre {
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
 # Plantage : on tue Limpide, le gardien doit rendre la barre
-Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
-$z = Attendre { [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Equals($avant) } 8; Ok $z "zone de travail d'origine retrouvée ($([Windows.Forms.Screen]::PrimaryScreen.WorkingArea), avant $avant)"; Photo '14-rendu'
+"info    zone avant l'arrêt : $([W]::Zone())"; Stop-Process -Id $p.Id -Force; Ok (Attendre { Barre } 8) 'Limpide tué : la barre des tâches revient toute seule'
+$t0 = Get-Date; $suite = @(); while (((Get-Date) - $t0).TotalSeconds -lt 5) { $z = [W]::Zone(); if ($z -ne $suite[-1]) { $suite += $z }; Start-Sleep -Milliseconds 50 }; "info    zone après l'arrêt : $($suite -join ' > ')"; Ok ([W]::Zone() -eq $avant) "zone de travail d'origine retrouvée ($([W]::Zone()), avant $avant)"; Photo '14-rendu'
 # Installation puis désinstallation
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'
