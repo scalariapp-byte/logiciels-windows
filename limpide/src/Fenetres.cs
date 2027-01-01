@@ -23,12 +23,12 @@ namespace Limpide {
       if (garde != null) return;
       bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Relire(); };
       secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Relire(); secours.Start();
-      garde = (k, evt, h, objet, enfant, t, m) => { if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
-      foreach (var p in new[] { (0x3u, 0x3u), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
+      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
+      foreach (var p in new[] { (0x3u, 0x3u), (0xBu, 0xBu), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
       Applis.Change += Relire;
       Relire();
     }
-    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; }
+    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Aspiration.Rendre(); }
 
     static bool EstFenetre(IntPtr h) {
       if (!Natif.IsWindowVisible(h)) return false;
@@ -48,7 +48,7 @@ namespace Limpide {
     public static void Relire() {
       var l = new List<Fenetre>();
       Natif.EnumWindows((h, p) => { if (EstFenetre(h) && Natif.Titre(h) != "") { var c = Natif.Classe(h); if (c != "Progman" && c != "WorkerW") { var f = Decrire(h); if (f.Cle != "") l.Add(f); } } return true; }, IntPtr.Zero);
-      Ouvertes = l;
+      Ouvertes = l; Aspiration.Suivre(l.Select(f => f.H));
       var a = Natif.GetForegroundWindow();
       Natif.GetWindowThreadProcessId(a, out var pid);
       var cl = Natif.Classe(a);
@@ -66,7 +66,7 @@ namespace Limpide {
       return Natif.GetWindowRect(h, out var r) && r.Left <= e.Left && r.Top <= e.Top && r.Right >= e.Right && r.Bottom >= e.Bottom;
     }
 
-    public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }
+    public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Aspiration.Sortir(h, () => { Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }); else Natif.SetForegroundWindow(h); }
     public static void Fermer(IntPtr h) => Natif.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
     public static void Reduire(IntPtr h) => Natif.ShowWindowAsync(h, 6);
     public static void Agrandir(IntPtr h) => Natif.ShowWindowAsync(h, Natif.IsZoomed(h) ? 9 : 3);

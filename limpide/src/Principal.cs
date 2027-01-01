@@ -81,19 +81,26 @@ namespace Limpide {
       var tri = new List<Button>(); bool enCours = false;
       async Task Relever() {
         if (enCours) return; enCours = true;
-        try { bool cpu = parCpu; var l = await Task.Run(() => conso.Lire(cpu, 7)); if (vue.Content == s && cpu == parCpu) place.Content = UI.Groupe(l.Select(Ligne)); }
+        try { bool cpu = parCpu; bool tout = toutVoir; var l = await Task.Run(() => conso.Lire(cpu, tout ? 1000 : 7)); if (vue.Content != s || cpu != parCpu || tout != toutVoir) return;
+          if (!tout) { place.Content = UI.Groupe(l.Select(Ligne)); return; }
+          var p = new StackPanel(); bool Ecran(Gourmand x) => Fenetres.Ouvertes.Any(f => x.Exe != "" && string.Equals(f.Exe, x.Exe, StringComparison.OrdinalIgnoreCase));
+          void Bloc(string t, string aide, IEnumerable<Gourmand> q) { var g2 = q.ToList(); if (g2.Count == 0) return; Rubrique(p, $"{t} ({g2.Count})"); var a = UI.Texte(aide, 12.5, "Gris"); a.Margin = new Thickness(2, -4, 0, 9); p.Children.Add(a); p.Children.Add(UI.Groupe(g2.Select(Ligne))); }
+          Bloc("À l'écran", "Ils ont une fenêtre ouverte ou réduite.", l.Where(Ecran)); Bloc("Cachés", "Ils tournent sans fenêtre : près de l'horloge, ou sans rien montrer.", l.Where(x => !Ecran(x) && !x.Windows)); Bloc("Windows", "Ce dont Windows a besoin, et les services réservés à l'administrateur. Limpide ne propose pas de les arrêter.", l.Where(x => !Ecran(x) && x.Windows));
+          place.Content = p; }
         catch (Exception e) { Journal.Note("conso", e); } finally { enCours = false; }
       }
       foreach (var x in new[] { ("Mémoire", false), ("Processeur", true) }) {
         var b2 = UI.Bouton(x.Item1, () => { parCpu = x.Item2; Trier(); _ = Relever(); }, "Second"); b2.Height = 30; b2.Padding = new Thickness(13, 0, 13, 0); b2.Margin = new Thickness(6, 0, 0, 0); tri.Add(b2); choix.Children.Add(b2);
       }
       void Trier() { for (int i = 0; i < 2; i++) { tri[i].SetResourceReference(StyleProperty, (i == 1) == parCpu ? "Principal" : "Second"); } }
+      Button voir = null; voir = UI.Bouton("", () => { toutVoir = !toutVoir; Nommer(); _ = Relever(); }, "Second"); voir.HorizontalAlignment = HorizontalAlignment.Left; voir.Margin = new Thickness(0, 12, 0, 0);
+      void Nommer() => voir.Content = toutVoir ? "Voir seulement les plus gourmands" : "Voir tous les programmes, même cachés"; Nommer(); s.Children.Insert(s.Children.Count - 1, voir); voir.Margin = new Thickness(0, 0, 0, 10);
       Trier(); _ = Relever();
       // Suit en direct tant que la page est à l'écran ; en pause sous la souris, pour ne pas changer la ligne qu'on vise.
       var horloge = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-      horloge.Tick += (o, e) => { if (vue.Content != s || !IsVisible) { horloge.Stop(); return; } if (WindowState != WindowState.Minimized && !place.IsMouseOver) _ = Relever(); }; horloge.Start();
+      horloge.Tick += (o, e) => { if (vue.Content != s || !IsVisible) { horloge.Stop(); return; } horloge.Interval = TimeSpan.FromSeconds(toutVoir ? 8 : 3); if (WindowState != WindowState.Minimized && !place.IsMouseOver) _ = Relever(); }; horloge.Start();
     }
-    readonly Conso conso = new Conso(); bool parCpu;
+    readonly Conso conso = new Conso(); bool parCpu, toutVoir;
     static UIElement Ligne(Gourmand x) {
       FrameworkElement im;
       if (x.Exe != "") { var i = new Image { Width = 30, Height = 30 }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(x.Exe, src => i.Source = src); im = i; } else im = new Grid { Width = 30, Height = 30, Children = { UI.Icone("reglages", 22, "Gris") } };
@@ -103,6 +110,9 @@ namespace Limpide {
       var fen = x.Exe == "" ? new List<Fenetre>() : Fenetres.Ouvertes.Where(f => string.Equals(f.Exe, x.Exe, StringComparison.OrdinalIgnoreCase)).ToList();
       var fin = new Grid { Width = 92 }; d.Children.Add(fin);
       if (fen.Count > 0) { Button q = null; q = UI.Bouton("Quitter", () => { foreach (var f in fen) Fenetres.Fermer(f.H); q.IsEnabled = false; }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
+      else if (!x.Windows && !x.Pids.Contains(Process.GetCurrentProcess().Id)) { Button q = null; q = UI.Bouton("Arrêter", () => {
+          if (MessageBox.Show($"Arrêter {x.Nom} ?\nCe qu'il n'a pas enregistré sera perdu. Il pourra revenir au prochain démarrage.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+          q.IsEnabled = false; if (!Conso.Arreter(x)) MessageBox.Show($"Windows n'a pas laissé arrêter {x.Nom} : il tourne avec plus de droits que toi.", "Limpide"); }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
       return UI.Ligne(im, x.Nom, x.Detail ?? (x.Nombre > 1 ? x.Nombre + " processus" : null), d);
     }
 
@@ -120,6 +130,7 @@ namespace Limpide {
       s.Children.Add(UI.Groupe(new UIElement[] {
         UI.Ligne(null, "Taille", null, taille),
         UI.Ligne(null, "Effet de loupe", "Les icônes grossissent sous la souris.", UI.Inter(c.Loupe, v => { c.Loupe = v; c.Ecrire(); }, "Effet de loupe")),
+        UI.Ligne(null, "Aspirer les fenêtres réduites", "La fenêtre plonge dans sa touche, et en ressort quand tu la rappelles.", UI.Inter(c.Aspirer, v => { c.Aspirer = v; c.Ecrire(); Fenetres.Relire(); }, "Aspirer les fenêtres réduites")),
         UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.Dock?.Placer(); }, "Masquer automatiquement")),
       }));
       var aide = UI.Texte("Glisse une icône pour la déplacer, ou vers le haut pour la retirer. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);

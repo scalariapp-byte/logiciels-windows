@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace Limpide {
   /// <summary>Un programme et tous ses processus réunis.</summary>
-  class Gourmand { public string Image, Exe = "", Nom, Detail; public long Octets; public double Cpu; public int Nombre; }
+  class Gourmand { public string Image, Exe = "", Nom, Detail; public long Octets; public double Cpu; public int Nombre; public bool Windows; public List<long> Pids; }
 
   /// <summary>Ce qui consomme le plus, Windows compris. Les chiffres sont ceux du Gestionnaire des tâches, sans droits administrateur.</summary>
   class Conso {
@@ -51,6 +51,13 @@ namespace Limpide {
       return l;
     }
 
+    /// <summary>Arrête un programme. Chaque processus est revérifié : Windows redonne vite un numéro libéré à un autre.</summary>
+    public static bool Arreter(Gourmand g) {
+      bool ok = true;
+      foreach (var n in g.Pids) try { if (!string.Equals(Path.GetFileName(Natif.CheminProcessus((uint)n)), g.Image, StringComparison.OrdinalIgnoreCase)) continue; using (var p = Process.GetProcessById((int)n)) p.Kill(); } catch (ArgumentException) { } catch (InvalidOperationException) { } catch { ok = false; }
+      return ok;
+    }
+
     /// <summary>Les plus gourmands. Le processeur est mesuré depuis l'appel précédent ; au premier, sur une demi-seconde.</summary>
     public List<Gourmand> Lire(bool parCpu, int combien) {
       if (avant == null) { avant = Relever(); quand = DateTime.UtcNow; System.Threading.Thread.Sleep(500); }
@@ -60,7 +67,8 @@ namespace Limpide {
       var l = (parCpu ? g.OrderByDescending(x => x.g.Cpu).ThenByDescending(x => x.g.Octets) : g.OrderByDescending(x => x.g.Octets)).Take(combien).ToList();
       avant = ici; quand = t;
       foreach (var x in l) {
-        x.g.Exe = x.pids.Take(8).Select(p => Natif.CheminProcessus((uint)p)).FirstOrDefault(c => c != "") ?? "";
+        x.g.Pids = x.pids; x.g.Exe = x.pids.Take(8).Select(p => Natif.CheminProcessus((uint)p)).FirstOrDefault(c => c != "") ?? "";
+        x.g.Windows = x.g.Exe == "" || x.g.Exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase) || Connus.ContainsKey(x.g.Image) && x.g.Image != "msedge.exe";
         if (Connus.TryGetValue(x.g.Image, out var c2)) { x.g.Nom = c2.nom; x.g.Detail = c2.detail; }
         else x.g.Nom = x.g.Exe != "" ? Applis.Trouver("", x.g.Exe)?.Nom ?? Applis.NomExe(x.g.Exe) : Path.GetFileNameWithoutExtension(x.g.Image);
       }

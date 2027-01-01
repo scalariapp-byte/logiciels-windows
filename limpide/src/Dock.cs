@@ -44,6 +44,14 @@ namespace Limpide {
       Placer();
       Fenetres.Change += Relire; Relire();
     }
+    public IntPtr Poignee => UI.Poignee(F);
+    /// <summary>Le haut de la touche d'une fenêtre, en pixels de l'écran : c'est là qu'elle est aspirée.</summary>
+    public Rect Cible(IntPtr h) {
+      var e = Natif.EcranPrincipal(out var k); var cle = Fenetres.Ouvertes.FirstOrDefault(f => f.H == h)?.Cle; var c = cases.FirstOrDefault(x => x.Id == cle);
+      double l = T * .8, x = c == null || double.IsNaN(c.X) ? largeur / 2 : c.X + Cote(c) / 2, y = HauteurFenetre - Bas - (glisse > 0 ? 0 : HauteurFond * .62);
+      if (c != null) Enfoncer(c.Id, false);
+      return new Rect(e.Left + (x - l / 2) * k, e.Bottom - (HauteurFenetre - y) * k, l * k, T * .5 * k);
+    }
     public void Placer() {
       var e = UI.Ecran(); largeur = e.Width;
       place.Reserver(Config.I.DockAuto ? 0 : HauteurFond + Bas + 2);
