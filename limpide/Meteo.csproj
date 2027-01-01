@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Meteo</AssemblyName>
+    <ApplicationIcon>icones/Meteo.ico</ApplicationIcon>
+    <Product>Météo</Product>
+    <Description>Météo</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Meteo.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

@@ -88,6 +88,7 @@
 - pages de Google, DuckDuckGo, Bing et Qwant simplifiées, au choix ; les annonces sont repliées, pas retirées ;
 - mots de passe chiffrés par Windows (DPAPI), remplis seulement après un clic, sauvegarde AES-256 protégée par un code ;
 - traduction sur le PC avec le moteur et les modèles libres de Firefox : le texte des pages n'est envoyé nulle part, seule la langue (environ 30 Mo) est téléchargée chez Mozilla la première fois ;
+- extensions de la boutique Chrome : le fichier vient de Google, sa signature est vérifiée, et ses droits sont affichés avant l'ajout ;
 - mode lecture (Readability, de Mozilla) et vidéo dans un coin, qui continue une fois le navigateur fermé.
 
 Aucun navigateur ne cache tout : les sites voient l'adresse IP, et SmartScreen (Microsoft) vérifie les sites dangereux.

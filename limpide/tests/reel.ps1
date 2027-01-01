@@ -1,5 +1,5 @@
 ﻿# Lance Limpide sur un vrai bureau Windows et vérifie le comportement visible. Fait pour une machine de test.
-param([string]$Exe, [string]$Images)
+param([string]$Exe, [string]$Images, [string]$Apps = "$PSScriptRoot\..\bin")
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path $Exe).Path; New-Item -ItemType Directory -Force $Images | Out-Null; $Images = (Resolve-Path $Images).Path
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -33,6 +33,7 @@ trap { "ECHEC   ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.Exception.Mes
 function Ok($v, $quoi) { if ($v) { "ok      $quoi" } else { "ECHEC   $quoi"; $script:echecs++ } }
 function Barre { [W]::IsWindowVisible([W]::FindWindow('Shell_TrayWnd', [NullString]::Value)) }
 function Visible($t) { $h = [W]::FindWindow([NullString]::Value, $t); $h -ne [IntPtr]::Zero -and [W]::IsWindowVisible($h) }
+function Fenetres { $r = [Windows.Automation.AutomationElement]::RootElement; foreach ($f in $r.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) { $f.Current.Name; foreach ($g in $f.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)))) { $g.Current.Name } } }
 function Attendre([scriptblock]$c, $s = 15) { $f = (Get-Date).AddSeconds($s); while ((Get-Date) -lt $f) { if (& $c) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
 function Photo($n) { $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $e.Width, $e.Height; $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$Images\$n.png"); $g.Dispose(); $b.Dispose() }
 # Suite d'images d'une animation, réunies en une planche
@@ -150,9 +151,11 @@ Vers 'http://127.0.0.1:8765/connexion.html?utm_source=x&a=1&gclid=2'; Ok (Attend
 try { Cliquer 'parti – Navigateur' 'Garder'; Start-Sleep 1; Vers 'http://127.0.0.1:8765/connexion.html?b=1'; Ok (Attendre { Visible 'connexion ?b=1 – Navigateur' } 10) 'page de connexion rouverte'; Start-Sleep 2; Ok (-not (Visible 'mot secret42 – Navigateur')) 'rien de rempli sans un clic'; Photo '61-remplir'; Montrer '61-remplir'; Cliquer 'connexion ?b=1 – Navigateur' 'julie'; Ok (Attendre { Visible 'mot secret42 – Navigateur' } 5) 'mot de passe gardé, puis rempli' } catch { Ok $false "mots de passe : $_" }
 Ok ((Test-Path "$cfg\Navigateur\coffre.dat") -and -not ([IO.File]::ReadAllText("$cfg\Navigateur\coffre.dat") -match 'secret42|julie')) 'coffre chiffré sur le disque'
 Touches 0x11, 0x47; Ok (Attendre { Visible 'Nouveau groupe' } 5) 'nouveau groupe'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('Essai{ENTER}'); Start-Sleep 1; Touches 0x11, 0x10, 0x41; Start-Sleep 2; Photo '62-grille'; Montrer '62-grille'; Touches 0x11, 0x10, 0x41; Start-Sleep 1
-$ext = "$env:LOCALAPPDATA\Google\Chrome\User Data\Default\Extensions\abcdefghijklmnopabcdefghijklmnop\1.2.3_0"; New-Item -ItemType Directory -Force "$ext\_metadata", "$ext\_locales\en" | Out-Null; '{"manifest_version":3,"name":"__MSG_nom__","version":"1.2.3","default_locale":"en","action":{"default_popup":"fen.html"}}' | Set-Content "$ext\manifest.json"; '{"nom":{"message":"NordPass essai"}}' | Set-Content "$ext\_locales\en\messages.json"; '<title>faux nordpass</title>Relié' | Set-Content "$ext\fen.html"; '[]' | Set-Content "$ext\_metadata\x.json"
 Touches 0x11, 0x10, 0x50; Ok (Attendre { Visible 'Mots de passe – Navigateur' } 5) 'page des mots de passe'; Start-Sleep 1; Photo '63-mots'; Montrer '63-mots'
-try { Cliquer 'Mots de passe – Navigateur' 'Relier NordPass'; Ok (Attendre { Visible 'faux nordpass – Navigateur' } 20) 'une extension NordPass se relie'; Photo '64-nordpass'; if (Visible 'faux nordpass – Navigateur') { Touches 0x11, 0x57; Start-Sleep 1 } } catch { Ok $false "nordpass : $_" }
+try { Cliquer 'Mots de passe – Navigateur' 'Relier NordPass'; $q = Attendre { @(Fenetres | Where-Object { $_ -like 'Ajouter « NordPass*' }).Count -gt 0 } 40; Ok $q 'NordPass : la vraie extension, signature vérifiée'; Photo '64-nordpass'; Montrer '64-nordpass'; Touches 0x1B; Start-Sleep 1 } catch { Ok $false "nordpass : $_" }
+Touches 0x11, 0x54; Start-Sleep 1; Vers 'https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh'; Start-Sleep 9; Photo '80-boutique'; Montrer '80-boutique'; $n = @(Fenetres | Where-Object { $_ -like '*– Navigateur' })[0]; "info    boutique : $n"
+try { Cliquer $n 'Ajouter à Limpide'; Ok (Attendre { Visible 'Ajouter « uBlock Origin Lite » ?' } 40) 'extension téléchargée et vérifiée'; Start-Sleep 1; Photo '81-droits'; Montrer '81-droits'; Cliquer 'Ajouter « uBlock Origin Lite » ?' 'Ajouter'; Ok (Attendre { [IO.File]::ReadAllText("$cfg\Navigateur\profils.json") -like '*ddkjiahejlhfcafbddmgiahcphecmpfh*' } 15) 'extension ajoutée au profil'; Start-Sleep 4; Cliquer $n 'Extensions'; Start-Sleep 1; Touches 0x28; Start-Sleep -Milliseconds 300; Touches 0x0D; Ok (Attendre { Visible 'uBlock Origin Lite' } 10) 'la fenêtre de l''extension s''ouvre'; Start-Sleep 4; Photo '82-bulle'; Montrer '82-bulle'; Touches 0x1B; Start-Sleep 1 } catch { Ok $false "extension : $_" }
+Touches 0x11, 0x57; Start-Sleep 1
 Touches 0x11, 0x10, 0x50; Start-Sleep 1; Touches 0x11, 0x57; Start-Sleep 1
 Touches 0x11, 0x10, 0x4D; Start-Sleep 1; Photo '65-profils'; Montrer '65-profils'; Touches 0x26; Start-Sleep -Milliseconds 400; Touches 0x0D; Ok (Attendre { Visible 'Ajouter un profil' } 5) 'ajouter un profil'; Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('Travail{TAB}'); [Windows.Forms.SendKeys]::SendWait('a{@}outlook.fr{ENTER}')
 if (Attendre { Visible 'Navigateur' } 8) { Start-Sleep 2; Photo '66-travail'; Montrer '66-travail'; Vers 'http://127.0.0.1:8765/connexion.html?p=2'; Ok (Attendre { Visible 'connexion ?p=2 – Navigateur' } 20) 'second profil ouvert'; Start-Sleep 2; Ok (@(Get-ChildItem "$cfg\Navigateur\Donnees\EBWebView" -Directory | Where-Object Name -like '*p????????' | Where-Object Name -match 'p[0-9a-f]{8}$').Count -eq 1) 'second profil rangé à part'; $b = $null; try { $b = Bouton 'connexion ?p=2 – Navigateur' 'julie' } catch { }; Ok (-not $b) 'les mots de passe d''un profil ne passent pas à l''autre'
@@ -223,4 +226,12 @@ Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé
 Ok ((Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq $null -and -not (Test-Path 'HKLM:\SOFTWARE\Limpide')) 'désinstallé : réglage avancé remis'
 Ok (-not (Get-ItemProperty $run).Limpide -and -not (Test-Path $cfg)) 'désinstallé : plus aucune trace'
 if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" }
+
+# ---- Chaque appli seule, sans Limpide ----
+foreach ($x in @(@('Meteo', 'Météo'), @('Fichiers', 'Fichiers'), @('Navigateur', 'Navigateur'))) {
+  $e = Join-Path $Apps "$($x[0])\Release\net48\$($x[0]).exe"; $n = "$env:TEMP\seul\$($x[0]) essai.exe"; New-Item -ItemType Directory -Force (Split-Path $n) | Out-Null; Copy-Item $e $n; $q = Start-Process $n -PassThru
+  Ok (Attendre { Visible $x[1] } 25) "$($x[0]).exe s'ouvre seul"; Start-Sleep 3; Photo "90-$($x[0])"; Montrer "90-$($x[0])"; Ok ((Barre) -and -not (Test-Path $inst) -and -not (Get-ItemProperty $run).Limpide -and -not (Visible 'Limpide')) "$($x[0]).exe n'installe rien et laisse le bureau de Windows"; $q.Refresh(); "info    $($x[0]).exe : $([math]::Round((Get-Item $n).Length / 1MB, 1)) Mo, $([math]::Round($q.PrivateMemorySize64 / 1MB)) Mo de mémoire"
+  $r = Start-Process $n -PassThru; Ok ($r.WaitForExit(8000) -and -not $q.HasExited) "$($x[0]).exe : un seul programme à la fois"; Start-Sleep 2; for ($k = 0; $k -lt 4 -and -not $q.HasExited; $k++) { $h = [W]::FindWindow([NullString]::Value, $x[1]); if ($h -ne [IntPtr]::Zero) { [W]::PostMessage($h, 0x10, 0, 0) | Out-Null }; Start-Sleep 2 }; Ok ($q.WaitForExit(6000)) "$($x[0]).exe : fermé, plus rien ne tourne"; if (-not $q.HasExited) { $q.Kill() }
+}
+if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log"; Ok $false 'aucune erreur dans les applis seules' }
 "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }

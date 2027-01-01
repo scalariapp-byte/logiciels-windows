@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Navigateur</AssemblyName>
+    <ApplicationIcon>icones/Navigateur.ico</ApplicationIcon>
+    <Product>Navigateur</Product>
+    <Description>Navigateur</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Navigateur.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

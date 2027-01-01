@@ -17,9 +17,9 @@ namespace Limpide {
   // Encore le navigateur : glisser les onglets, vidéo dans un coin, lecture, traduction, favoris repris et moteurs de recherche au choix.
   sealed partial class Navigateur {
     // ---- Les pages de Limpide : une seule de chaque, dans un onglet ----
-    const string PReglages = "Réglages", PHistorique = "Historique", PCles = "Mots de passe", PFavoris = "Favoris", PRaccourcis = "Raccourcis clavier", PMoteur = "Moteur de recherche";
+    const string PReglages = "Réglages", PHistorique = "Historique", PCles = "Mots de passe", PFavoris = "Favoris", PRaccourcis = "Raccourcis clavier", PMoteur = "Moteur de recherche", PExtensions = "Extensions";
     void OuvrirPage(string nom) { var d = onglets.FirstOrDefault(x => x.Page == nom); if (d != null) { Choisir(d); return; } var o = ici != null && ici.Url == null && ici.Page == null ? ici : Nouveau(null, false); o.Page = nom; o.Nom.Text = o.Titre = nom; Choisir(o); }
-    void DessinerPage(string nom) { switch (nom) { case PReglages: LesReglages(); break; case PHistorique: LaListe(false); break; case PFavoris: LaListe(true); break; case PCles: LesCles(); break; case PRaccourcis: LesRaccourcis(); break; case PMoteur: LeMoteur(); break; } }
+    void DessinerPage(string nom) { switch (nom) { case PReglages: LesReglages(); break; case PHistorique: LaListe(false); break; case PFavoris: LaListe(true); break; case PCles: LesCles(); break; case PRaccourcis: LesRaccourcis(); break; case PMoteur: LeMoteur(); break; case PExtensions: LesExtensions(); break; } }
     StackPanel Feuille(string titre, string detail = null) { var s = new StackPanel { Width = 620, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 24, 0, 30) }; var t = UI.Texte(titre, 20, "Texte", true); t.Margin = new Thickness(4, 0, 0, 4); s.Children.Add(t); if (detail != null) { var d = UI.Texte(detail, 13, "Gris"); d.Margin = new Thickness(4, 0, 0, 12); s.Children.Add(d); } page.Children.Add(new ScrollViewer { Content = s, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }); return s; }
 
     void LesRaccourcis() {

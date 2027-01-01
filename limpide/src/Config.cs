@@ -54,7 +54,8 @@ namespace Limpide {
       try {
         Directory.CreateDirectory(Dossier);
         var tmp = Fichier + ".tmp";
-        using (var s = File.Create(tmp)) Json().WriteObject(s, this);
+        var c = this; if (Programme.Seul != null) { c = Lire(); c.LaVille = LaVille; }       // une appli seule ne touche qu'à sa ville : le reste est à Limpide
+        using (var s = File.Create(tmp)) Json().WriteObject(s, c);
         if (File.Exists(Fichier)) File.Replace(tmp, Fichier, Fichier + ".avant"); else File.Move(tmp, Fichier);
       } catch (Exception e) { Journal.Note("config", e); }
     }

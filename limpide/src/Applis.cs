@@ -25,10 +25,10 @@ namespace Limpide {
     static readonly ConcurrentDictionary<string, WeakReference<ImageSource>> Cache = new ConcurrentDictionary<string, WeakReference<ImageSource>>();     // faible : une icône que plus rien n'affiche est oubliée
 
     /// <summary>L'API du Bureau Windows veut un fil dédié (STA) : tout y passe, l'interface ne bloque jamais.</summary>
-    public static void Demarrer() {
+    public static void Demarrer(bool tout = true) {
       var t = new Thread(() => { foreach (var a in Travaux.GetConsumingEnumerable()) try { a(); } catch (Exception e) { Journal.Note("applis", e); } }) { IsBackground = true, Name = "applis" };
       t.SetApartmentState(ApartmentState.STA); t.Start();
-      Recharger();
+      if (tout) Recharger();
     }
     public static void Recharger() => Travaux.Add(() => {
       var l = DuSysteme();

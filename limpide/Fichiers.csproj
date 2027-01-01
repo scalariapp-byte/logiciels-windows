@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Fichiers</AssemblyName>
+    <ApplicationIcon>icones/Fichiers.ico</ApplicationIcon>
+    <Product>Fichiers</Product>
+    <Description>Fichiers</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Fichiers.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

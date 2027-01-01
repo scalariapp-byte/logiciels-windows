@@ -1,0 +1,64 @@
+<!-- Ce que Limpide et ses applis seules ont en commun : le même code, quatre programmes -->
+<Project>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- .NET Framework 4.8 : déjà présent dans Windows 10 (1903+) et 11, donc rien à installer -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Limpide</RootNamespace>
+    <Version>2.0.0</Version>
+    <Company>MyBlackWhite</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Page Include="src/Theme.xaml" />
+    <Resource Include="themes/*.jpg;themes/*.png" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Lecture des PDF par Windows : sert à compiler seulement, rien n'est livré avec Limpide -->
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.9457" PrivateAssets="all" />
+    <!-- Pour parler au moteur web de Windows ; rangé dans Limpide.exe, chargé seulement par le navigateur -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" />
+    <Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="Accessibility" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+  <!-- Météo et Fichiers n'ont pas besoin du moteur web ni du traducteur -->
+  <ItemGroup Condition="'$(AssemblyName)' == 'Limpide' Or '$(AssemblyName)' == 'Navigateur'">
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll" LogicalName="Microsoft.Web.WebView2.Core.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Wpf.dll" LogicalName="Microsoft.Web.WebView2.Wpf.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" LogicalName="WebView2Loader.x64.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-arm64/native/WebView2Loader.dll" LogicalName="WebView2Loader.arm64.dll" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x86/native/WebView2Loader.dll" LogicalName="WebView2Loader.x86.dll" />
+    <EmbeddedResource Include="src/epure.js" LogicalName="epure.js" />
+    <EmbeddedResource Include="src/cles.js" LogicalName="cles.js" />
+    <EmbeddedResource Include="src/remplir.js" LogicalName="remplir.js" />
+    <EmbeddedResource Include="src/traduire.js" LogicalName="traduire.js" />
+    <EmbeddedResource Include="src/langue.js" LogicalName="langue.js" />
+    <EmbeddedResource Include="src/lecture.js" LogicalName="lecture.js" />
+    <EmbeddedResource Include="src/traducteur.html" LogicalName="traducteur.html" />
+    <EmbeddedResource Include="tiers/bergamot.wasm.gz" LogicalName="bergamot.wasm.gz" />
+    <EmbeddedResource Include="tiers/bergamot-translator-worker.js" LogicalName="bergamot-translator-worker.js" />
+    <EmbeddedResource Include="tiers/translator-worker.js" LogicalName="translator-worker.js" />
+    <EmbeddedResource Include="tiers/Readability.js" LogicalName="Readability.js" />
+    <EmbeddedResource Include="tiers/LISEZ-MOI.txt" LogicalName="LISEZ-MOI.txt" />
+    <EmbeddedResource Include="src/cookies.js" LogicalName="cookies.js" />
+    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" LogicalName="WebView2.txt" />
+  </ItemGroup>
+</Project>

@@ -26,6 +26,7 @@ jobs:
         run: |
           dotnet build limpide/Limpide.csproj -c Release
           if ($LASTEXITCODE) { exit 1 }
+          foreach ($a in 'Navigateur', 'Meteo', 'Fichiers') { dotnet build limpide/$a.csproj -c Release; if ($LASTEXITCODE) { exit 1 } }
           dotnet build limpide/tests/Tests.csproj -c Release
       - name: Tests des suppressions, du registre et de la config
         run: limpide\tests\bin\Release\net48\LimpideTests.exe

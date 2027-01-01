@@ -94,7 +94,7 @@ namespace Limpide {
     static int Largeur(int pleine, double utile) { if (!Config.I.Leger) return 0; Natif.EcranPrincipal(out var k); return (int)Math.Min(pleine, utile * Math.Max(1, k)); }
     static ImageSource touches, fond; static string idTouches; readonly WeakReference<ImageSource> petite = new WeakReference<ImageSource>(null);
     ImageSource Lire(string quoi, int largeur) {
-      var i = new BitmapImage(); i.BeginInit(); i.UriSource = new Uri($"pack://application:,,,/Limpide;component/themes/{Id}-{quoi}.{(Png ? "png" : "jpg")}"); i.CacheOption = BitmapCacheOption.OnLoad; if (largeur > 0) i.DecodePixelWidth = largeur; i.EndInit(); i.Freeze(); return i;
+      var i = new BitmapImage(); i.BeginInit(); i.UriSource = new Uri($"pack://application:,,,/themes/{Id}-{quoi}.{(Png ? "png" : "jpg")}"); i.CacheOption = BitmapCacheOption.OnLoad; if (largeur > 0) i.DecodePixelWidth = largeur; i.EndInit(); i.Freeze(); return i;
     }
     public ImageSource Touches() {
       if (this != Actuel) { if (!petite.TryGetTarget(out var p)) petite.SetTarget(p = Image ? Lire("touches", 800) : Toile.Dessiner(.6)); return p; }     // aperçu

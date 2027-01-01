@@ -9,7 +9,7 @@ using System.Windows.Media;
 namespace Limpide {
   /// <summary>Un profil du navigateur : ses comptes, ses favoris, son historique et ses mots de passe, séparés des autres. L'adresse mail n'est qu'une étiquette, et sert à préremplir la connexion.</summary>
   [DataContract] sealed class Profil {
-    [DataMember] public string Cle = ""; [DataMember] public string Nom; [DataMember] public string Mail; [DataMember] public int Teinte; [DataMember] public bool NordPass;
+    [DataMember] public string Cle = ""; [DataMember] public string Nom; [DataMember] public string Mail; [DataMember] public int Teinte; [DataMember] public List<Extension> Extensions; [DataMember] public DateTime VuExtensions;
     /// <summary>Le premier profil garde l'emplacement d'origine.</summary>
     public string Dossier => Cle == "" ? Moteur.Dossier : Path.Combine(Moteur.Dossier, "Profils", Cle);
     public Carnet Carnet => carnet ?? (carnet = Carnet.Lire(Dossier)); Carnet carnet; public Coffre Coffre => coffre ?? (coffre = new Coffre(Dossier)); Coffre coffre;
