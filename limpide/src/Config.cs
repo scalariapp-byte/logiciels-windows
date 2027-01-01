@@ -18,6 +18,7 @@ namespace Limpide {
     [DataMember] public bool AltGlisser = true;    // déplacer une fenêtre de n'importe où
     [DataMember] public string Coins = CoinsDeDepart;      // haut gauche, haut droite, bas gauche, bas droite
     [DataMember] public List<string> Coupees = new List<string>();      // les fonctions éteintes
+    [DataMember] public Dictionary<string, string> Boutons;              // où va chaque bouton ; null = comme au début
     [DataMember] public bool NosFichiers = true;   // Win + E et les dossiers du Dock ouvrent notre explorateur
     [DataMember] public bool FichiersPoses;        // déjà proposé une fois dans le Dock
     [DataMember] public bool NavigateurPose;       // pareil pour le navigateur

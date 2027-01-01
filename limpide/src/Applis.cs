@@ -108,6 +108,7 @@ namespace Limpide {
         if (id == ":fichiers") { Programme.OuvrirFichiers(null, Fichiers.Ouvertes.Count > 0); return; }
         if (Config.I.NosFichiers && id.Length > 2 && id[1] == ':' && Directory.Exists(id)) { Programme.OuvrirFichiers(id, true); return; }
         if (id == ":navigateur") { Programme.OuvrirNavigateur(null, Programme.Navigateurs.Count > 0); return; }
+        if (id.StartsWith(":b:")) { var p = Disposition.ParDock(id); if (p != null) Disposition.Activer(p); return; }
         if (id == ":limpide") { Programme.OuvrirPrincipal(); return; }
         if (id.Length > 2 && id[1] == ':' || id.Contains("://") || id.StartsWith("ms-")) Process.Start(new ProcessStartInfo(id) { UseShellExecute = true });
         else Process.Start("explorer.exe", "shell:AppsFolder\\" + id);

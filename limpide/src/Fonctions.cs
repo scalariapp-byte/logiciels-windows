@@ -38,14 +38,14 @@ namespace Limpide {
     public static bool Active(string id) { var f = ParId(id); return f == null || (f.Lire != null ? f.Lire() : Programme.Seul == id || !Config.I.Coupees.Contains(id)); }
     public static void Mettre(Fonction f, bool oui) {
       if (f.Mettre != null) { f.Mettre(oui); return; } var c = Config.I; c.Coupees.RemoveAll(x => x == f.Id); if (!oui) c.Coupees.Add(f.Id); var d = f.Id == "Fichiers" ? ":fichiers" : f.Id == "Navigateur" ? ":navigateur" : null;
-      if (f.Id == "Fichiers") c.NosFichiers = oui; if (d != null && c.Dock != null) { c.Dock.Remove(d); if (oui) c.Dock.Insert(0, d); } c.Ecrire(); if (!oui && f.Id == "Concentration" && Calme.E.Actif != null) Calme.Mettre(null); if (!oui) Ouvertes.Where(w => w.Id == f.Id).ToList().ForEach(w => w.Close()); Gestes.Regler(); Programme.Dock?.Relire(); Programme.Veilleurs();
+      if (f.Id == "Fichiers") c.NosFichiers = oui; if (d != null && c.Dock != null) { c.Dock.Remove(d); if (oui) c.Dock.Insert(0, d); } c.Ecrire(); if (!oui && f.Id == "Concentration" && Calme.E.Actif != null) Calme.Mettre(null); if (!oui) Ouvertes.Where(w => w.Id == f.Id).ToList().ForEach(w => w.Close()); Gestes.Regler(); Programme.Dock?.Relire(); Programme.RangerBarre(); Programme.Veilleurs();
     }
 
     // ---- Les fenêtres des petites applis ----
     public static readonly List<Atelier> Ouvertes = new List<Atelier>();
     public static void Ouvrir(string id, string quoi = null) {
       var f = ParId(id); if (f?.Creer == null) { f?.Ouvrir?.Invoke(); return; } var w = Ouvertes.FirstOrDefault(x => x.Id == id); if (w == null && Programme.Seul == null && Programme.DemanderSeul(id, quoi)) return;
-      if (w == null || !string.IsNullOrEmpty(quoi)) if (f.Direct != null && f.Direct(quoi)) return; if (w == null) { w = f.Creer(quoi); w.Id = id; Ouvertes.Add(w); w.Closed += (s, e) => { Ouvertes.Remove(w); Programme.FichiersFermes(); Memoire.Alleger(); }; w.Show(); } else if (!string.IsNullOrWhiteSpace(quoi)) w.Recevoir(quoi);
+      if (w == null || !string.IsNullOrEmpty(quoi)) if (f.Direct != null && f.Direct(quoi)) return; if (w == null) { w = f.Creer(quoi); w.Id = id; Ouvertes.Add(w); w.Closed += (s, e) => { Ouvertes.Remove(w); Programme.FichiersFermes(); Memoire.Alleger(); }; Places.Suivre(w, Disposition.DockId(id)); w.Show(); } else if (!string.IsNullOrWhiteSpace(quoi)) w.Recevoir(quoi);
       if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; if (!w.IsVisible) w.Show(); Fenetres.Activer(UI.Poignee(w));
     }
     public static void Page(StackPanel s) {

@@ -23,12 +23,12 @@ namespace Limpide {
       if (garde != null) return;
       bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Relire(); };
       secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Relire(); secours.Start();
-      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
-      foreach (var p in new[] { (0x3u, 0x3u), (0xBu, 0xBu), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
-      Applis.Change += Relire;
+      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0) { if (evt == 0xA) Places.Prise(h); else if ((evt == 0x8002 || evt == 0x8018) && Places.Utile(h) && EstFenetre(h) && Natif.Classe(h) != "ApplicationFrameWindow") Places.Arrivee(Decrire(h)); } if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
+      foreach (var p in new[] { (0x3u, 0x3u), (0xAu, 0xBu), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
+      Applis.Change += Relire; Places.Commencer();
       Relire();
     }
-    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Aspiration.Rendre(); foreach (var h in Epinglees) Natif.SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4000 | 0x1 | 0x2 | 0x10); Epinglees.Clear(); }
+    public static void Arreter() { foreach (var h in Crochets) Natif.UnhookWinEvent(h); Crochets.Clear(); bientot?.Stop(); secours?.Stop(); Applis.Change -= Relire; garde = null; Places.Finir(); Aspiration.Rendre(); foreach (var h in Epinglees) Natif.SetWindowPos(h, (IntPtr)(-2), 0, 0, 0, 0, 0x4000 | 0x1 | 0x2 | 0x10); Epinglees.Clear(); }
 
     static bool EstFenetre(IntPtr h) {
       if (!Natif.IsWindowVisible(h)) return false;
@@ -40,10 +40,14 @@ namespace Limpide {
     }
     /// <summary>Les fenêtres visibles, de la plus proche à la plus cachée.</summary>
     public static List<IntPtr> Empilees() { var l = new List<IntPtr>(); Natif.EnumWindows((h, p) => { if (EstFenetre(h) && !Natif.IsIconic(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
+    static Appli Notre(IntPtr h) {
+      var id = Programme.Navigateurs.Any(x => UI.Poignee(x) == h) ? "Navigateur" : Fichiers.Ouvertes.Any(x => UI.Poignee(x) == h) ? "Fichiers" : Fonctions.Ouvertes.FirstOrDefault(x => UI.Poignee(x) == h)?.Id ?? (FenetreMeteo.Une is Window m && UI.Poignee(m) == h ? "Meteo" : Parametres.Une is Window p && UI.Poignee(p) == h ? "Parametres" : null);
+      return id == null ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : new Appli { Id = Disposition.DockId(id), Nom = Disposition.ParId(id).Nom, Cle = id.ToLowerInvariant() };
+    }
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
       var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
-      f.Appli = pid == Nous && Programme.Navigateurs.Any(x => UI.Poignee(x) == h) ? new Appli { Id = ":navigateur", Nom = "Navigateur", Cle = "navigateur" } : pid == Nous && Fichiers.Ouvertes.Any(x => UI.Poignee(x) == h) ? new Appli { Id = ":fichiers", Nom = "Fichiers", Cle = "fichiers" } : pid == Nous ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : Applis.Trouver(f.Id, f.Exe);
+      f.Appli = pid == Nous ? Notre(h) : Applis.Trouver(f.Id, f.Exe);
       return f;
     }
 
@@ -58,7 +62,7 @@ namespace Limpide {
         Active = a;
         NomActif = l.FirstOrDefault(f => f.H == a) is Fenetre x ? x.Appli?.Nom ?? Applis.NomExe(x.Exe) : "Bureau";
       } else if (!Natif.IsWindow(Active)) { Active = IntPtr.Zero; NomActif = "Bureau"; }
-      PleinEcran = EstPleinEcran(a, cl, pid); Gestes.Regler();
+      PleinEcran = EstPleinEcran(a, cl, pid); Gestes.Regler(); Places.Relire(l);
       Change?.Invoke();
     }
     /// <summary>Un jeu ou une vidéo couvre l'écran principal : nos barres doivent s'effacer.</summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -28,32 +29,33 @@ namespace Limpide {
       var logo = UI.Logo(out var eclat, 17, "Texte", "Gris"); bSysteme = B(logo, "Menu du PC", () => Derouler(bSysteme, MenuPc())); bSysteme.MouseEnter += (s, e) => UI.Eclairer(eclat, true); bSysteme.MouseLeave += (s, e) => UI.Eclairer(eclat, false);
       nom.MaxWidth = 320; nom.TextTrimming = TextTrimming.CharacterEllipsis; nom.TextWrapping = TextWrapping.NoWrap;
       bFenetre = B(nom, "Actions sur la fenêtre", () => Derouler(bFenetre, MenuFenetre()));
-      gauche.Children.Add(bSysteme); gauche.Children.Add(bFenetre);
 
       var cadre = new Grid { Width = 24, Height = 11, Margin = new Thickness(6, 1, 0, 0) };
       var bord = new Border { CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1) }; bord.SetResourceReference(Border.BorderBrushProperty, "Gris");
       cadre.Children.Add(bord); cadre.Children.Add(jauge);
       var sp = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(pile); sp.Children.Add(cadre);
       bPile = B(sp, "Batterie", () => Applis.Lancer("ms-settings:batterysaver"));
-      eveil = B(UI.Icone("tasse", 16), "Veille empêchée, cliquer pour la permettre", () => Eveil.Mettre(false)); eveil.Visibility = Visibility.Collapsed; droite.Children.Add(eveil); Eveil.Change += Veille;
-      droite.Children.Add(B(UI.Icone("haut", 16), "Icônes de la barre Windows", Programme.ApercuWindows));
-      droite.Children.Add(bPile);
-      droite.Children.Add(B(reseau, "Réseau", () => Applis.Lancer(Reglage.Windows11 ? "ms-availablenetworks:" : "ms-settings:network")));
-      droite.Children.Add(B(UI.Icone("loupe", 15, "Texte", 2), "Rechercher", Programme.OuvrirRecherche));
-      droite.Children.Add(B(UI.Icone("centre", 16), "Centre de contrôle", Programme.OuvrirCentre));
-      var rv = new StackPanel { Orientation = Orientation.Horizontal }; rv.Children.Add(UI.Icone("agenda", 15)); rdv.Margin = new Thickness(6, 0, 0, 0); rdv.MaxWidth = 220; rdv.TextWrapping = TextWrapping.NoWrap; rdv.TextTrimming = TextTrimming.CharacterEllipsis; rv.Children.Add(rdv); bRdv = B(rv, "Agenda", () => Fonctions.Ouvrir("Agenda", "Calendrier")); droite.Children.Add(bRdv); Memo.Change += Horloge;
+      eveil = B(UI.Icone("tasse", 16), "Veille empêchée, cliquer pour la permettre", () => Eveil.Mettre(false)); eveil.Visibility = Visibility.Collapsed; Eveil.Change += Veille;
+      var faits = new Dictionary<string, Button> { ["pc"] = bSysteme, ["fenetre"] = bFenetre, ["batterie"] = bPile, ["eveil"] = eveil, ["reseau"] = B(reseau, "Réseau", () => Disposition.Activer(Disposition.ParId("reseau"))) };
+      var rv = new StackPanel { Orientation = Orientation.Horizontal }; rv.Children.Add(UI.Icone("agenda", 15)); rdv.Margin = new Thickness(6, 0, 0, 0); rdv.MaxWidth = 220; rdv.TextWrapping = TextWrapping.NoWrap; rdv.TextTrimming = TextTrimming.CharacterEllipsis; rv.Children.Add(rdv); bRdv = B(rv, "Agenda", () => Fonctions.Ouvrir("Agenda", "Calendrier")); faits["Agenda"] = bRdv; Memo.Change += Horloge;
       heure.TextWrapping = TextWrapping.NoWrap;
-      droite.Children.Add(B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41))));
-      g.Children.Add(droite); g.Children.Add(gauche);
+      faits["heure"] = B(heure, "Calendrier et notifications", () => Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41)));
+      g.Children.Add(droite); g.Children.Add(gauche); var milieu = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center }; var tout = new Grid { Children = { g, milieu } };
       var toile = new Toile { Centre = new Point(.5, 1.5), Force = .6, Echelle = 1.3 };
+      Ranger = () => {       // chaque bouton à l'endroit choisi dans « Disposition »
+        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) p.Children.Clear();
+        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) foreach (var q in Disposition.De(zone).Select(Disposition.ParId).Where(q => q.Presente)) { if (!faits.TryGetValue(q.Id, out var b)) faits[q.Id] = b = B(UI.Icone(q.Dessin, q.Id == "loupe" ? 15 : 16, "Texte", q.Id == "loupe" ? 2 : 1.7), q.Id == "icones" ? "Icônes de la barre Windows" : q.Nom, () => Disposition.Activer(q)); p.Children.Add(b); }
+        toile.Opacity = milieu.Children.Count > 0 ? .22 : 1;       // sinon on lirait l'heure à travers la toile
+      }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
-      var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(g, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(tout, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       F.Show();
       place = new Place(F, true); place.Bouge += Placer; Placer();
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
       Fenetres.Change += Suivre; Suivre();
     }
+    public readonly Action Ranger;
     Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
     void Placer() { place.Reserver(Hauteur); UI.Placer(F, 0, 0, UI.Ecran().Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
@@ -111,6 +113,7 @@ namespace Limpide {
       m.Items.Add(UI.Entree("Moitié droite", () => Fenetres.Ranger(h, false), "Win+→", ok));
       var d = UI.Entree("Toujours devant", () => Fenetres.Epingler(h), Programme.ToucheDevant, ok); d.IsChecked = ok && Fenetres.Devant(h); m.Items.Add(d);
       m.Items.Add(UI.Entree("Fenêtre suivante de l'appli", () => { Fenetres.Activer(h); var l = Fenetres.Ouvertes.Where(x => x.Cle == f.Cle).OrderBy(x => x.H.ToInt64()).ToList(); Fenetres.Activer(l[(l.FindIndex(x => x.H == h) + 1) % l.Count].H); }, "Alt+²", ok && Fenetres.Ouvertes.Count(x => x.Cle == f.Cle) > 1));
+      m.Items.Add(UI.Entree("Où s'ouvre cette appli…", () => Places.Editer(Places.Cle(f.Cle), f.Appli?.Nom ?? Applis.NomExe(f.Exe)), null, ok));
       m.Items.Add(new Separator());
       m.Items.Add(UI.Entree("Fermer la fenêtre", () => Fenetres.Fermer(h), "Alt+F4", ok));
       m.Items.Add(UI.Entree("Quitter " + Fenetres.NomActif, () => { foreach (var x in Fenetres.Ouvertes.Where(x => x.Cle == f.Cle)) Fenetres.Fermer(x.H); }, null, ok));

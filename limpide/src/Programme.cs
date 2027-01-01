@@ -128,6 +128,7 @@ namespace Limpide {
       barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       BarreWindows.Rendre();
     }
+    public static void RangerBarre() => barre?.Ranger();
     public static string ToucheCapture;
     /// <summary>Ce qui attend en silence : la touche de capture, les rappels. Rien ne tourne pour une fonction coupée.</summary>
     public static void Veilleurs() {
@@ -156,14 +157,14 @@ namespace Limpide {
     /// <summary>neuve : une fenêtre de plus ; sinon on reprend celle qui est ouverte.</summary>
     public static void OuvrirFichiers(string dossier = null, bool neuve = false) {
       if (!neuve && Fichiers.Ouvertes.Count > 0) { Fenetres.Activer(UI.Poignee(Fichiers.Ouvertes.Last())); return; }
-      var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
+      var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); Places.Suivre(f, ":fichiers"); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static void OuvrirParametres(string page = null) { if (Seul == null && Parametres.Une == null && Demander("Seul", "Parametres", page)) return; if (Parametres.Une == null) new Parametres().Show(); if (!string.IsNullOrWhiteSpace(page)) Parametres.Une.Aller(page); if (Parametres.Une.WindowState == WindowState.Minimized) Parametres.Une.WindowState = WindowState.Normal; Fenetres.Activer(UI.Poignee(Parametres.Une)); }
-    public static void OuvrirMeteo() { if (Seul == null && FenetreMeteo.Une == null && Demander("Seul", "Meteo", null)) return; if (FenetreMeteo.Une == null) new FenetreMeteo().Show(); Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
+    public static void OuvrirMeteo() { if (Seul == null && FenetreMeteo.Une == null && Demander("Seul", "Meteo", null)) return; if (FenetreMeteo.Une == null) { var f = new FenetreMeteo(); Places.Suivre(f, Disposition.DockId("Meteo")); f.Show(); } Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
     public static void OuvrirNavigateur(string url = null, bool neuve = false, bool prive = false, Profil qui = null) {
       if (!neuve && url == null && Programme.Navigateurs.Count > 0) { Fenetres.Activer(UI.Poignee(Programme.Navigateurs.Last())); return; }
       if (Seul == null && Navigateurs.Count + Minis.Count == 0 && Demander("Seul", "Navigateur", url)) return;
-      var f = new Navigateur(url, prive, qui); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
+      var f = new Navigateur(url, prive, qui); Places.Suivre(f, ":navigateur"); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static readonly List<Window> Navigateurs = new List<Window>(), Minis = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
     static bool DesFenetres => Fonctions.Ouvertes.Count > 0 || Annonce.Visible || Captures.Occupe || Chaines.EnCours || Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Parametres.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;

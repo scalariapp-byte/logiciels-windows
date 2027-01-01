@@ -15,7 +15,7 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<Button> onglets = new List<Button>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Thèmes", "palette"), ("AirPlay", "airplay"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("AirPlay", "airplay"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour") };
 
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
@@ -38,11 +38,11 @@ namespace Limpide {
       f.LastChildFill = true; DockPanel.SetDock(feux, Dock.Top); f.Children.Add(feux); f.Children.Add(new ScrollViewer { Content = menu, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }); flanc.Child = f; g.Children.Add(flanc);
       for (int i = 0; i < Pages.Length; i++) {
         int n = i; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(Pages[i].ic, 19, "Herite")); var t = UI.Texte(Dit(Pages[i].nom), 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
-        var b = UI.Bouton(l, () => Aller(n)); b.Height = 41; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 43)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); if (Montre(i)) menu.Children.Add(b);
+        var b = UI.Bouton(l, () => Aller(n)); b.Height = 37; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 39)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, Pages[i].nom); onglets.Add(b); if (Montre(i)) menu.Children.Add(b);
       }
       var toile = Toile.Fondue(1, 0, .5, 1.25, .75); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
       Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
-      Aller(Enumerable.Range(0, Pages.Length).First(Montre));
+      Aller(Enumerable.Range(0, Pages.Length).First(Montre)); Places.Suivre(this);
     }
     /// <summary>Fermer, réduire, agrandir.</summary>
     public static IEnumerable<Button> Feux(Window w) { yield return Feu("Fermer", "M7.6,7.6 L16.4,16.4 M16.4,7.6 L7.6,16.4", w.Close); yield return Feu("Réduire", "M7,12 L17,12", () => w.WindowState = WindowState.Minimized); yield return Feu("Agrandir", "M7,12 L17,12 M12,7 L12,17", () => w.WindowState = w.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized); }
@@ -56,10 +56,10 @@ namespace Limpide {
       for (int i = 0; i < onglets.Count; i++) if (i == n) onglets[i].SetResourceReference(StyleProperty, "ToucheClaire"); else onglets[i].SetResourceReference(StyleProperty, "Touche");
       var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
-    public void Rafraichir() => Aller(page);
+    public void Rafraichir() { var y = vue.VerticalOffset; Aller(page); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
     static void Intro(StackPanel s, string t) { var x = UI.Texte(t, 13.5, "Gris"); x.Margin = new Thickness(0, -6, 0, 16); x.LineHeight = 20; s.Children.Add(x); }
     static void Rubrique(StackPanel s, string t) { var x = UI.Texte(t, 14, "Texte", true); x.Margin = new Thickness(2, 22, 0, 9); s.Children.Add(x); }
 
