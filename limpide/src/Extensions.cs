@@ -41,7 +41,7 @@ namespace Limpide {
     }
     static RSAParameters Cle(byte[] der) {       // SubjectPublicKeyInfo : deux nombres au fond de trois boîtes
       int i = 0; int T(byte type) { if (der[i++] != type) throw new InvalidDataException("clé illisible"); int l = der[i++]; if (l < 128) return l; int n = l & 127; if (n > 3) throw new InvalidDataException("clé illisible"); l = 0; while (n-- > 0) l = l << 8 | der[i++]; return l; }
-      T(0x30); i += T(0x30); T(3); i++; T(0x30); byte[] Nombre() { int l = T(2); while (l > 1 && der[i] == 0) { i++; l--; } var r = new byte[l]; Buffer.BlockCopy(der, i, r, 0, l); i += l; return r; } return new RSAParameters { Modulus = Nombre(), Exponent = Nombre() };
+      T(0x30); int a = T(0x30); i += a; T(3); i++; T(0x30); byte[] Nombre() { int l = T(2); while (l > 1 && der[i] == 0) { i++; l--; } var r = new byte[l]; Buffer.BlockCopy(der, i, r, 0, l); i += l; return r; } return new RSAParameters { Modulus = Nombre(), Exponent = Nombre() };
     }
     public static string Nommer(byte[] empreinte) => string.Concat(empreinte.Take(16).SelectMany(x => new[] { (char)('a' + (x >> 4)), (char)('a' + (x & 15)) }));
     /// <summary>Rend le zip et la clé de l'auteur, seulement si la signature est bonne et que c'est bien l'extension demandée.</summary>
