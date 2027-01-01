@@ -5,10 +5,11 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage : install.sh android|site|tout [--global]"
+  echo "Usage : install.sh android|site|idees|readme|tout [--global]"
   echo "  android  Kit Appli Android (/release, /verif-android, /captures…)"
   echo "  site     Kit Site Éco (/eco, /appli, /tuto, /fix…)"
   echo "  idees    Kit Idées (/idea)"
+  echo "  readme   Kit README (/readme)"
   echo "  tout     tous les kits"
   echo "  --global installe dans ~/.claude/skills (tous les projets)"
 }
@@ -19,7 +20,8 @@ for a in "$@"; do
     android|appli-android) kits="$kits appli-android" ;;
     site|site-eco)         kits="$kits site-eco" ;;
     idees|idea|idées)      kits="$kits idees" ;;
-    tout|all)              kits="site-eco appli-android idees" ;;
+    readme)                kits="$kits readme" ;;
+    tout|all)              kits="site-eco appli-android idees readme" ;;
     --global|-g)           cible="$HOME/.claude/skills" ;;
     -h|--help)             usage; exit 0 ;;
     *) echo "Kit inconnu : $a" >&2; usage >&2; exit 1 ;;

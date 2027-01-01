@@ -32,7 +32,7 @@
 
 <h3 align="center"><a href="skills-claude">Skills Claude Code</a></h3>
 
-<p align="center">Trois kits de commandes prêtes à l'emploi : <b>Appli Android</b> pour développer et publier, <b>Site Éco</b> pour un site à petit budget de tokens, <b>Idées</b> pour trouver quoi créer.</p>
+<p align="center">Quatre kits de commandes prêtes à l'emploi : <b>Appli Android</b> pour développer et publier, <b>Site Éco</b> pour un site à petit budget de tokens, <b>Idées</b> pour trouver quoi créer, <b>README</b> pour une page GitHub à ton image.</p>
 
 <p align="center">
 <a href="skills-claude#readme"><img src="docs/readme/bouton-skills.svg" width="440" alt="Installer un kit"></a>
