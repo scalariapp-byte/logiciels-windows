@@ -44,7 +44,7 @@ namespace Limpide {
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint q);
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int GetWindowTextLengthW(IntPtr h);
-    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr h, bool alt); [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] static extern bool UpdateWindow(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, [Out] char[] s, int n);
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int l, int t, uint f);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out R4 r);
@@ -149,7 +149,8 @@ namespace Limpide {
     static readonly Dictionary<uint, KeyValuePair<IntPtr, bool>> fenetres = new Dictionary<uint, KeyValuePair<IntPtr, bool>>(); static readonly Chaque relever = Relever;
     static bool Relever(IntPtr h, IntPtr l) {
       if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero || (GetWindowLongW(h, -20) & 0x80) != 0 || GetWindowTextLengthW(h) == 0) return true;
-      GetWindowThreadProcessId(h, out var p); bool fige = IsHungAppWindow(h); if (!fenetres.TryGetValue(p, out var v) || fige && !v.Value) fenetres[p] = new KeyValuePair<IntPtr, bool>(h, fige); return true;
+      GetWindowThreadProcessId(h, out var p); if (GetClassNameW(h, nomClasse, 32) == 5 && nomClasse[0] == 'G' && nomClasse[1] == 'h' && nomClasse[4] == 't') return true;       // le fantôme que Windows pose sur un programme figé : ce n'est pas Windows qui ne répond plus
+      bool fige = IsHungAppWindow(h); if (!fenetres.TryGetValue(p, out var v) || fige && !v.Value) fenetres[p] = new KeyValuePair<IntPtr, bool>(h, fige); return true;
     }
     /// <summary>Demandé une fois par programme, et Windows le sait sans lire le disque. Deux programmes du même nom à deux endroits restent séparés : c'est la ruse la plus courante.</summary>
     static string Chemin(KeyValuePair<uint, long> id, Dictionary<KeyValuePair<uint, long>, string> neufs) {
@@ -312,7 +313,7 @@ namespace Limpide {
     }
     /// <summary>Le code de l'ouverture est prêt d'avance : rien à préparer ni à lire sur le disque le jour où tout rame.</summary>
     static void Preparer() {
-      var b = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly; var noms = new HashSet<string> { "Touche", "Appeler", "Brut", "Montrer", "Cacher", "Traiter", "Demander", "Forcer", "Bouger", "Refaire" };
+      var b = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly; var noms = new HashSet<string> { "Touche", "Appeler", "Brut", "Montrer", "Cacher", "Traiter", "Demander", "Forcer", "Bouger", "Refaire", "Clavier" };
       foreach (var m in typeof(Taches).GetMethods(b)) try { if ((m.Attributes & System.Reflection.MethodAttributes.PinvokeImpl) != 0) Marshal.Prelink(m); else if (noms.Contains(m.Name)) System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(m.MethodHandle); } catch { }
     }
     static void Placer(bool montrer) {
@@ -326,7 +327,13 @@ namespace Limpide {
     }
     static void Montrer() {
       if (debut == 0) debut = System.Diagnostics.Stopwatch.GetTimestamp(); if (montre && IsWindowVisible(F)) { ShowWindow(F, 9); SetForegroundWindow(F); debut = 0; return; } montre = true; cachee.Reset(); KillTimer(F, (IntPtr)2); filtre = ""; choisi = null; demarrages = null; defile = 0; dit = null; confirme = null; refuses = null;
-      if (avantQuand != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - avantQuand > 8 * System.Diagnostics.Stopwatch.Frequency) { avantQuand = 0; avant.Clear(); } Mesurer(); Trier(true); Placer(true); ShowWindow(F, 5); SetForegroundWindow(F); InvalidateRect(F, IntPtr.Zero, false); Demander(); SetTimer(F, (IntPtr)1, 300, IntPtr.Zero);       // un premier relevé tout de suite, puis un par seconde
+      if (avantQuand != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - avantQuand > 8 * System.Diagnostics.Stopwatch.Frequency) { avantQuand = 0; avant.Clear(); } Mesurer(); Trier(true); Placer(true); ShowWindow(F, 8); InvalidateRect(F, IntPtr.Zero, false); UpdateWindow(F); SetForegroundWindow(F); demandes2 = 0; SetTimer(F, (IntPtr)4, 120, IntPtr.Zero); Demander();       // dessinée d'abord : prendre le clavier peut attendre un programme figé SetTimer(F, (IntPtr)1, 300, IntPtr.Zero);       // un premier relevé tout de suite, puis un par seconde
+    }
+    static int demandes2; static readonly char[] nomClasse = new char[32];
+    /// <summary>PC saturé, Windows refuse parfois de nous donner le clavier : on le redemande, trois secondes au plus, et plus du tout dès qu'on l'a eu.</summary>
+    static void Clavier() {
+      if (!montre || GetForegroundWindow() == F || ++demandes2 > 16) { Suivre("clavier : " + (GetForegroundWindow() == F) + " après " + demandes2); KillTimer(F, (IntPtr)4); return; }
+      if (demandes2 % 2 == 1) { keybd_event(0xE8, 0, 0, UIntPtr.Zero); keybd_event(0xE8, 0, 2, UIntPtr.Zero); } else SwitchToThisWindow(F, true); if (demandes2 == 1) SetTimer(F, (IntPtr)4, 200, IntPtr.Zero);
     }
     static void Cacher() { if (seule) { PostQuitMessage(0); return; } KillTimer(F, (IntPtr)1); ShowWindow(F, 0); montre = false; cachee.Set(); }
 
@@ -396,7 +403,7 @@ namespace Limpide {
         case REGLER: Raccourci(w != IntPtr.Zero); return IntPtr.Zero;
         case REDESSINER: if (montre) { foreach (var g in Tous) lock (connus) { if (connus.TryGetValue(g.Cle, out var v)) g.Nom = v.Nom; if (avis.TryGetValue(g.Cle, out g.Avis)) g.Nom = g.Image; } Trier(false); Refaire(); } return IntPtr.Zero;
         case 0x4A: var q = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); if (q.n > 2 && q.n < 2000) { c = Lire(Marshal.PtrToStringUni(q.p, q.n / 2 - 1)); Refaire(); } return (IntPtr)1;
-        case 0x113: if ((int)w == 2) { KillTimer(h, w); if (!montre) Echauffer(); } else if ((int)w == 3) { GetCursorPos(out var p); GetWindowRect(h, out var r); if (!r.Dans(p.X, p.Y)) { KillTimer(h, w); suivie = false; souris = vieux = -1; Refaire(); } } else { SetTimer(h, w, 1000, IntPtr.Zero); Mesurer(); Trier(false); Demander(); Refaire(); } return IntPtr.Zero;
+        case 0x113: if ((int)w == 4) { Clavier(); return IntPtr.Zero; } if ((int)w == 2) { KillTimer(h, w); if (!montre) Echauffer(); } else if ((int)w == 3) { GetCursorPos(out var p); GetWindowRect(h, out var r); if (!r.Dans(p.X, p.Y)) { KillTimer(h, w); suivie = false; souris = vieux = -1; Refaire(); } } else { SetTimer(h, w, 1000, IntPtr.Zero); Mesurer(); Trier(false); Demander(); Refaire(); } return IntPtr.Zero;
         case 0xF: { var d = BeginPaint(h, out var p); Peindre(d); EndPaint(h, ref p); if (debut != 0 && montre) { lock (aLire) { trace = (trace ?? "") + "ouvert en " + (System.Diagnostics.Stopwatch.GetTimestamp() - debut) * 1000 / System.Diagnostics.Stopwatch.Frequency + " ms\r\n"; Monitor.Pulse(aLire); } debut = 0; } return IntPtr.Zero; }
         case 0x14: return (IntPtr)1;
         case 0x83: if (w != IntPtr.Zero) return IntPtr.Zero; break;       // tout l'intérieur est à nous

@@ -59,11 +59,18 @@ namespace Limpide {
       var h1 = k ? SetWindowsHookEx(13, a, ici, 0) : IntPtr.Zero; var h2 = m ? SetWindowsHookEx(14, b, ici, 0) : IntPtr.Zero;
       if (k && h1 == IntPtr.Zero || m && h2 == IntPtr.Zero) Journal.Note("gestes", new System.ComponentModel.Win32Exception());
       pret.Set();
-      while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
+      // PC lent, Windows nous débranche sans le dire : on se rebranche de temps en temps, jamais au milieu d'un geste
+      SetTimer(IntPtr.Zero, IntPtr.Zero, 10000, IntPtr.Zero);
+      while (GetMessage(out var x, IntPtr.Zero, 0, 0) > 0) if ((x.m == REBRANCHER || x.m == 0x113) && (tenu == 0 || Ms - vu > 1500) && prise == IntPtr.Zero && !Accents.Ouvert) {
+        tenu = 0; if (k) { UnhookWindowsHookEx(h1); h1 = SetWindowsHookEx(13, a, ici, 0); } if (m) { UnhookWindowsHookEx(h2); h2 = SetWindowsHookEx(14, b, ici, 0); }
+      }
       if (h1 != IntPtr.Zero) UnhookWindowsHookEx(h1); if (h2 != IntPtr.Zero) UnhookWindowsHookEx(h2);
       GC.KeepAlive(a); GC.KeepAlive(b);
     }
 
+    const uint REBRANCHER = 0x8005; [DllImport("user32.dll")] static extern IntPtr SetTimer(IntPtr h, IntPtr id, uint ms, IntPtr f);
+    /// <summary>Après un travail qui a pu nous faire débrancher, comme ouvrir un gros fichier.</summary>
+    static Timer bientot; static void Rebrancher() { bientot?.Dispose(); bientot = new Timer(_ => PostThreadMessage(numero, REBRANCHER, IntPtr.Zero, IntPtr.Zero), null, 400, -1); }       // le temps de relâcher la touche
     /// <summary>Le contrôle qui reçoit la frappe.</summary>
     public static FOCUS Curseur() { var f = new FOCUS { cb = Marshal.SizeOf(typeof(FOCUS)) }; GetGUIThreadInfo(0, ref f); return f; }
     /// <summary>Vrai dans la liste de fichiers de l'Explorateur ou sur le bureau ; faux en renommant ou dans la barre d'adresse.</summary>
@@ -73,7 +80,7 @@ namespace Limpide {
     }
 
     // ---- Clavier ----
-    static uint tenu; static long depuis, derniereLettre; static int etat; static bool majuscules; static int tour;       // etat : 0 rien, 1 on regarde si c'est du texte, 2 ce n'en est pas
+    static uint tenu; static long depuis, derniereLettre, vu; static int etat; static bool majuscules; static int tour;       // etat : 0 rien, 1 on regarde si c'est du texte, 2 ce n'en est pas
     static long Ms => Environment.TickCount & 0x7fffffff;
 
     static IntPtr Clavier(int n, IntPtr w, IntPtr l) {
@@ -82,7 +89,7 @@ namespace Limpide {
     }
     /// <summary>Renvoie vrai pour avaler la touche.</summary>
     static bool Touche(TOUCHE t, bool bas) {
-      if (t.extra == Marque) return false;
+      if (t.extra == Marque) return false; vu = Ms;
       if (!bas) { if (t.vk == tenu) tenu = 0; return false; }
       bool repete = t.vk == tenu; if (t.vk == 0x14 && !repete) majuscules = !majuscules;
       if (t.vk >= 0xA0 && t.vk <= 0xA5 || t.vk >= 0x10 && t.vk <= 0x12) return false;      // Maj, Ctrl, Alt seules
@@ -97,10 +104,10 @@ namespace Limpide {
       }
       if (Apercu.Ouvert && DansFichiers()) {
         if (t.vk == 0x20 && seule || t.vk == 0x1B) { if (!repete) Dire(Apercu.Fermer); tenu = t.vk; return true; }
-        if (t.vk == 0x0D) Dire(Apercu.Fermer); else Dire(Apercu.Suivre);        // les flèches changent la sélection de l'Explorateur, l'aperçu suit
+        if (t.vk == 0x0D) Dire(Apercu.Fermer); else Dire(() => { Apercu.Suivre(); Rebrancher(); });        // les flèches changent la sélection de l'Explorateur, l'aperçu suit
         tenu = t.vk; return false;
       }
-      if (t.vk == 0x20 && !repete && seule && !Bas(0x10) && Config.I.Apercu && Ms - derniereLettre > 900 && DansFichiers()) { tenu = t.vk; Dire(Apercu.Ouvrir); return false; }   // « mon fichier » tapé vite reste une recherche de l'Explorateur
+      if (t.vk == 0x20 && !repete && seule && !Bas(0x10) && Config.I.Apercu && Ms - derniereLettre > 900 && DansFichiers()) { tenu = t.vk; Dire(() => { Apercu.Ouvrir(); Rebrancher(); }); return false; }   // « mon fichier » tapé vite reste une recherche de l'Explorateur
       if (t.vk >= 0x30 && t.vk <= 0x5A) derniereLettre = Ms;
 
       if (!repete) { tenu = t.vk; etat = 0; depuis = Ms; tour++; return false; }
