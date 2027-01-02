@@ -156,7 +156,7 @@ namespace Limpide {
       else { var t = UI.Texte(Plateau.Liste.Count == 0 ? "Aucun programme n'a de petite icône en ce moment." : "Toutes sont déjà dans la barre.", 12.5, "Gris"); t.Margin = new Thickness(8, 6, 8, 8); s.Children.Add(t); }
       var choisir = UI.Bouton("Choisir ce qui se voit…", () => { Cacher(); Programme.OuvrirPrincipal("Bureau"); }, "Nav"); var voir = UI.Bouton("Voir la barre de Windows", () => { Cacher(); Programme.ApercuWindows(); }, "Nav");
       foreach (var b in new[] { choisir, voir }) { b.Height = 32; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(10, 0, 8, 0); b.Margin = new Thickness(0, 3, 0, 0); s.Children.Add(b); }
-      var fond = Volet.Fond(s); F.Content = fond; F.Show(); F.UpdateLayout(); var m = Moniteurs.De(UI.Poignee(Window.GetWindow(sous))); double x = sous.TranslatePoint(new Point(sous.ActualWidth / 2, 0), Window.GetWindow(sous)).X;
+      var fond = Volet.Fond(s); F.Content = fond; F.Show(); fond.Measure(new Size(280, double.PositiveInfinity)); var m = Moniteurs.De(UI.Poignee(Window.GetWindow(sous))); double x = sous.TranslatePoint(new Point(sous.ActualWidth / 2, 0), Window.GetWindow(sous)).X;
       UI.Placer(F, m, Math.Max(4, Math.Min(m.Taille.Width - 284, x - 140)), Barre.Hauteur + 2, 280, fond.DesiredSize.Height + 8); F.Activate();
     }
   }
