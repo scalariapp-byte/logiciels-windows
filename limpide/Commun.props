@@ -8,7 +8,10 @@
     <LangVersion>latest</LangVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Limpide</RootNamespace>
-    <Version>2.0.0</Version>
+    <!-- Le quatrième nombre ne se voit pas. Il vaut 1 ou plus depuis la 1.0 : les essais d'avant (1.1.1, 2.0.0) finissent par 0 et se laissent remplacer -->
+    <Version>1.0.0.1</Version>
+    <InformationalVersion>1.0</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Company>MyBlackWhite</Company>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>AnyCPU</PlatformTarget>

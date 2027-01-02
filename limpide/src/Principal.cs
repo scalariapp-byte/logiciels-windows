@@ -207,7 +207,7 @@ namespace Limpide {
     static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
     static UIElement LigneMaj(Action refaire) {
       var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Vérifier", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) MessageBox.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); MessageBox.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
-      return UI.Ligne(null, "Limpide " + Maj.Ici, Maj.Prete != null ? "La version " + Maj.Prete + " est prête. Elle s'ouvrira au prochain démarrage." : "Se met à jour tout seul, sans te couper.", d);
+      return UI.Ligne(null, "Limpide " + Maj.Nom, Maj.Prete != null ? "La version " + Maj.Prete + " est prête. Elle s'ouvrira au prochain démarrage." : "Se met à jour tout seul, sans te couper.", d);
     }
     internal static UIElement LaMaj(Action refaire) => LigneMaj(refaire);
     void Logiciels(StackPanel s) {
@@ -385,7 +385,7 @@ namespace Limpide {
         UI.Ligne(null, "Retrouver le bureau Windows", "Referme la barre et le Dock, la barre des tâches revient comme avant.", UI.Bouton("Désactiver", Programme.Desactiver, "Second"))); l.Add(LigneRemettre());
       if (Installation.Installe && Programme.Seul == null) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
       s.Children.Add(UI.Groupe(l));
-      var v = UI.Texte($"Limpide {typeof(Principal).Assembly.GetName().Version.ToString(3)} · MyBlackWhite · Limpide demande seulement à GitHub le numéro de la dernière version.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
+      var v = UI.Texte($"Limpide {Maj.Nom} · MyBlackWhite · Limpide demande seulement à GitHub le numéro de la dernière version.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
       if (Programme.Seul == null) { var li = UI.Bouton("Licences", () => Pieces.Licences(this), "Plat"); li.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(li); }
     }
   }

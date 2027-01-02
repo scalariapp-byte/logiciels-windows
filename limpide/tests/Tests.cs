@@ -235,6 +235,7 @@ static class Tests {
   }
 
   static void LaMaj() {
+      Ok(!Installation.Depasse(new Version("2.0.0.0"), new Version("1.0.0.1")) && !Installation.Depasse(new Version("1.1.1.0"), new Version("1.0.0.1")), "version : la 1.0 remplace les essais d'avant"); Ok(Installation.Depasse(new Version("1.0.1.1"), new Version("1.0.0.1")) && !Installation.Depasse(new Version("1.0.0.1"), new Version("1.0.1.1")), "version : un vieux téléchargement ne fait pas reculer");
     var d = Path.Combine(Path.GetTempPath(), "limpide-maj-" + Guid.NewGuid()); Directory.CreateDirectory(d); var cible = d + @"\Appli.exe"; byte[] B(byte n) { var x = new byte[200000]; x[0] = (byte)'M'; x[1] = (byte)'Z'; x[9] = n; return x; } string S(byte[] x) { using (var h = System.Security.Cryptography.SHA256.Create()) return string.Concat(h.ComputeHash(x).Select(y => y.ToString("x2"))); } bool Refuse(Action q) { try { q(); return false; } catch (InvalidDataException) { return true; } }
     try {
       File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), cible); using (var p = Process.Start(new ProcessStartInfo(cible, "-n 20 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })) { System.Threading.Thread.Sleep(500); Maj.Poser(Maj.Ouvrir(B(1), S(B(1)), false), cible); Ok(!p.HasExited && File.ReadAllBytes(cible)[9] == 1 && File.Exists(cible + ".ancien"), "mise à jour : remplace un programme ouvert sans le couper"); p.Kill(); p.WaitForExit(); }

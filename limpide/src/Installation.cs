@@ -21,7 +21,9 @@ namespace Limpide {
     public static bool Pareil() { try { return File.ReadAllBytes(Ici).SequenceEqual(File.ReadAllBytes(Cible)); } catch { return false; } }
 
     /// <summary>Celui qui est installé a pu se mettre à jour entre-temps : un vieux téléchargement ne doit pas le faire reculer.</summary>
-    public static bool PlusVieux() { try { return Version.Parse(FileVersionInfo.GetVersionInfo(Cible).FileVersion) > Assembly.GetExecutingAssembly().GetName().Version; } catch { return false; } }
+    public static bool PlusVieux() { try { return Depasse(Version.Parse(FileVersionInfo.GetVersionInfo(Cible).FileVersion), Assembly.GetExecutingAssembly().GetName().Version); } catch { return false; } }
+    /// <summary>Les versions d'avant la 1.0 portaient des numéros plus grands : elles finissent par 0, et ne comptent pas.</summary>
+    public static bool Depasse(Version posee, Version moi) => posee.Revision > 0 && posee > moi;
 
     public static void Copier() {
       Directory.CreateDirectory(Path.GetDirectoryName(Cible));
@@ -32,7 +34,7 @@ namespace Limpide {
         l.Poser("TargetPath", Cible); l.Poser("Description", "Un bureau Windows plus simple"); l.Appel("Save");
       } catch (Exception e) { Journal.Note("raccourci", e); }
       using (var k = Registry.CurrentUser.CreateSubKey(DESINST)) {
-        k.SetValue("DisplayName", "Limpide"); k.SetValue("DisplayIcon", Cible); k.SetValue("Publisher", "MyBlackWhite"); k.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
+        k.SetValue("DisplayName", "Limpide"); k.SetValue("DisplayIcon", Cible); k.SetValue("Publisher", "MyBlackWhite"); k.SetValue("DisplayVersion", Maj.Nom);
         k.SetValue("UninstallString", "\"" + Cible + "\" --desinstaller"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", octets.Length / 1024);
       }
     }
