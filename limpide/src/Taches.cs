@@ -116,7 +116,7 @@ namespace Limpide {
     [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr p, int q, ref FREIN f, int n);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandleW(string n);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern IntPtr ShellExecuteW(IntPtr h, string v, string f, string a, string d, int s);
-    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
+    [DllImport("imm32.dll")] static extern bool ImmDisableIME(uint fil); [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
     #endregion
 
     // ---- Côté Limpide ----
@@ -269,6 +269,7 @@ namespace Limpide {
       SetPriorityClass(GetCurrentProcess(), 0x80); var fr = new FREIN { Version = 1, Masque = 1 }; try { SetProcessInformation(GetCurrentProcess(), 4, ref fr, 12); } catch { }       // passe avant les autres, et jamais ralenti pour économiser
       var gp = new GDIP { v = 1 }; GdiplusStartup(out _, ref gp, IntPtr.Zero); var ici = GetModuleHandleW(null);
       var cl = new CLASSEF { taille = (uint)Marshal.SizeOf(typeof(CLASSEF)), f = laFonction, inst = ici, curseur = LoadCursorW(IntPtr.Zero, (IntPtr)32512), nom = CLASSE }; PrivateExtractIconsW(typeof(Taches).Assembly.Location, 0, 32, 32, out cl.icone, out _, 1, 0); RegisterClassExW(ref cl);
+      try { ImmDisableIME(0); } catch { }       // la saisie des langues d'Asie passe par un service que le PC saturé fait attendre ; chercher un programme n'en a pas besoin
       F = CreateWindowExW(0x40008, CLASSE, "Tâches", 0x800E0000, 0, 0, 780, 560, IntPtr.Zero, IntPtr.Zero, ici, IntPtr.Zero); if (F == IntPtr.Zero) return;       // au premier plan, avec sa place dans le Dock
       if (Environment.OSVersion.Version.Build >= 22000) { int v = 2; try { DwmSetWindowAttribute(F, 33, ref v, 4); } catch { } }
       if (touche) Raccourci(true); if (seul) { Montrer(); if (string.IsNullOrEmpty(teintes)) new Thread(() => { try { c = Lire(TeintesGardees()); PostMessageW(F, REDESSINER, IntPtr.Zero, IntPtr.Zero); } catch (Exception e) { Noter(e); } }) { IsBackground = true }.Start(); } else SetTimer(F, (IntPtr)2, 4000, IntPtr.Zero);
@@ -276,7 +277,9 @@ namespace Limpide {
     }
     /// <summary>Tout a déjà servi une fois, et reste en mémoire même quand elle est pleine : c'est ce qui lui permet de s'ouvrir quand le PC rame.</summary>
     static void Echauffer() {
-      Preparer(); Mesurer(); Placer(false); Trier(true); Diagnostic(Tous, 0, 0, out _); var d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();
+      // montrée une première fois sans que rien ne se voie : ce que Windows prépare à la première apparition est fait, et plus personne à attendre ensuite
+      int voile = 1; try { if (DwmSetWindowAttribute(F, 13, ref voile, 4) == 0) { Placer(true); UpdateWindow(F); ShowWindow(F, 0); } voile = 0; DwmSetWindowAttribute(F, 13, ref voile, 4); } catch (Exception e) { Noter(e); }
+      Suivre("préparée"); Preparer(); Mesurer(); Placer(false); Trier(true); Diagnostic(Tous, 0, 0, out _); var d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();
       GC.Collect(); SetProcessWorkingSetSizeEx(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1), 0); SetProcessWorkingSetSizeEx(GetCurrentProcess(), (IntPtr)(16 << 20), (IntPtr)(64 << 20), 1 | 8); Mesurer(); d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();       // on rend ce qui n'a servi qu'au démarrage, puis on garde le nécessaire
     }
     // ---- Ctrl + Maj + Échap ----
@@ -318,7 +321,7 @@ namespace Limpide {
     }
     static void Placer(bool montrer) {
       GetCursorPos(out var p); var m = MonitorFromPoint(p, 2); var e = new ECRAN { taille = Marshal.SizeOf(typeof(ECRAN)) }; GetMonitorInfoW(m, ref e); double av = k; k = GetDpiForMonitor(m, 0, out var x, out _) == 0 ? x / 96.0 : 1; if (av != k || polices[0] == IntPtr.Zero) Polices();
-      int l = Math.Min(X(780), e.travail.L - X(20)), h = Math.Min(X(560), e.travail.T - X(20)); SetWindowPos(F, (IntPtr)(-1), e.travail.G + (e.travail.L - l) / 2, e.travail.H + (e.travail.T - h) / 2, l, h, montrer ? 0x40u : 0x10u); Taille();
+      int l = Math.Min(X(780), e.travail.L - X(20)), h = Math.Min(X(560), e.travail.T - X(20)); SetWindowPos(F, (IntPtr)(-1), e.travail.G + (e.travail.L - l) / 2, e.travail.H + (e.travail.T - h) / 2, l, h, montrer ? 0x50u : 0x10u); Taille();       // sans prendre le clavier : ça peut attendre un programme figé, et la fenêtre resterait blanche
     }
     static void Polices() { int i = 0; foreach (var x in new[] { (13.5, 400), (13.5, 600), (12.0, 400), (20.0, 600) }) { if (polices[i] != IntPtr.Zero) DeleteObject(polices[i]); polices[i++] = CreateFontW(-X(x.Item1), 0, 0, 0, x.Item2, 0, 0, 0, 1, 0, 0, 5, 0, "Segoe UI"); } }
     static void Taille() {
@@ -327,7 +330,7 @@ namespace Limpide {
     }
     static void Montrer() {
       if (debut == 0) debut = System.Diagnostics.Stopwatch.GetTimestamp(); if (montre && IsWindowVisible(F)) { ShowWindow(F, 9); SetForegroundWindow(F); debut = 0; return; } montre = true; cachee.Reset(); KillTimer(F, (IntPtr)2); filtre = ""; choisi = null; demarrages = null; defile = 0; dit = null; confirme = null; refuses = null;
-      if (avantQuand != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - avantQuand > 8 * System.Diagnostics.Stopwatch.Frequency) { avantQuand = 0; avant.Clear(); } Mesurer(); Trier(true); Placer(true); ShowWindow(F, 8); InvalidateRect(F, IntPtr.Zero, false); UpdateWindow(F); SetForegroundWindow(F); demandes2 = 0; SetTimer(F, (IntPtr)4, 120, IntPtr.Zero); Demander();       // dessinée d'abord : prendre le clavier peut attendre un programme figé SetTimer(F, (IntPtr)1, 300, IntPtr.Zero);       // un premier relevé tout de suite, puis un par seconde
+      if (avantQuand != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - avantQuand > 8 * System.Diagnostics.Stopwatch.Frequency) { avantQuand = 0; avant.Clear(); } Mesurer(); Trier(true); Suivre("mesuré"); Placer(true); ShowWindow(F, 8); Suivre("affichée"); InvalidateRect(F, IntPtr.Zero, false); UpdateWindow(F); Suivre("dessinée"); SetForegroundWindow(F); demandes2 = 0; SetTimer(F, (IntPtr)4, 120, IntPtr.Zero); Demander();       // dessinée d'abord : prendre le clavier peut attendre un programme figé SetTimer(F, (IntPtr)1, 300, IntPtr.Zero);       // un premier relevé tout de suite, puis un par seconde
     }
     static int demandes2; static readonly char[] nomClasse = new char[32];
     /// <summary>PC saturé, Windows refuse parfois de nous donner le clavier : on le redemande, trois secondes au plus, et plus du tout dès qu'on l'a eu.</summary>
