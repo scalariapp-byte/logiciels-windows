@@ -366,13 +366,13 @@ try {
 } catch { Ok $false "renouvellement : $($_.Exception.Message)" }
 $env:LIMPIDE_RELAIS = $null; Get-Process Limpide | Sort-Object PrivateMemorySize64 -Descending | Select-Object -First 1 | Stop-Process -Force; Ok (Attendre { Barre } 10) 'barre de Windows rendue'; Start-Sleep 2
 # Installation puis désinstallation
-# La 1.1.1, celle que les gens ont déjà : la 1.0 doit prendre sa place malgré son numéro plus petit
+# La 1.1.1, celle que les gens ont déjà : la nouvelle doit prendre sa place malgré son numéro plus petit
 try { New-Item -ItemType Directory -Force (Split-Path $inst) | Out-Null; Invoke-WebRequest 'https://raw.githubusercontent.com/scalariapp-byte/logiciels-windows/cedbdd0892a727905b778c4b5bc7f2e4957fcfc9/limpide/Limpide.zip' -OutFile "$env:TEMP\vieux.zip" -UseBasicParsing; Expand-Archive "$env:TEMP\vieux.zip" "$env:TEMP\vieux" -Force; Copy-Item "$env:TEMP\vieux\Limpide.exe" $inst } catch { "info    1.1.1 introuvable : $_" }; $vieille = (Get-Item $inst -ErrorAction SilentlyContinue).VersionInfo.FileVersion
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'
 Cliquer 'Limpide' 'Activer le bureau'
-Ok (Attendre { ((Get-Item $inst -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -eq '1.0') -and (Visible 'Limpide, Dock') } 20) 'activé et installé pour ce compte'
-$v = (Get-Item $inst).VersionInfo; Ok ($vieille -like '1.1.1*' -and $v.ProductVersion -eq '1.0' -and [int]$v.FilePrivatePart -gt 0) "la 1.0 remplace l'ancienne version ($vieille, puis $($v.ProductVersion))"
+Ok (Attendre { ((Get-Item $inst -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -eq '1.1') -and (Visible 'Limpide, Dock') } 20) 'activé et installé pour ce compte'
+$v = (Get-Item $inst).VersionInfo; Ok ($vieille -like '1.1.1*' -and $v.ProductVersion -eq '1.1' -and [int]$v.FilePrivatePart -gt 0) "la nouvelle remplace l'ancienne version ($vieille, puis $($v.ProductVersion))"
 Ok ((Get-Process Limpide | Where-Object Path -eq $inst).Count -ge 1) 'tourne depuis le dossier installé'; Ok ((Get-ItemProperty $run).Limpide -like '*--discret') "s'ouvre avec Windows"
 Start-Process $inst '--desinstaller --oui' -Wait
 Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé'; Ok (Barre) 'désinstallé : barre des tâches de retour'; Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -ne '40') "désinstallé : réglage Windows d'origine remis"
