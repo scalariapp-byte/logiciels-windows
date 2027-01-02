@@ -87,7 +87,7 @@ namespace Limpide {
       Applis.Demarrer();
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
-        if ((!Config.I.BureauActif || !discret) && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres" || x == "--appli")) OuvrirPrincipal(); if (Installation.Installe) ParDefaut.Suivre(); if (Config.I.Telephone) Telephone.Demarrer(); Maj.Veiller(); if (a.Contains("--parametres")) OuvrirParametres();
+        if (a.Contains("--accueil") || Depart.Voulu && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres" || x == "--appli")) Depart.Montrer(); else if ((!Config.I.BureauActif || !discret) && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres" || x == "--appli")) OuvrirPrincipal(); if (Installation.Installe) ParDefaut.Suivre(); if (Config.I.Telephone) Telephone.Demarrer(); Maj.Veiller(); if (a.Contains("--parametres")) OuvrirParametres();
         int ap = Array.IndexOf(a, "--appli"); if (ap >= 0 && ap + 1 < a.Length && Noms.Contains(a[ap + 1])) OuvrirAppli(a[ap + 1], ap + 2 < a.Length ? a[ap + 2] : null);
         if (Array.IndexOf(a, "--meteo") >= 0) OuvrirMeteo();
         int w = Array.IndexOf(a, "--web"); if (w >= 0) OuvrirNavigateur(w + 1 < a.Length ? ParDefaut.Lien(a[w + 1]) : null);
@@ -117,10 +117,10 @@ namespace Limpide {
     public static void Activer() {
       Config.I.BureauActif = true; Config.I.Ecrire();
       if (!Installation.Portable && !Installation.Installe) try {
-        Installation.Copier(); Demarrage.Limpide = true;
+        Installation.Copier(); Demarrage.Limpide = Depart.AuDemarrage;
         Quitter(() => Process.Start(Installation.Cible)); return;      // la suite se passe dans la copie installée
       } catch (Exception e) { Journal.Note("installation", e); }
-      if (!Installation.Portable) Demarrage.Limpide = true;
+      if (!Installation.Portable) Demarrage.Limpide = Depart.AuDemarrage;
       OuvrirBureau(); principal?.Rafraichir(); Parametres.Une?.Rafraichir();
     }
     public static void Desactiver() { Config.I.BureauActif = false; Config.I.Ecrire(); FermerBureau(); OuvrirPrincipal(); Parametres.Une?.Rafraichir(); }
@@ -145,6 +145,7 @@ namespace Limpide {
       barre = null; Dock = null; centre = null; volet = null; fleche = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       if (!enSilence) BarreWindows.Rendre();
     }
+    public static void BarresClaires() { barre?.Eclaircir(); foreach (var x in annexes) x.barre.Eclaircir(); }
     public static void RangerBarre() { barre?.Ranger(); foreach (var x in annexes) x.barre.Ranger(); }
     static readonly int coque = (int)Natif.RegisterWindowMessage("SHELLHOOK");
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr h);
@@ -212,7 +213,7 @@ namespace Limpide {
       var f = new Navigateur(url, prive, qui); Places.Suivre(f, ":navigateur"); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
     public static readonly List<Window> Navigateurs = new List<Window>(), Minis = new List<Window>();       // ici, pour que le Dock les compte sans charger le navigateur
-    static bool DesFenetres => Fonctions.Ouvertes.Count > 0 || Annonce.Visible || Captures.Occupe || Chaines.EnCours || Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Parametres.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;
+    static bool DesFenetres => Fonctions.Ouvertes.Count > 0 || Annonce.Visible || Captures.Occupe || Chaines.EnCours || Fichiers.Ouvertes.Count > 0 || FenetreMeteo.Une != null || Parametres.Une != null || Depart.Une != null || Programme.Navigateurs.Count + Minis.Count > 0;
     public static void FichiersFermes() { if (barre == null && principal == null && !DesFenetres) Quitter(null); }
     public static void Sombre(bool v) => Reglage.Sombre = v;
 

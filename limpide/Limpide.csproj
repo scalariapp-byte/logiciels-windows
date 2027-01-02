@@ -5,6 +5,6 @@
     <Product>Limpide</Product>
     <Description>Limpide</Description>
   </PropertyGroup>
-  <ItemGroup><Resource Include="limpide.png" /><Resource Include="fonds/*.jpg" /></ItemGroup>
+  <ItemGroup><Resource Include="limpide.png" /><Resource Include="icones/Navigateur.png" Link="navigateur.png" /><Resource Include="fonds/*.jpg" /></ItemGroup>
   <Import Project="Commun.props" />
 </Project>

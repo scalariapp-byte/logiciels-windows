@@ -5,6 +5,6 @@
     <Product>Paramètres</Product>
     <Description>Paramètres</Description>
   </PropertyGroup>
-  <ItemGroup><Resource Include="icones/Parametres.png" Link="limpide.png" /></ItemGroup>
+  <ItemGroup><Resource Include="icones/Parametres.png" Link="limpide.png" /><Resource Include="icones/Navigateur.png" Link="navigateur.png" /><Resource Include="fonds/*.jpg" /></ItemGroup>
   <Import Project="Commun.props" />
 </Project>

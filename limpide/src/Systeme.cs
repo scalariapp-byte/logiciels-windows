@@ -78,6 +78,10 @@ namespace Limpide {
     /// <summary>En minutes ; 0 = jamais ; -1 = Windows ne le dit pas.</summary>
     public static int Lire(bool ecran, bool secteur) { if (PowerGetActiveScheme(IntPtr.Zero, out var s) != 0) return -1; try { var (g, k) = Quoi(ecran); uint v; return (secteur ? PowerReadACValueIndex(IntPtr.Zero, s, ref g, ref k, out v) : PowerReadDCValueIndex(IntPtr.Zero, s, ref g, ref k, out v)) == 0 ? (int)((v + 59) / 60) : -1; } finally { LocalFree(s); } }
     public static bool Mettre(bool ecran, bool secteur, int minutes) { if (PowerGetActiveScheme(IntPtr.Zero, out var s) != 0) return false; try { var (g, k) = Quoi(ecran); var v = (uint)minutes * 60; return (secteur ? PowerWriteACValueIndex(IntPtr.Zero, s, ref g, ref k, v) : PowerWriteDCValueIndex(IntPtr.Zero, s, ref g, ref k, v)) == 0 && PowerSetActiveScheme(IntPtr.Zero, s) == 0; } finally { LocalFree(s); } }
+    static readonly Guid Boutons = new Guid("4f971e89-eebd-4455-a8de-9e59040e7347"), Marche = new Guid("7648efa3-dd9c-4e3e-b566-50f929386280");
+    /// <summary>Ce que fait le bouton du boîtier : 0 rien, 1 veille, 2 veille prolongée, 3 éteindre, 4 éteindre l'écran ; -1 = Windows ne le dit pas.</summary>
+    public static int Bouton { get { if (PowerGetActiveScheme(IntPtr.Zero, out var s) != 0) return -1; try { var g = Boutons; var k = Marche; return PowerReadACValueIndex(IntPtr.Zero, s, ref g, ref k, out uint v) == 0 ? (int)v : -1; } finally { LocalFree(s); } } }
+    public static bool MettreBouton(int v) { if (PowerGetActiveScheme(IntPtr.Zero, out var s) != 0) return false; try { var g = Boutons; var k = Marche; return PowerWriteACValueIndex(IntPtr.Zero, s, ref g, ref k, (uint)v) == 0 && PowerWriteDCValueIndex(IntPtr.Zero, s, ref g, ref k, (uint)v) == 0 && PowerSetActiveScheme(IntPtr.Zero, s) == 0; } finally { LocalFree(s); } }
   }
 
   /// <summary>Les programmes installés, et leur propre désinstalleur.</summary>

@@ -145,6 +145,7 @@ namespace Limpide {
     string dossier; readonly List<string> passe = new List<string>(); int ou = -1; List<Element> tout = new List<Element>(), vus = new List<Element>(); int tri; bool envers, caches; CancellationTokenSource stop = new CancellationTokenSource(); bool resultats; int tour;
     readonly ListBox liste = new ListBox { FocusVisualStyle = null, BorderThickness = new Thickness(0), Background = Brushes.Transparent, SelectionMode = SelectionMode.Extended, Margin = new Thickness(8, 0, 4, 0), AllowDrop = true };
     readonly StackPanel cotes = new StackPanel { Margin = new Thickness(10, 12, 10, 10) }, fil = new StackPanel { Orientation = Orientation.Horizontal }; readonly TextBox saisie = Champ("Chemin"), cherche = Champ("Rechercher ici"); readonly TextBlock etat = UI.Texte("", 12, "Gris"), vide = UI.Texte("", 14, "Gris");
+    Button encore; bool essai;       // essai : un compte a déjà été demandé pour ce dossier
     readonly Button[] colonnes = new Button[3]; Button avant, arriere, monter; readonly Canvas dessus = new Canvas(); TextBox renomme;
     FileSystemWatcher garde; readonly DispatcherTimer bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) }, filtre = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
     static HashSet<string> coupes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -181,7 +182,7 @@ namespace Limpide {
       var tetes = new DockPanel { Height = 26, Margin = new Thickness(18, 4, 24, 2) }; DockPanel.SetDock(tetes, Dock.Top); d.Children.Add(tetes);
       foreach (var c in new[] { (2, Rang.Taille), (1, Rang.Date), (0, 0.0) }) { int n = c.Item1; var b = UI.Bouton("", () => { if (tri == n) envers = !envers; else { tri = n; envers = n > 0; } Ranger(); }); b.Padding = new Thickness(n == 0 ? 32 : 0, 0, 0, 0); b.HorizontalContentAlignment = n == 2 ? HorizontalAlignment.Right : HorizontalAlignment.Left; b.FontSize = 12; b.Focusable = false; if (n > 0) { b.Width = c.Item2; DockPanel.SetDock(b, Dock.Right); } colonnes[n] = b; tetes.Children.Add(b); }
       var bas = new Border { Height = 28, Padding = new Thickness(18, 0, 14, 0), Child = etat }; DockPanel.SetDock(bas, Dock.Bottom); d.Children.Add(bas); DockPanel.SetDock(parents, Dock.Left); d.Children.Insert(1, parents);
-      var milieu = new Grid(); milieu.Children.Add(liste); vide.HorizontalAlignment = HorizontalAlignment.Center; vide.IsHitTestVisible = false; milieu.Children.Add(vide); milieu.Children.Add(dessus); d.Children.Add(milieu); Content = g;
+      var milieu = new Grid(); milieu.Children.Add(liste); vide.HorizontalAlignment = HorizontalAlignment.Center; vide.IsHitTestVisible = false; milieu.Children.Add(vide); encore = UI.Bouton("Réessayer", () => { essai = false; vide.Text = "Connexion…"; Relire("", true); }, "Second"); encore.HorizontalAlignment = HorizontalAlignment.Center; encore.VerticalAlignment = VerticalAlignment.Center; encore.Margin = new Thickness(0, 90, 0, 0); encore.Visibility = Visibility.Collapsed; milieu.Children.Add(encore); vide.VerticalAlignment = VerticalAlignment.Center; vide.TextAlignment = TextAlignment.Center; vide.MaxWidth = 440; milieu.Children.Add(dessus); d.Children.Add(milieu); Content = g;
 
       liste.ItemContainerStyle = (Style)Application.Current.Resources["Fichier"]; liste.ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Rang)) };
       VirtualizingPanel.SetIsVirtualizing(liste, true); VirtualizingPanel.SetVirtualizationMode(liste, VirtualizationMode.Recycling); VirtualizingPanel.SetScrollUnit(liste, ScrollUnit.Pixel); VirtualizingPanel.SetCacheLength(liste, new VirtualizationCacheLength(0)); ScrollViewer.SetHorizontalScrollBarVisibility(liste, ScrollBarVisibility.Disabled); System.Windows.Automation.AutomationProperties.SetName(liste, "Contenu du dossier");
@@ -193,7 +194,7 @@ namespace Limpide {
       liste.MouseRightButtonUp += (s, e) => { if (Sous(e.OriginalSource) == null) liste.UnselectAll(); Menu(); e.Handled = true; };
       liste.DragOver += (s, e) => { e.Effects = Effet(e, Cible(e.OriginalSource)); e.Handled = true; }; liste.Drop += (s, e) => { Deposer(e, Cible(e.OriginalSource)); e.Handled = true; };
       PreviewKeyDown += Touches; PreviewMouseDown += (s, e) => { if (e.ChangedButton == MouseButton.XButton1) Historique(-1); else if (e.ChangedButton == MouseButton.XButton2) Historique(1); };
-      saisie.KeyDown += (s, e) => { if (e.Key == Key.Enter) { var p = Environment.ExpandEnvironmentVariables(saisie.Text.Trim().Trim('"')); FermerSaisie(); if (File.Exists(p)) Aller(Path.GetDirectoryName(p), Path.GetFileName(p)); else if (p != "") Aller(p); e.Handled = true; } else if (e.Key == Key.Escape) { FermerSaisie(); e.Handled = true; } }; saisie.LostKeyboardFocus += (s, e) => FermerSaisie();
+      saisie.KeyDown += (s, e) => { if (e.Key == Key.Enter) { var p = Environment.ExpandEnvironmentVariables(saisie.Text.Trim().Trim('"')); FermerSaisie(); if (!Lointain.Est(p) && File.Exists(p)) Aller(Path.GetDirectoryName(p), Path.GetFileName(p)); else if (p != "") Aller(p); e.Handled = true; } else if (e.Key == Key.Escape) { FermerSaisie(); e.Handled = true; } }; saisie.LostKeyboardFocus += (s, e) => FermerSaisie();
       cherche.TextChanged += (s, e) => { indice.Visibility = cherche.Text == "" ? Visibility.Visible : Visibility.Hidden; filtre.Stop(); filtre.Start(); }; filtre.Tick += (s, e) => { filtre.Stop(); if (resultats && cherche.Text == "") Relire(); else if (!resultats) Ranger(); };
       cherche.KeyDown += (s, e) => { if (e.Key == Key.Enter && cherche.Text.Trim() != "") { Fouiller(); e.Handled = true; } else if (e.Key == Key.Escape) { cherche.Text = ""; liste.Focus(); e.Handled = true; } else if (e.Key == Key.Down) { liste.Focus(); e.Handled = true; } };
       bientot.Tick += (s, e) => { bientot.Stop(); if (renomme == null && !resultats) Relire(); };
@@ -206,21 +207,28 @@ namespace Limpide {
     List<string> Choisis => liste.SelectedItems.Cast<Element>().Select(Chemin).ToList();
     bool Aller(string p, string choisir = null, bool noter = true) {
       try { p = Path.GetFullPath(p); } catch { return false; }
-      if (!Directory.Exists(p)) { if (IsLoaded) Message.Show(this, "Ce dossier n'existe pas, ou n'est pas branché :\n" + p, "Fichiers"); return false; }
+      bool loin = Lointain.Est(p); if (!loin && !Directory.Exists(p)) { if (IsLoaded) Message.Show(this, "Ce dossier n'existe pas, ou n'est pas branché :\n" + p, "Fichiers"); return false; }
       dossier = p; cherche.Text = ""; resultats = false; if (noter) { if (ou + 1 < passe.Count) passe.RemoveRange(ou + 1, passe.Count - ou - 1); passe.Add(p); if (passe.Count > 100) passe.RemoveAt(0); ou = passe.Count - 1; }
       var n = Path.GetFileName(p.TrimEnd('\\')); Title = (n == "" ? p : n) + " – Fichiers"; arriere.IsEnabled = ou > 0; avant.IsEnabled = ou < passe.Count - 1; monter.IsEnabled = Directory.GetParent(p) != null;
-      Miettes(); Cotes(); Barre(); Parents(); tout = new List<Element>(); Relire(choisir ?? "", true); Veiller(); return true;
+      Miettes(); Cotes(); Barre(); Parents(); tout = new List<Element>(); essai = false; if (loin) { garde?.Dispose(); garde = null; Ranger(new HashSet<string>(), true, true); vide.Text = "Connexion…"; } Relire(choisir ?? "", true); if (!loin) Veiller(); return true;
     }
     void Historique(int sens) { int n = ou + sens; if (n < 0 || n >= passe.Count) return; var ancien = Path.GetFileName(dossier); ou = n; Aller(passe[n], sens < 0 ? ancien : null, false); }
     void Monter() { var p = Directory.GetParent(dossier.Length > 3 ? dossier.TrimEnd('\\') : dossier); if (p != null) Aller(p.FullName, Path.GetFileName(dossier)); }
+    /// <summary>Surveiller un disque réseau peut demander de longues secondes : jamais depuis l'interface.</summary>
+    async void VeillerLoin() { var p = dossier; int ce = tour; FileSystemWatcher g = null; await Task.Run(() => { try { g = new FileSystemWatcher(p) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite }; } catch { } }); if (g == null) return; if (p != dossier || tout == null) { g.Dispose(); return; } Action a = () => Dispatcher.BeginInvoke(new Action(() => { if (!bientot.IsEnabled) bientot.Start(); })); g.Created += (s, e) => a(); g.Deleted += (s, e) => a(); g.Renamed += (s, e) => a(); g.Changed += (s, e) => a(); garde?.Dispose(); garde = g; await Task.Run(() => { try { g.EnableRaisingEvents = true; } catch { } }); }       // sans reprise en cas d'erreur : F5
     void Veiller() {
       garde?.Dispose(); garde = null;
       try { garde = new FileSystemWatcher(dossier) { NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite }; Action a = () => Dispatcher.BeginInvoke(new Action(() => { if (!bientot.IsEnabled) bientot.Start(); })); garde.Created += (s, e) => a(); garde.Deleted += (s, e) => a(); garde.Renamed += (s, e) => { Dispatcher.BeginInvoke(new Action(() => Etiquettes.Suivre(e.OldFullPath, e.FullPath))); a(); }; garde.Changed += (s, e) => a(); garde.Error += (s, e) => a(); garde.EnableRaisingEvents = true; } catch { }       // disque réseau sans suivi : F5
     }
     async void Relire(string choisir = null, bool neuf = false) {
       int ce = ++tour; stop.Cancel(); resultats = false; var p = dossier; bool c = caches; var garder = neuf ? new HashSet<string>() : new HashSet<string>(liste.SelectedItems.Cast<Element>().Select(e => e.Nom)); if (!string.IsNullOrEmpty(choisir)) garder.Add(choisir);
-      try { var l = await Task.Run(() => Disque.Lister(p, c)); if (ce != tour || tout == null) return; tout = l; vide.Text = ""; }
-      catch (Exception e) { if (ce != tour || tout == null) return; if (!Directory.Exists(p)) { var h = Directory.GetParent(p); while (h != null && !h.Exists) h = h.Parent; if (h != null) { Aller(h.FullName); return; } } tout = new List<Element>(); vide.Text = (e as System.ComponentModel.Win32Exception)?.NativeErrorCode == 5 ? "Windows interdit l'accès à ce dossier." : "Impossible de lire ce dossier."; Ranger(garder, neuf, true); return; }
+      bool loin = Lointain.Est(p); encore.Visibility = Visibility.Collapsed;
+      try { var t = Task.Run(() => Lointain.Lister(p, c)); if (loin && await Task.WhenAny(t, Task.Delay(4000)) != t && ce == tour && tout != null && neuf) vide.Text = "Ça répond lentement… Vérifie que l'appareil est allumé."; var l = await t; if (ce != tour || tout == null) return; tout = l; vide.Text = ""; if (loin && garde == null) VeillerLoin(); }
+      catch (Exception e) {
+        if (ce != tour || tout == null) return; int code = (e as System.ComponentModel.Win32Exception)?.NativeErrorCode ?? 0;
+        if (loin) { if (Lointain.VeutUnCompte(code) && (code != 5 || Lointain.Racine(p)) && !essai) { essai = true; if (Connecter(p, code)) { Relire(choisir, neuf); return; } } if (ce != tour || tout == null) return; if (!neuf && tout.Count > 0) { etat.Text = Lointain.Dire(code); return; } tout = new List<Element>(); Ranger(garder, neuf, true); vide.Text = Lointain.Dire(code); encore.Visibility = Visibility.Visible; return; }
+        if (!Directory.Exists(p)) { var h = Directory.GetParent(p); while (h != null && !h.Exists) h = h.Parent; if (h != null) { Aller(h.FullName); return; } } tout = new List<Element>(); vide.Text = code == 5 ? "Windows interdit l'accès à ce dossier." : "Impossible de lire ce dossier."; Ranger(garder, neuf, true); return;
+      }
       Ranger(garder, neuf);
       if (neuf && liste.SelectedItem == null && vus.Count > 0 && cherche.Text == "") liste.ScrollIntoView(vus[0]);
     }
@@ -240,7 +248,7 @@ namespace Limpide {
       var l = await Task.Run(() => Disque.Chercher(p, m, c, s)); if (ce != tour || tout == null || s.IsCancellationRequested) return; tout = l; resultats = true; Ranger(new HashSet<string>(), true); liste.Focus();
     }
     void Compter() {
-      if (vus == null) return; var ch = liste.SelectedItems.Cast<Element>().ToList(); string S(int n, string m) => n + " " + m + (n > 1 ? "s" : ""); string libre = ""; try { var d = new DriveInfo(Path.GetPathRoot(dossier)); libre = "   ·   " + Nettoyage.Lisible(d.AvailableFreeSpace) + " libres"; } catch { }
+      if (vus == null) return; var ch = liste.SelectedItems.Cast<Element>().ToList(); string S(int n, string m) => n + " " + m + (n > 1 ? "s" : ""); string libre = Lointain.Libre(dossier, Compter) is string li ? "   ·   " + li + " libres" : "";
       long t = ch.Where(e => !e.Dossier).Sum(e => e.Taille); etat.Text = (ch.Count > 0 ? S(ch.Count, "élément") + (ch.Count > 1 ? " choisis" : " choisi") + (t > 0 ? ", " + Nettoyage.Lisible(t) : "") : S(vus.Count, resultats ? "résultat" : "élément") + (resultats && vus.Count >= 2000 ? " (les premiers)" : "")) + libre;
     }
     void Miettes() {
@@ -250,10 +258,20 @@ namespace Limpide {
     void Ecrire() { fil.Visibility = Visibility.Collapsed; saisie.Visibility = Visibility.Visible; saisie.Text = dossier; saisie.Focus(); saisie.SelectAll(); }
     void FermerSaisie() { if (saisie.Visibility != Visibility.Visible) return; saisie.Visibility = Visibility.Collapsed; fil.Visibility = Visibility.Visible; liste.Focus(); }
     string signature;
-    void Cotes() {
+    static List<(string nom, string p, string ic, string det)> lieux; static int lieuxLocaux; static bool cherchent;
+    /// <summary>Les dossiers et les disques, lus en arrière-plan : un disque endormi ou un appareil éteint ne fige jamais la fenêtre.</summary>
+    async void Cotes() {
+      if (lieux != null) LesCotes(); if (cherchent) return; cherchent = true; try { var (l, n) = await Task.Run(() => Lieux()); lieux = l; lieuxLocaux = n; } catch (Exception e) { Journal.Note("disques", e); } finally { cherchent = false; } foreach (var f in Ouvertes.ToList()) if (f.tout != null && lieux != null) f.LesCotes();
+    }
+    static (List<(string nom, string p, string ic, string det)>, int) Lieux() {
       var l = new List<(string nom, string p, string ic, string det)>(); void A(string n, string p, string ic) { if (!string.IsNullOrEmpty(p) && Directory.Exists(p)) l.Add((n, p, ic, null)); }
       A("Chez moi", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "accueil"); A("Bureau", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "ecran"); A("Téléchargements", Connu("374DE290-123F-4565-9164-39C4925E467B", 0), "bas"); A("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "fichier"); A("Images", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "image"); A("Musique", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "son"); A("Vidéos", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "film"); A("OneDrive", Environment.GetEnvironmentVariable("OneDrive"), "nuage");
-      int n1 = l.Count; try { foreach (var d in DriveInfo.GetDrives()) if (d.DriveType == DriveType.Network) l.Add((d.Name.TrimEnd('\\'), d.Name, "disque", "Réseau")); else if (d.IsReady) l.Add(((d.VolumeLabel == "" ? d.DriveType == DriveType.Removable ? "Clé USB" : "Disque" : d.VolumeLabel) + " (" + d.Name.TrimEnd('\\') + ")", d.Name, "disque", Nettoyage.Lisible(d.AvailableFreeSpace) + " libres")); } catch { }
+      int n1 = l.Count; try { foreach (var d in DriveInfo.GetDrives()) if (d.DriveType == DriveType.Network) { var (no, su) = Lointain.Nom(d.Name); l.Add((no, d.Name, "disque", su)); } else if (d.IsReady) l.Add(((d.VolumeLabel == "" ? d.DriveType == DriveType.Removable ? "Clé USB" : "Disque" : d.VolumeLabel) + " (" + d.Name.TrimEnd('\\') + ")", d.Name, "disque", Nettoyage.Lisible(d.AvailableFreeSpace) + " libres")); } catch { }
+      foreach (var c in Lointain.Connus()) if (!l.Any(x => x.p.StartsWith(c + ":"))) { var (no, su) = Lointain.Nom(c + ":\\"); l.Add((no, c + ":\\", "disque", su)); }
+      return (l, n1);
+    }
+    void LesCotes() {
+      var l = lieux; int n1 = lieuxLocaux;
       var s = dossier + "|" + string.Join("|", l.Select(x => x.p + x.det)); if (s == signature) return; signature = s; cotes.Children.Clear();
       for (int i = 0; i < l.Count; i++) {
         var x = l[i]; if (i == n1) { var t = UI.Texte("Disques", 12, "Gris", true); t.Margin = new Thickness(8, 12, 0, 5); cotes.Children.Add(t); }

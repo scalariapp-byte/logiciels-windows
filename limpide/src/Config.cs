@@ -33,6 +33,8 @@ namespace Limpide {
     [DataMember] public double TailleDock = 58;
     [DataMember] public string Theme = "confetti";
     [DataMember] public bool Couleurs = true;      // icônes en couleur
+    [DataMember] public double BarreClaire;        // transparence de la barre du haut, de 0 à 100
+    [DataMember] public bool Accueilli;            // les premiers choix ont été proposés
     [DataMember] public bool Joie = true;          // le passage aux couleurs de la 1.2 est fait : ensuite, le choix de l'utilisateur compte
     [DataMember] public Dictionary<string, Clavier> Claviers = new Dictionary<string, Clavier>();       // couleur et lumière des touches, par thème
     [DataMember] public bool FondAssorti;          // le fond d'écran change avec le thème
@@ -52,7 +54,7 @@ namespace Limpide {
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { ConseilsNon = new List<string>(); SousFleche = new List<string>(); PetitesIcones = CentreNotifs = true; EcransTous = true; Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Couleurs = true; Joie = false; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { Accueilli = true; ConseilsNon = new List<string>(); SousFleche = new List<string>(); PetitesIcones = CentreNotifs = true; EcransTous = true; Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Couleurs = true; Joie = false; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
 
     const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
     public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }

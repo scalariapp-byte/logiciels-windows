@@ -140,10 +140,12 @@ namespace Limpide {
     // ---- Bureau ----
     static string NomRaccourci => Config.I.Raccourci == "ctrl" ? "Ctrl + Espace" : "Alt + Espace";
     void Bureau(StackPanel s) {
-      var c = Config.I;
+      var c = Config.I; var claire = UI.Curseur(0, 100, c.BarreClaire, v => { c.BarreClaire = Math.Round(v); c.Ecrire(); Programme.BarresClaires(); }, "Transparence de la barre"); claire.Width = 200;
       s.Children.Add(UI.Groupe(new UIElement[] {
         UI.Ligne(null, "Bureau Limpide", "Remplace la barre des tâches par la barre des menus et le Dock.", UI.Inter(c.BureauActif, v => { if (v) Programme.Activer(); else Programme.Desactiver(); }, "Bureau Limpide")),
         UI.Ligne(null, "Ouvrir à chaque démarrage", null, UI.Inter(Demarrage.Limpide, v => Demarrage.Limpide = v, "Ouvrir à chaque démarrage")),
+        UI.Ligne(null, "Transparence de la barre", "Celle du haut. À droite, on ne voit plus que les boutons.", claire),
+        UI.Ligne(null, "Premiers choix", "Revoir les questions posées à l'installation.", UI.Bouton("Revoir", Depart.Montrer, "Second")),
         UI.Ligne(null, "Mode sombre", "Pour Windows et les applis compatibles. Limpide garde les couleurs de son thème.", UI.Inter(Reglage.Sombre, v => Programme.Sombre(v), "Mode sombre")),
       }));
       Rubrique(s, "Dock");
@@ -202,7 +204,7 @@ namespace Limpide {
 
     // ---- Téléphone Android ----
     void LeAndroid(StackPanel s) {
-      Rubrique(s, "Téléphone Android"); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bool oui = Telephone.Actif; d.Children.Add(UI.Texte(oui ? "Prêt à recevoir" : "Désactivé", 15, "Texte", true)); var t = UI.Texte(oui ? "Dans Limpide mobile, touche « Afficher l'écran sur le PC »." : "Avec l'appli Limpide mobile : l'écran, le son, les photos et les fichiers.", 12.5, "Gris"); t.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(t);
+      var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bool oui = Telephone.Actif; d.Children.Add(UI.Texte(oui ? "Prêt à recevoir" : "Désactivé", 15, "Texte", true)); var t = UI.Texte(oui ? "Dans Limpide mobile, touche « Afficher l'écran sur le PC »." : "Avec l'appli Limpide mobile : l'écran, le son, les photos et les fichiers.", 12.5, "Gris"); t.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(t);
       CheckBox c = null; c = UI.Inter(oui, v => { if (v && !Telephone.Demarrer()) { UI.Fixer(c, false); Message.Show(Moi, "Le réseau refuse de s'ouvrir. Redémarre le PC, puis réessaie.", "Recopie"); return; } if (!v) Telephone.Arreter(); Config.I.Telephone = v; Config.I.Ecrire(); Rafraichir(); }, "Téléphone Android"); var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h)); if (!oui) return;
       var code = Telephone.Code(); if (code == null) { var r = UI.Texte("Ce PC n'est relié à aucun réseau. Branche-le au même Wi-Fi que le téléphone.", 13, "Gris"); r.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(r); return; }
       var qr = Envoi.EnImage(Qr.Faire(code)); System.Windows.Automation.AutomationProperties.SetName(qr, "QR code pour Limpide mobile"); Aspiration.Noter("code " + code); var b = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(18), Child = qr, Width = 236, Height = 236, VerticalAlignment = VerticalAlignment.Top };
@@ -212,9 +214,9 @@ namespace Limpide {
     }
 
     // ---- AirPlay ----
-    static bool airplayEnCours;
+    static bool airplayEnCours, surAndroid = Config.I.Telephone;
     void LeAirPlay(StackPanel s) {
-      Intro(s, "Affiche l'écran de ton téléphone sur ce PC, avec le son."); LeAndroid(s); Rubrique(s, "iPhone, iPad ou Mac, compatible avec AirPlay");
+      Intro(s, "Affiche l'écran de ton téléphone sur ce PC, avec le son. Lequel as-tu ?"); var qui = UI.Choix(new[] { ("iPhone", "iPhone ou iPad", !surAndroid, (Action)(() => { surAndroid = false; Rafraichir(); })), ("Android", "Android", surAndroid, () => { surAndroid = true; Rafraichir(); }) }); qui.Margin = new Thickness(0, 0, 0, 16); s.Children.Add(qui); if (surAndroid) { LeAndroid(s); return; }
       bool la = AirPlay.Chemin() != null; string Etat() => airplayEnCours ? "Préparation…" : AirPlay.Actif ? "Ce PC est visible" : "Désactivé"; var dit = UI.Texte(Etat(), 15, "Texte", true); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
       var det = UI.Texte(la ? "Sous le nom « " + AirPlay.Nom + " »." : MisesAJour.Possible ? "La première fois, Limpide prépare tout seul ce qu'il faut. Windows te demande ton accord." : "Il faut d'abord winget : voir la page Mises à jour.", 12.5, "Gris"); det.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(dit); d.Children.Add(det);
       CheckBox c = null; c = UI.Inter(AirPlay.Actif, async v => {

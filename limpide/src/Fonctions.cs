@@ -25,7 +25,7 @@ namespace Limpide {
       A("Raccourcis", "Raccourcis", "raccourcis", "Plusieurs actions en un clic.", "raccourcis automatiser actions enchainer", q => new LesRaccourcis(q), direct: Chaines.Direct),
       A("Magasin", "Magasin", "magasin", "Trouver une appli dans le Microsoft Store et sur GitHub.", "magasin store installer telecharger logiciel application github boutique", q => new Magasin(q)),
       A("Fichiers", "Fichiers", "dossier", "L'explorateur léger de Limpide.", "", null, () => Programme.OuvrirFichiers()),
-      A("Navigateur", "Navigateur", "monde", "Le navigateur qui bloque pubs et pistage.", "", null, () => Programme.OuvrirNavigateur()),
+      A("Navigateur", "Navigateur", "navigateur", "Le navigateur qui bloque pubs et pistage.", "", null, () => Programme.OuvrirNavigateur()),
       A("Meteo", "Météo", "eclaircie", "Le temps qu'il fait et les prévisions.", "", null, () => Programme.OuvrirMeteo()),
       A("Taches", "Tâches", "taches", "Voir ce qui ralentit et l'arrêter, même quand le PC rame. Ctrl + Maj + Échap.", "gestionnaire taches processus lent rame bloque forcer quitter processeur memoire", null, Taches.Ouvrir),
       A("Parametres", "Paramètres", "reglages", "Tous les réglages de Windows au même endroit.", "", null, () => Programme.OuvrirParametres()),

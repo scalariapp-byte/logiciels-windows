@@ -131,12 +131,12 @@ namespace Limpide {
       if (id == ":applis") dessin = Pastille.Appli("grille");
       else if (id == ":limpide") { dessin = UI.Logo(out c.Eclat); }
       else if (id == ":fichiers") dessin = Pastille.Appli("dossier");
-      else if (id == ":navigateur") dessin = Pastille.Appli("monde");
+      else if (id == ":navigateur") dessin = Pastille.Appli("navigateur");
       else if (id.StartsWith(":b:")) dessin = Pastille.Appli(Disposition.ParDock(id)?.Dessin ?? "fenetres");
       else if (id == ":corbeille") dessin = Pastille.Appli("corbeille");
       else if (mini != null) {
         c.H = mini.H; c.Mini = new Aspiration.Mini(mini.H); var z = new Grid(); dessin = z;
-        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = Pastille.Appli("dossier"); else if (mini.Cle == ":navigateur") c.Petite = Pastille.Appli("monde"); else if (mini.Cle.StartsWith(":b:")) c.Petite = Pastille.Appli(Disposition.ParDock(mini.Cle)?.Dessin ?? "fenetres"); else if (Deguise.Dessin(mini.Cle) is string dm) c.Petite = Pastille.Appli(dm); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
+        if (mini.Cle == ":limpide") c.Petite = UI.Logo(out c.Eclat); else if (mini.Cle == ":fichiers") c.Petite = Pastille.Appli("dossier"); else if (mini.Cle == ":navigateur") c.Petite = Pastille.Appli("navigateur"); else if (mini.Cle.StartsWith(":b:")) c.Petite = Pastille.Appli(Disposition.ParDock(mini.Cle)?.Dessin ?? "fenetres"); else if (Deguise.Dessin(mini.Cle) is string dm) c.Petite = Pastille.Appli(dm); else { var i = new Image(); RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); Applis.Icone(mini.Cle, s => i.Source = s); c.Petite = i; }
         if (c.Mini.Prete) c.Petite.VerticalAlignment = VerticalAlignment.Bottom; z.Children.Add(c.Petite);       // la vue au-dessus, l'icône de l'appli dessous
       }
       else if (Deguise.Dessin(id) is string de) dessin = Pastille.Appli(de);

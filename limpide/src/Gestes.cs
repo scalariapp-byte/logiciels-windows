@@ -95,6 +95,7 @@ namespace Limpide {
       if (t.vk >= 0xA0 && t.vk <= 0xA5 || t.vk >= 0x10 && t.vk <= 0x12) return false;      // Maj, Ctrl, Alt seules
       bool seule = !Bas(0x11) && !Bas(0x12) && !Bas(0x5B) && !Bas(0x5C);
 
+      if (t.vk == 0x53 && Config.I.BureauActif && Fonctions.Active("Captures") && (Bas(0x5B) || Bas(0x5C)) && Bas(0x10) && !Bas(0x11) && !Bas(0x12)) { if (!repete) { Neutre(); Dire(() => Captures.Viser()); } tenu = t.vk; return true; }       // Win + Maj + S : notre capture
       if (t.vk == 0x49 && Config.I.BureauActif && (Bas(0x5B) || Bas(0x5C)) && !Bas(0x11) && !Bas(0x12) && !Bas(0x10)) { if (!repete) { Neutre(); Dire(() => Programme.OuvrirParametres()); } tenu = t.vk; return true; }       // Win + I
       if (t.vk == 0x45 && Config.I.NosFichiers && (Bas(0x5B) || Bas(0x5C)) && !Bas(0x11) && !Bas(0x12) && !Bas(0x10)) { if (!repete) { Neutre(); Dire(() => Programme.OuvrirFichiers(null, true)); } tenu = t.vk; return true; }       // Win + E
       if (Accents.Ouvert) {

@@ -10,7 +10,7 @@ namespace Limpide {
   /// <summary>Une icône en couleur : le dessin au trait, en blanc, sur un carré arrondi en dégradé.</summary>
   sealed class Pastille : FrameworkElement {
     static readonly Dictionary<string, (string haut, string bas)> Couleurs = new Dictionary<string, (string, string)> {
-      ["wifi"] = ("#45B4FF", "#1673F5"), ["cable"] = ("#45B4FF", "#1673F5"), ["coupe"] = ("#9AA3B5", "#667085"), ["monde"] = ("#3FC8FF", "#2463F5"), ["web"] = ("#3FC8FF", "#2463F5"), ["bluetooth"] = ("#5B9BFF", "#2F55EA"), ["ecran"] = ("#9A7BFF", "#5B36E8"), ["clavier"] = ("#B07CFF", "#7A35E5"), ["lune"] = ("#7F78FF", "#3F33CF"),
+      ["wifi"] = ("#45B4FF", "#1673F5"), ["cable"] = ("#45B4FF", "#1673F5"), ["coupe"] = ("#9AA3B5", "#667085"), ["navigateur"] = ("#2FC6FF", "#B13DFF"), ["monde"] = ("#3FC8FF", "#2463F5"), ["web"] = ("#3FC8FF", "#2463F5"), ["bluetooth"] = ("#5B9BFF", "#2F55EA"), ["ecran"] = ("#9A7BFF", "#5B36E8"), ["clavier"] = ("#B07CFF", "#7A35E5"), ["lune"] = ("#7F78FF", "#3F33CF"),
       ["son"] = ("#FF7EB0", "#F0306F"), ["musique"] = ("#FF6E8E", "#F52A5A"), ["palette"] = ("#FF8AC0", "#F2508F"), ["pinceau"] = ("#FF9F6B", "#F0518A"), ["image"] = ("#FFB65C", "#FF6A5B"), ["film"] = ("#FF7C6B", "#E23663"), ["etoile"] = ("#FFCF4A", "#FF9420"), ["eclair"] = ("#FFC93C", "#FF8A1E"), ["soleil"] = ("#FFC44D", "#FF8430"), ["eclaircie"] = ("#56C4FF", "#2B86F5"),
       ["horloge"] = ("#FFAE4A", "#F5702A"), ["agenda"] = ("#FF7D6E", "#E93B4B"), ["dock"] = ("#3ED9E8", "#1598D6"), ["fenetres"] = ("#43D1F0", "#1E8BE6"), ["grille"] = ("#8C8BFF", "#5A4CF0"), ["centre"] = ("#6FA0FF", "#4657EE"), ["recopie"] = ("#3FE0C0", "#10A9A6"), ["envoi"] = ("#46E0A8", "#12AE93"), ["sante"] = ("#FF7A85", "#E8305A"), ["balai"] = ("#5FE08A", "#17B26A"),
       ["plume"] = ("#74E07A", "#22AD62"), ["maj"] = ("#4FD8A0", "#14A37F"), ["bouclier"] = ("#4ED0B4", "#168F9E"), ["magasin"] = ("#4DB2FF", "#2667F2"), ["disque"] = ("#8FA6C8", "#54698F"), ["puce"] = ("#7FB0C9", "#3F7795"), ["reglages"] = ("#8E9BB8", "#566283"), ["retour"] = ("#F0A868", "#CF6B3A"), ["dossier"] = ("#5DBBFF", "#2A80EC"), ["corbeille"] = ("#A4AEC2", "#6A768F"),
@@ -27,8 +27,12 @@ namespace Limpide {
     /// <summary>taille : NaN pour remplir la place donnée. rond : un disque.</summary>
     public Pastille(string ic, double taille = double.NaN, bool rond = false, Brush teinte = null) { this.ic = ic; this.rond = rond; this.teinte = teinte; trace = UI.Trace(ic); IsHitTestVisible = false; if (!double.IsNaN(taille)) Width = Height = taille; }
     protected override Size MeasureOverride(Size c) { double t = Math.Min(double.IsInfinity(c.Width) ? 40 : c.Width, double.IsInfinity(c.Height) ? 40 : c.Height); return new Size(t, t); }
+    static ImageSource planete; static bool cherchee;
+    /// <summary>Le logo du navigateur, le même que celui de Navigateur.exe.</summary>
+    public static ImageSource Planete { get { if (!cherchee) { cherchee = true; try { var b = new System.Windows.Media.Imaging.BitmapImage(); b.BeginInit(); b.UriSource = new Uri("pack://application:,,,/navigateur.png"); b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; b.EndInit(); b.Freeze(); planete = b; } catch (System.IO.IOException) { } } return planete; } }       // absent des petites applis qui n'en ont pas besoin
     protected override void OnRender(DrawingContext d) {
       double t = Math.Min(ActualWidth, ActualHeight); if (t < 4) return; double x = (ActualWidth - t) / 2, y = (ActualHeight - t) / 2, coin = rond ? t / 2 : t * .25 * Math.Max(.6, Theme.Actuel.Arrondi); var z = new Rect(x, y, t, t);
+      if (ic == "navigateur" && !rond && Planete is ImageSource pl) { RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality); double m = t / 30; d.DrawImage(pl, new Rect(x - m, y - m, t + 2 * m, t + 2 * m)); return; }
       d.DrawRoundedRectangle(teinte ?? Teinte(ic), null, z, coin, coin); d.DrawRoundedRectangle(reflet, null, new Rect(x, y, t, t * .55), coin, Math.Min(coin, t * .27)); z.Inflate(-.5, -.5); d.DrawRoundedRectangle(null, bord, z, coin, coin);
       double k = t * .6 / 24; d.PushTransform(new MatrixTransform(k, 0, 0, k, x + t * .2, y + t * .2)); var p = new Pen(Brushes.White, 1.9) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }; p.Freeze(); d.DrawGeometry(null, p, trace); d.Pop();
     }

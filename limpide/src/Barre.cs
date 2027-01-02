@@ -19,6 +19,7 @@ namespace Limpide {
     readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre, bReseau; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
     readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); string etatReseau;
 
+    public Action Eclaircir = () => { };       // applique la transparence choisie
     public Moniteur E;
     public Barre(Moniteur e, int numero) {
       E = e; F.Title = "Limpide, barre des menus" + (numero > 1 ? ", écran " + numero : "");
@@ -52,11 +53,12 @@ namespace Limpide {
           if (g2 != genre) { genre = g2; suite = new StackPanel { Orientation = Orientation.Horizontal }; var t2 = new Touche { Height = 26, Child = suite, Margin = new Thickness(2, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center }; rangees.Add((t2, suite)); p.Children.Add(t2); }
           if (q.Id == "icones") suite.Children.Add(petites); b.SetResourceReference(FrameworkElement.StyleProperty, "Nav"); b.Height = 21; b.MinWidth = 29; b.Padding = new Thickness(6, 0, 6, 0); b.Margin = new Thickness(0); suite.Children.Add(b); } }
         Tasser();
-        toile.Opacity = milieu.Children.Count > 0 ? .22 : 1;       // sinon on lirait l'heure à travers la toile
-      }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
+        Eclaircir();       // sinon on lirait l'heure à travers la toile
+      }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); foreach (var (nt, vt) in new[] { ("Barre pleine", 0), ("Barre à moitié transparente", 50), ("Barre transparente", 100) }) { int w = vt; var en = UI.Entree(nt, () => { Config.I.BarreClaire = w; Config.I.Ecrire(); Programme.BarresClaires(); }); en.IsChecked = Math.Abs(Config.I.BarreClaire - w) < 1; m.Items.Add(en); } Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
-      var fond = new Plaque { Ombre = 0, Child = new Grid { Children = { Toile.Derriere(tout, toile), filet } } }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); filet.SetResourceReference(Shape.FillProperty, "Bord");
-      F.Content = fond; // Windows a promis un appui et seul le relâché est arrivé : on fait le clic quand même
+      // Le fond est une couche à part : il s'efface sans toucher aux boutons. Le dernier, presque invisible, garde les clics.
+      var fond = new Plaque { Ombre = 0, IsHitTestVisible = false }; var couches = new Grid { Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)), Children = { fond, toile, tout, filet } }; Eclaircir = () => { double v = 1 - Math.Max(0, Math.Min(100, Config.I.BarreClaire)) / 100; fond.Opacity = filet.Opacity = v; toile.Opacity = (milieu.Children.Count > 0 ? .22 : 1) * v; }; Eclaircir(); fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); filet.SetResourceReference(Shape.FillProperty, "Bord");
+      F.Content = couches; // Windows a promis un appui et seul le relâché est arrivé : on fait le clic quand même
       bool promis = false; F.PreviewMouseLeftButtonDown += (s, e) => { promis = false; Aspiration.Noter("barre : appui"); };
       F.PreviewMouseLeftButtonUp += (s, e) => { if (!promis) return; promis = false; var b = e.OriginalSource as DependencyObject; while (b != null && !(b is Button)) b = b is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(b) : LogicalTreeHelper.GetParent(b); Aspiration.Noter("barre : appui perdu, rattrapé"); (b as Button)?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); };
       F.Show(); System.Windows.Interop.HwndSource.FromHwnd(UI.Poignee(F)).AddHook((IntPtr x, int m, IntPtr w, IntPtr l, ref bool fait) => { if (m == 0x21 && (int)((long)l >> 16 & 0xFFFF) == 0x201) promis = true; return IntPtr.Zero; });
@@ -140,7 +142,8 @@ namespace Limpide {
       m.Items.Add(UI.Entree("Quitter " + Fenetres.NomActif, () => { foreach (var x in Fenetres.Ouvertes.Where(x => x.Cle == f.Cle)) Fenetres.Fermer(x.H); }, null, ok));
       return m;
     }
-    public static void Confirmer(string q, string args) { if (Message.Show(q + "\nEnregistre d'abord ce que tu as ouvert.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK) Systeme("shutdown.exe", args); }
+    public static void Confirmer(string q, string args) { if (Message.Show(q + "\nEnregistre d'abord ce que tu as ouvert.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, args.StartsWith("/s") ? MessageBoxResult.OK : MessageBoxResult.Cancel) == MessageBoxResult.OK) Couper(args); }       // Entrée deux fois suffit pour éteindre
+    public static void Couper(string args) { Aspiration.Noter("arrêt demandé : " + args); if (!Aspiration.Essai) Systeme("shutdown.exe", args); }
     static void Systeme(string exe, string args) { try { Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = true, WindowStyle = exe == "shutdown.exe" ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal }); } catch (Exception e) { Journal.Note(exe, e); } }
   }
 }

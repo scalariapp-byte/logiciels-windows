@@ -9,7 +9,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Limpide</RootNamespace>
     <!-- Le quatrième nombre ne se voit pas. Il vaut 1 ou plus depuis la 1.0 : les essais d'avant (1.1.1, 2.0.0) finissent par 0 et se laissent remplacer -->
-    <Version>1.2.0.1</Version>
+    <Version>1.2.0.2</Version>
     <InformationalVersion>1.2</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Company>MyBlackWhite</Company>

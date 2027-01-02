@@ -5,6 +5,6 @@
     <Product>Navigateur</Product>
     <Description>Navigateur</Description>
   </PropertyGroup>
-  <ItemGroup><Resource Include="icones/Navigateur.png" Link="limpide.png" /></ItemGroup>
+  <ItemGroup><Resource Include="icones/Navigateur.png" Link="limpide.png" /><Resource Include="icones/Navigateur.png" Link="navigateur.png" /></ItemGroup>
   <Import Project="Commun.props" />
 </Project>

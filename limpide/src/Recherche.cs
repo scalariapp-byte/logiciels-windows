@@ -33,7 +33,7 @@ namespace Limpide {
       ("Mode sombre ou clair", "mode sombre clair theme nuit", "lune", () => Programme.Sombre(!Reglage.Sombre)), ("Nettoyer le disque", "nettoyer menage espace temporaires", "balai", () => Programme.OuvrirPrincipal("Nettoyage")),
       ("Applications au démarrage", "demarrage lancement lent", "eclair", () => Programme.OuvrirPrincipal("Démarrage")),
       ("Fichiers", "fichiers explorateur dossiers documents telechargements", "dossier", () => Programme.OuvrirFichiers(null, true)),
-      ("Navigateur", "navigateur internet web chrome site page", "monde", () => Programme.OuvrirNavigateur(null, true)),
+      ("Navigateur", "navigateur internet web chrome site page", "navigateur", () => Programme.OuvrirNavigateur(null, true)),
       ("Navigation privée", "prive incognito navigateur", "monde", () => Programme.OuvrirNavigateur(null, true, true)),
       ("Trouver et réparer les problèmes", "probleme panne reparer bug plante lent diagnostic sante", "sante", () => Programme.OuvrirPrincipal("Problèmes")),
       ("Alléger Windows", "alleger leger lent rapide memoire ram optimiser", "plume", () => Programme.OuvrirPrincipal("Alléger")),
@@ -176,7 +176,8 @@ namespace Limpide {
     public void Montrer() {
       if (base_ != Applis.Toutes) Remplir();
       champ.Text = ""; Filtrer(); defile.ScrollToTop();
-      var ou = Moniteurs.Ici(); F.Show(); var e = ou.Taille; UI.Placer(F, ou, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus();
+      var ou = Moniteurs.Ici(); var e = ou.Taille; new System.Windows.Interop.WindowInteropHelper(F).EnsureHandle(); UI.Placer(F, ou, 0, 0, e.Width, e.Height); F.Show(); UI.Placer(F, ou, 0, 0, e.Width, e.Height);       // à sa taille avant de se montrer : un seul dessin au lieu de deux
+      F.Activate(); champ.Focus();
     }
     /// <summary>Les premières tout de suite, le reste pendant que la grille apparaît : elle s'ouvre aussi vite avec cent applis.</summary>
     void Remplir() {
