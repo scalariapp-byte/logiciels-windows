@@ -62,6 +62,8 @@
 
 <p align="center">Un seul interrupteur dans la page <b>Recopie</b> : Limpide prépare le reste tout seul. Sur l'iPhone : Centre de contrôle, Recopie de l'écran, et le nom du PC.</p>
 
+<p align="center"><b>Figer</b> garde une image sur le PC, comme un deuxième écran, pendant que tu utilises l'iPhone.</p>
+
 <h3 align="center">Et celui d'un téléphone Android</h3>
 
 <p align="center">Installe <a href="https://github.com/scalariapp-byte/mes-applis/tree/main/pc-et-materiel/limpide-mobile">Limpide mobile</a> sur le téléphone et scanne le code affiché dans <b>Recopie</b>. L'écran s'ouvre dans une fenêtre, avec le son. Photos, fichiers et liens arrivent aussi, par le menu Partager. Tout est chiffré et reste sur ton Wi-Fi.</p>

@@ -28,9 +28,16 @@ namespace Limpide {
       readonly IntPtr ecran = GetDC(IntPtr.Zero), dc, bmp, avant; public readonly IntPtr Bits; public readonly Int32Rect Z; public int Poids => Z.Width * Z.Height * 4;
       public Prise(Int32Rect z) { Z = z; dc = CreateCompatibleDC(ecran); var e = new Entete { Taille = 40, L = z.Width, H = -z.Height, Plans = 1, Bits = 32 }; bmp = CreateDIBSection(ecran, ref e, 0, out Bits, IntPtr.Zero, 0); if (bmp == IntPtr.Zero) throw new OutOfMemoryException("capture"); avant = SelectObject(dc, bmp); }
       public void Prendre(bool curseur) { BitBlt(dc, 0, 0, Z.Width, Z.Height, ecran, Z.X, Z.Y, 0x40CC0020); if (!curseur) return; var c = new Curseur { Taille = Marshal.SizeOf(typeof(Curseur)) }; if (GetCursorInfo(ref c) && c.Etat == 1 && GetIconInfo(c.H, out var i)) { DeleteObject(i.Masque); if (i.Couleur != IntPtr.Zero) DeleteObject(i.Couleur); DrawIconEx(dc, c.X - i.X - Z.X, c.Y - i.Y - Z.Y, c.H, 0, 0, 0, IntPtr.Zero, 3); } }
+      public bool Fenetre(IntPtr h) => PrintWindow(h, dc, 3);       // l'intérieur seulement, même dessiné par la carte graphique ou caché derrière une autre
       public void Dispose() { SelectObject(dc, avant); DeleteObject(bmp); DeleteDC(dc); ReleaseDC(IntPtr.Zero, ecran); }
     }
-    public static BitmapSource Photo(Int32Rect z) { using (var p = new Prise(z)) { p.Prendre(false); var b = BitmapSource.Create(z.Width, z.Height, 96, 96, PixelFormats.Bgr32, null, p.Bits, p.Poids, z.Width * 4); b.Freeze(); return b; } }
+    static BitmapSource Image(Prise p) { var b = BitmapSource.Create(p.Z.Width, p.Z.Height, 96, 96, PixelFormats.Bgr32, null, p.Bits, p.Poids, p.Z.Width * 4); b.Freeze(); return b; }
+    public static BitmapSource Photo(Int32Rect z) { using (var p = new Prise(z)) { p.Prendre(false); return Image(p); } }
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr d, uint f); [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Natif.RECT r); [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Natif.POINT p);
+    /// <summary>L'intérieur d'une fenêtre, en pixels de l'écran.</summary>
+    public static Int32Rect Interieur(IntPtr h) { GetClientRect(h, out var r); var p = new Natif.POINT(); ClientToScreen(h, ref p); return new Int32Rect(p.X, p.Y, Math.Max(1, r.Right), Math.Max(1, r.Bottom)); }
+    /// <summary>La photo d'une fenêtre, ou rien si Windows n'en a donné que du noir.</summary>
+    public static BitmapSource DeFenetre(IntPtr h) { using (var p = new Prise(Interieur(h))) { if (!p.Fenetre(h)) return null; for (int i = 0; i < p.Poids; i += 4 * 97) if ((Marshal.ReadInt32(p.Bits, i) & 0xFFFFFF) != 0) return Image(p); return null; } }
   }
 
   /// <summary>Choisir quoi prendre : on voit l'écran figé, on tire un cadre ou on clique une fenêtre.</summary>

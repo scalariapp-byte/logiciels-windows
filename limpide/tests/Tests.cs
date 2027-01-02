@@ -12,7 +12,7 @@ static class Tests {
   static void Ok(bool v, string quoi) { n++; if (!v) echecs++; Console.WriteLine((v ? "ok      " : "ECHEC   ") + quoi); }
 
   static int Main(string[] seuls) {
-    if (seuls.Length > 2 && seuls[0] == "--telephone") return FauxTelephone(seuls);
+    if (seuls.Length > 2 && seuls[0] == "--telephone") return FauxTelephone(seuls); if (seuls.Length > 0 && seuls[0] == "--iphone") return FauxIphone(int.Parse(seuls[1]));
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
     var tous = new Action[] { LesTouches, LesTaches, LesPetitesIcones, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesPilotes, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LeTelephone, LeFilmDuTelephone, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
@@ -279,6 +279,14 @@ static class Tests {
     public char Reponse() { do if (!F.Lire()) return '?'; while (F.Type == 'P'); return F.Type; }
     public void Dispose() { s.Dispose(); c.Close(); }
   }
+  // Une fenêtre qui a le nom de classe de celle du récepteur, et dont l'image change sans arrêt. Lancée sous le nom uxplay-essai.exe.
+  delegate IntPtr Recevoir(IntPtr h, uint m, IntPtr w, IntPtr l); [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)] struct CLASSE { public uint Style; public Recevoir F; public int A, B; public IntPtr Module, Icone, Curseur, Fond; public string Menu, Nom; }
+  [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern ushort RegisterClass(ref CLASSE c); [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr CreateWindowEx(int e, string c, string t, uint s, int x, int y, int l, int h, IntPtr p, IntPtr m, IntPtr i, IntPtr z); [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr DefWindowProc(IntPtr h, uint m, IntPtr w, IntPtr l);
+  static int FauxIphone(int secondes) {
+    Recevoir f = DefWindowProc; var c = new CLASSE { F = f, Nom = "GstD3D11Hwnd" }; RegisterClass(ref c); var h = CreateWindowEx(0, c.Nom, "Direct3D11 renderer", 0x10CF0000, 900, 120, 400, 640, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); int n = 0; var fin = DateTime.UtcNow.AddSeconds(secondes);
+    var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) }; t.Tick += (s, e) => { if (DateTime.UtcNow > fin) { System.Windows.Threading.Dispatcher.ExitAllFrames(); return; } n++; using (var g = System.Drawing.Graphics.FromHwnd(h)) { g.FillRectangle(System.Drawing.Brushes.Red, 0, 0, 200, 700); using (var b = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(0, n * 8 % 250, 220))) g.FillRectangle(b, 200, 0, 300, 700); } }; t.Start(); System.Windows.Threading.Dispatcher.Run(); GC.KeepAlive(f); return 0;
+  }
+
   /// <summary>LimpideTests --telephone uri film.bin [secondes] : montre un écran, pour l'essai sur un vrai bureau.</summary>
   static int FauxTelephone(string[] a) {
     using (var m = new Mobile(a[1], "ecran")) {

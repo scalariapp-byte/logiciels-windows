@@ -31,6 +31,11 @@ namespace Limpide {
       toile.WritePixels(new Int32Rect(0, 0, l, h), o, l * 4, 0); Images++;
     }));
     internal int Images;
+    /// <summary>Une seule image, à la place exacte de la fenêtre qu'elle remplace.</summary>
+    public void Figer(BitmapSource i, Natif.RECT r) {
+      attente.Visibility = Visibility.Collapsed; image.Source = toile = new WriteableBitmap(i); RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality); EnHaut("Reprendre", "Revoir l'iPhone en direct", Close, "Principal");
+      WindowStartupLocation = WindowStartupLocation.Manual; Show(); var h = UI.Poignee(this); Natif.SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top, 0x4); var m = Moniteurs.De(h); if (r.Right - r.Left >= m.Taille.Width && r.Bottom - r.Top >= m.Taille.Height) { Natif.SetWindowPos(h, IntPtr.Zero, r.Left + 80, r.Top + 60, (int)m.Taille.Width * 2 / 3, (int)m.Taille.Height * 2 / 3, 0x4); Plein(); } Activate();
+    }
     /// <summary>Le téléphone a arrêté. On laisse le temps d'une reconnexion avant de fermer.</summary>
     public void Finir(object qui) { if (qui != Qui) return; Qui = null; Couper = null;       // une autre connexion a pris la suite
        image.Opacity = .45; attente.Text = "Terminé"; attente.Visibility = Visibility.Visible; toile = null; adieu?.Stop(); adieu = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) }; adieu.Tick += (s, e) => { adieu.Stop(); if (Couper == null) Close(); }; adieu.Start(); }

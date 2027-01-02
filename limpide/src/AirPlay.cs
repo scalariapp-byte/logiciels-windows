@@ -59,7 +59,7 @@ namespace Limpide {
     static bool aNous;
     static void Fini(object s, EventArgs x) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => { if (p != s) return; p.Dispose(); p = null; Change?.Invoke(); }));
     /// <summary>En quittant Limpide : on n'arrête que ce qu'on a lancé.</summary>
-    public static void Quitter() { if (aNous) Arreter(); }
+    public static void Quitter() { Figeur.Quitter(); if (aNous) Arreter(); }
     public static void Arreter() { var q = p; if (q == null) return; p = null; try { q.Kill(); } catch { } q.Dispose(); Change?.Invoke(); }
 
     // Attaché à Limpide : si Limpide s'arrête, même brutalement, le récepteur aussi.
