@@ -106,4 +106,4 @@ Cliquer $haut 'Centre de contrôle'; Ok (Attendre { Visible 'Centre de contrôle
 Stop-Process -Id $p.Id -Force; Start-Sleep 4; Get-Process Limpide -ErrorAction SilentlyContinue | Stop-Process -Force; $j = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; Ok ($j.DockAuto -and $j.DockAutoPose) 'réglage gardé'; $j.Theme = 'cafe'; $j | ConvertTo-Json -Depth 5 | Set-Content "$cfg\config.json" -Encoding utf8
 [W]::SetCursorPos(500, 300) | Out-Null; $p = Start-Process $Exe '--portable --discret' -PassThru; $null = Attendre { Visible $haut }; Start-Sleep 7; Photo 'e-clair'; Coupe 'e-clair' 0 60 2
 if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" | ForEach-Object { "suivi   $_" } }; Ok (-not (Test-Path "$cfg\erreurs.log")) 'aucune erreur notée'
-Stop-Process -Id $plus.Id, $bloc.Id -Force -ErrorAction SilentlyContinue; "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }
+Stop-Process -Id $plus.Id, $bloc.Id -Force -ErrorAction SilentlyContinue; "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }# icônes : deuxième passage
