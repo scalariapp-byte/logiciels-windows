@@ -24,7 +24,7 @@ namespace Limpide {
     const string RELAIS = "Limpide.Relais"; static Mutex relais; static bool enSilence;
     public static bool EnRelais { get { if (!Mutex.TryOpenExisting(RELAIS, out var m)) return false; m.Dispose(); return true; } }
     /// <summary>Limpide laisse sa place à un Limpide neuf, qui n'a rien accumulé. Seulement quand personne ne regarde et que rien n'est en cours.</summary>
-    public static bool PeutSeRelayer => Seul == null && barre != null && principal == null && recherche == null && lanceur == null && !DesFenetres && !Principal.Occupe && !Copies.EnCours && !AirPlay.Actif && !Eveil.Actif && !Fenetres.DesEpinglees && !Fenetres.PleinEcran && !BarreWindows.EnApercu && Calme.E.Actif == null;
+    public static bool PeutSeRelayer => Seul == null && barre != null && principal == null && recherche == null && lanceur == null && !DesFenetres && !Principal.Occupe && !Copies.EnCours && !AirPlay.Actif && !Telephone.Occupe && !Eveil.Actif && !Fenetres.DesEpinglees && !Fenetres.PleinEcran && !BarreWindows.EnApercu && Calme.E.Actif == null;
     public static void Relayer() { enSilence = true; Quitter(() => Process.Start(new ProcessStartInfo(Installation.Ici, "--apres " + Process.GetCurrentProcess().Id + " --discret" + (Installation.Portable ? " --portable" : "")) { UseShellExecute = false })); }
 
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
@@ -67,7 +67,7 @@ namespace Limpide {
     static void OuvrirAppli(string appli, string quoi) { if (Fonctions.ParId(appli)?.Creer != null) Fonctions.Ouvrir(appli, quoi); else if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Entretien") OuvrirPrincipal(Seul == null ? "Problèmes" : null); else if (appli == "Recopie") OuvrirPrincipal("Recopie"); else if (appli == "Taches") Taches.Ouvrir(); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
     static int LancerSeul(string[] a) {
       Installation.Portable = true; var quoi = a.FirstOrDefault(x => !x.StartsWith("--")); if (Demander("Seul", Seul, quoi) || Demander("App", Seul, quoi)) return 0;
-      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres" || Seul == "Entretien" || Seul == "Raccourcis" || Seul == "Magasin") Applis.Demarrer(false); if (Seul == "Entretien" || Seul == "Recopie") Fenetres.Suivre(); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
+      unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres" || Seul == "Entretien" || Seul == "Raccourcis" || Seul == "Magasin") Applis.Demarrer(false); if (Seul == "Entretien" || Seul == "Recopie") Fenetres.Suivre(); if (Seul == "Recopie" && Config.I.Telephone) Telephone.Demarrer(); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
     }
     static void Habiller() {
       app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -86,7 +86,7 @@ namespace Limpide {
       Applis.Demarrer();
       app.Startup += (s, e) => {       // une fois la boucle d'interface prête, sinon les tâches ne savent pas où revenir
         if (Config.I.BureauActif) OuvrirBureau();
-        if ((!Config.I.BureauActif || !discret) && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres" || x == "--appli")) OuvrirPrincipal(); if (Installation.Installe) ParDefaut.Suivre(); Maj.Veiller(); if (a.Contains("--parametres")) OuvrirParametres();
+        if ((!Config.I.BureauActif || !discret) && !a.Any(x => x == "--web" || x == "--meteo" || x == "--fichiers" || x == "--parametres" || x == "--appli")) OuvrirPrincipal(); if (Installation.Installe) ParDefaut.Suivre(); if (Config.I.Telephone) Telephone.Demarrer(); Maj.Veiller(); if (a.Contains("--parametres")) OuvrirParametres();
         int ap = Array.IndexOf(a, "--appli"); if (ap >= 0 && ap + 1 < a.Length && Noms.Contains(a[ap + 1])) OuvrirAppli(a[ap + 1], ap + 2 < a.Length ? a[ap + 2] : null);
         if (Array.IndexOf(a, "--meteo") >= 0) OuvrirMeteo();
         int w = Array.IndexOf(a, "--web"); if (w >= 0) OuvrirNavigateur(w + 1 < a.Length ? ParDefaut.Lien(a[w + 1]) : null);
@@ -227,7 +227,7 @@ namespace Limpide {
     }
 
     public static void Quitter(Action apres) {
-      if (Seul == null || Seul == "Recopie") AirPlay.Quitter(); if (Seul == null) FermerBureau();
+      if (Seul == null || Seul == "Recopie") { AirPlay.Quitter(); Telephone.Arreter(); } if (Seul == null) FermerBureau();
       if (principal != null) { var p = principal; principal = null; p.Hide(); }
       try { unique.ReleaseMutex(); } catch { }
       unique.Dispose();

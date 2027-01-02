@@ -30,7 +30,7 @@ namespace Limpide {
       A("Taches", "Tâches", "taches", "Voir ce qui ralentit et l'arrêter, même quand le PC rame. Ctrl + Maj + Échap.", "gestionnaire taches processus lent rame bloque forcer quitter processeur memoire", null, Taches.Ouvrir),
       A("Parametres", "Paramètres", "reglages", "Tous les réglages de Windows au même endroit.", "", null, () => Programme.OuvrirParametres()),
       A("Entretien", "Entretien", "sante", "Trouver et réparer les problèmes, alléger, nettoyer.", "", null, () => Programme.OuvrirPrincipal("Problèmes")),
-      A("Recopie", "Recopie", "recopie", "L'écran de l'iPhone sur ce PC.", "", null, () => Programme.OuvrirPrincipal("Recopie")),
+      A("Recopie", "Recopie", "recopie", "L'écran du téléphone sur ce PC, Android ou iPhone.", "", null, () => Programme.OuvrirPrincipal("Recopie")),
       new Fonction { Id = "Applis de Windows habillées", Nom = "Applis de Windows habillées", Detail = "Elles prennent les icônes et les couleurs de Limpide. Rien n'est modifié dans Windows.", Groupe = "Bureau", Lire = () => Config.I.Deguiser, Mettre = Deguise.Regler },
       new Fonction { Id = "Centre de notifications", Nom = "Centre de notifications", Detail = "Un clic sur l'heure : tes notifications et le mois. Coupé, celui de Windows s'ouvre.", Groupe = "Bureau", Lire = () => Config.I.CentreNotifs, Mettre = v => { Config.I.CentreNotifs = v; Config.I.Ecrire(); Programme.Veilleurs(); } },
       new Fonction { Id = "Petites icônes", Nom = "Petites icônes", Detail = "Discord, VPN, antivirus : dans la barre du haut. Coupé, la flèche montre la barre de Windows.", Groupe = "Bureau", Lire = () => Config.I.PetitesIcones, Mettre = v => { Config.I.PetitesIcones = v; Config.I.Ecrire(); Programme.Veilleurs(); Programme.RangerBarre(); } },

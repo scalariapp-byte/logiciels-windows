@@ -12,8 +12,9 @@ static class Tests {
   static void Ok(bool v, string quoi) { n++; if (!v) echecs++; Console.WriteLine((v ? "ok      " : "ECHEC   ") + quoi); }
 
   static int Main(string[] seuls) {
+    if (seuls.Length > 2 && seuls[0] == "--telephone") return FauxTelephone(seuls);
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    var tous = new Action[] { LesTouches, LesTaches, LesPetitesIcones, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesPilotes, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
+    var tous = new Action[] { LesTouches, LesTaches, LesPetitesIcones, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesPilotes, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LeTelephone, LeFilmDuTelephone, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return Fin.Sortir(echecs == 0 ? 0 : 1);
@@ -264,6 +265,54 @@ static class Tests {
       Ok(new[] { "CON.txt", "a:b.txt", "  .  ", "x/../../y.txt" }.Select(x => Relais.Cible(d, x)).All(x => Path.GetDirectoryName(x) == d && !Path.GetFileName(x).StartsWith("CON.")), "envoi : noms dangereux nettoyés"); Ok(Code("lecode/texte", System.Text.Encoding.UTF8.GetBytes("https://exemple.fr é")) == 200 && texte == "https://exemple.fr é", "envoi : texte reçu"); var l = Lire("lecode/liste"); Ok(l.Contains("donné.txt") && l.Contains("\"n\":0") && l.Contains("salut \\\"toi\\\""), "envoi : liste pour le téléphone"); Ok(Lire("lecode/fichier/0/x") == "pour le téléphone" && Code("lecode/fichier/1/x") == 404 && Code("lecode/fichier/-1/x") == 404, "envoi : le téléphone prend le fichier, et seulement celui-là"); Ok(!Directory.GetFiles(d, "*.part").Any(), "envoi : pas de morceau oublié");
     }
     Ok(Relais.Local(System.Net.IPAddress.Parse("192.168.1.9")) && Relais.Local(System.Net.IPAddress.Parse("10.2.3.4")) && Relais.Local(System.Net.IPAddress.Parse("172.20.10.2")) && !Relais.Local(System.Net.IPAddress.Parse("8.8.8.8")) && !Relais.Local(System.Net.IPAddress.Parse("172.32.0.1")), "envoi : réseau local seulement"); Directory.Delete(d, true);
+  }
+
+  // ---- Un faux téléphone : il parle comme l'appli Android ----
+  sealed class Mobile : IDisposable {
+    readonly System.Net.Sockets.TcpClient c; public Telephone.Fil2 F; readonly System.Net.Security.SslStream s; public bool BonPc; public string Nom, Refus;
+    public static Dictionary<string, string> Lire(string uri) => uri.Substring(uri.IndexOf('?') + 1).Split('&').Select(x => x.Split(new[] { '=' }, 2)).ToDictionary(x => x[0], x => Uri.UnescapeDataString(x[1]));
+    public Mobile(string uri, string quoi, string secret = null, string hote = null) {
+      var q = Lire(uri); c = new System.Net.Sockets.TcpClient(hote ?? q["a"].Split(',')[0], int.Parse(q["p"])); c.ReceiveTimeout = c.SendTimeout = 15000;
+      s = new System.Net.Security.SslStream(c.GetStream(), false, (o, x, h, e) => { using (var k = System.Security.Cryptography.SHA256.Create()) BonPc = Convert.ToBase64String(k.ComputeHash(x.GetRawCertData())).TrimEnd('=').Replace('+', '-').Replace('/', '_') == q["e"]; return BonPc; });
+      s.AuthenticateAsClient("Limpide", null, System.Security.Authentication.SslProtocols.Tls12, false); F = new Telephone.Fil2(s); var m = new byte[] { 76, 73, 77, 80, 1 }; s.Write(m, 0, 5); F.Dire('H', (secret ?? q["s"]) + "\n" + quoi + "\nEssai Mobile"); if (!F.Lire()) return; if (F.Type == 'O') Nom = F.Texte; else Refus = F.Texte;
+    }
+    public char Reponse() { do if (!F.Lire()) return '?'; while (F.Type == 'P'); return F.Type; }
+    public void Dispose() { s.Dispose(); c.Close(); }
+  }
+  /// <summary>LimpideTests --telephone uri film.bin [secondes] : montre un écran, pour l'essai sur un vrai bureau.</summary>
+  static int FauxTelephone(string[] a) {
+    using (var m = new Mobile(a[1], "ecran")) {
+      if (m.Nom == null) { Console.WriteLine("refusé : " + m.Refus); return 2; } var film = Morceaux(a[2]); var fin = DateTime.UtcNow.AddSeconds(a.Length > 3 ? int.Parse(a[3]) : 8); int n = 0; var son = new byte[3840]; for (int i = 0; i < 960; i++) { var v = (short)(Math.Sin(i * 2 * Math.PI / 96) * 3000); son[i * 4] = son[i * 4 + 2] = (byte)v; son[i * 4 + 1] = son[i * 4 + 3] = (byte)(v >> 8); }
+      try { foreach (var x in film.Where(x => x.t != 'V')) m.F.Dire(x.t, x.d); while (DateTime.UtcNow < fin) foreach (var x in film.Where(x => x.t == 'V')) { m.F.Dire('V', x.d); m.F.Dire('A', son); n++; System.Threading.Thread.Sleep(20); } m.F.Dire('S'); } catch (IOException) { Console.WriteLine("coupé par le PC après " + n); return 3; } Console.WriteLine(n + " images envoyées"); return 0;
+    }
+  }
+  static List<(char t, byte[] d)> Morceaux(string p) { var l = new List<(char, byte[])>(); using (var s = File.OpenRead(p)) { var f = new Telephone.Fil2(s); while (f.Lire()) l.Add((f.Type, f.Contenu.Take(f.N).ToArray())); } return l; }
+
+  static void LeTelephone() {
+    var dits = new List<string>(); Telephone.Dire = (a, b, c) => { lock (dits) dits.Add(a + "|" + b); };
+    Ok(Telephone.Demarrer() && Telephone.Actif, "téléphone : le PC écoute"); var u = Telephone.Code("PC-DE-MARIE-LONGUE-DURÉE", new[] { "127.0.0.1", "192.168.100.200" }); var q = Mobile.Lire(u); Ok(u.Length <= 134 && q["a"] == "127.0.0.1,192.168.100.200" && q["e"].Length == 43 && q["s"].Length == 16 && q["n"].Length > 0, "téléphone : le code tient dans le QR, " + u.Length); var m = Qr.Faire(u); Ok(m.GetLength(0) == 41, "QR code de version 6");
+    using (var t = new Mobile(u, "envoi", "AAAAAAAAAAAAAAAA")) Ok(t.BonPc && t.Nom == null && t.Refus.Contains("Scanne"), "téléphone : sans le bon secret, refusé");
+    using (var c = new System.Net.Sockets.TcpClient("127.0.0.1", Telephone.Port)) { c.ReceiveTimeout = 5000; var s = c.GetStream(); var b = System.Text.Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\n\r\n"); s.Write(b, 0, b.Length); int n = 0; var r = new byte[256]; try { n = s.Read(r, 0, 256); } catch (IOException) { } Ok(n == 0 || r[0] == 21, "téléphone : sans chiffrement, rien ne répond"); }
+    Ok(File.ReadAllBytes(Path.Combine(Config.Dossier, "telephone.dat")) is var g && !System.Text.Encoding.ASCII.GetString(g).Contains(q["s"]), "téléphone : le secret n'est pas lisible sur le disque");
+    var avant = Directory.GetFiles(Telephone.Dossier); var gros = new byte[20000000]; new Random(3).NextBytes(gros); var moi = "limpide-essai-" + Guid.NewGuid().ToString("N").Substring(0, 6);
+    using (var t = new Mobile(u, "envoi")) {
+      Ok(t.Nom == Environment.MachineName, "téléphone : relié"); t.F.Dire('D', moi + ".jpg\n" + gros.Length + "\n1600000000000"); for (int i = 0; i < gros.Length; i += 131072) t.F.Dire('d', gros.Skip(i).Take(131072).ToArray()); t.F.Dire('f'); var r = t.Reponse(); var p = Path.Combine(Telephone.Dossier, moi + ".jpg"); Ok(r == 'R' && File.ReadAllBytes(p).SequenceEqual(gros) && File.GetLastWriteTimeUtc(p).Year == 2020, "téléphone : 20 Mo reçus à l'identique");
+      t.F.Dire('D', "..\\..\\" + moi + ".jpg\n-1\n0"); t.F.Dire('d', new byte[] { 7 }); t.F.Dire('f'); Ok(t.Reponse() == 'R' && File.Exists(Path.Combine(Telephone.Dossier, moi + " 2.jpg")) && new FileInfo(p).Length == gros.Length, "téléphone : ni dossier choisi, ni fichier écrasé");
+      t.F.Dire('D', moi + "-coupé.bin\n100\n0"); t.F.Dire('d', new byte[] { 1, 2 });
+    }
+    Ok(Attend(() => !Directory.GetFiles(Telephone.Dossier).Any(x => x.Contains(moi + "-coupé"))), "téléphone : un envoi coupé ne laisse rien"); foreach (var f in Directory.GetFiles(Telephone.Dossier).Except(avant).Where(x => x.Contains(moi))) File.Delete(f);
+    using (var d = new System.Net.Sockets.UdpClient()) { d.Client.ReceiveTimeout = 3000; string Appel(string t) { var b = System.Text.Encoding.ASCII.GetBytes(t); d.Send(b, b.Length, "127.0.0.1", Telephone.APPEL); try { System.Net.IPEndPoint e = null; return System.Text.Encoding.ASCII.GetString(d.Receive(ref e)); } catch (System.Net.Sockets.SocketException) { return null; } } var h = string.Concat(Convert.FromBase64String(q["e"].Replace('-', '+').Replace('_', '/') + "=").Take(8).Select(x => x.ToString("x2"))); Ok(Appel("LIMPIDE? 0011223344556677") == null, "téléphone : un autre PC ne répond pas"); Ok(Appel("LIMPIDE? " + h) == "LIMPIDE! " + h + " " + Telephone.Port, "téléphone : le PC est retrouvé s'il a changé d'adresse"); }
+    Telephone.Oublier(); var u2 = Telephone.Code("PC", new[] { "127.0.0.1" }); bool entre = true; try { using (var t = new Mobile(u, "envoi", null, "127.0.0.1")) entre = t.Nom != null; } catch (Exception) { entre = false; } Ok(u2 != u && !entre, "téléphone : oublié, l'ancien code ne marche plus"); using (var t = new Mobile(u2, "envoi")) Ok(t.Nom != null, "téléphone : le nouveau code marche"); Telephone.Arreter(); Ok(!Telephone.Actif, "téléphone : coupé");
+  }
+  static bool Attend(Func<bool> f) { for (int i = 0; i < 50; i++) { if (f()) return true; System.Threading.Thread.Sleep(100); } return false; }
+
+  static void LeFilmDuTelephone() {
+    var o = new int[4]; Video.Convertir(new byte[] { 81, 81, 235, 16, 90, 240 }, 2, 2, 2, 2, false, o); int R(int c) => c >> 16 & 255; int V(int c) => c >> 8 & 255; int B(int c) => c & 255; Ok(R(o[0]) > 245 && V(o[0]) < 12 && B(o[0]) < 12, "vidéo : le rouge est rouge");
+    var film = Morceaux(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "film.bin")); int n = 0, l = 0, h = 0; int[] der = null; using (var v = new Video()) {
+      v.Image = (a, b, c) => { n++; l = b; h = c; der = (int[])a.Clone(); }; int lus = 0; var t = System.Diagnostics.Stopwatch.StartNew(); foreach (var x in film) if (x.t == 'F') v.Taille(288, 592); else if (x.t == 'C') v.Regler(x.d, x.d.Length); else { if (v.Lire(x.d, 9, x.d.Length - 9, x.d[0] == 1)) lus++; System.Threading.Thread.Sleep(5); } System.Threading.Thread.Sleep(200);
+      Ok(lus == film.Count(x => x.t == 'V') && n >= lus / 2, "vidéo : " + lus + " images lues, " + n + " montrées"); int g = der == null ? 0 : der[500 * l + 20], d = der == null ? 0 : der[500 * l + 260]; Ok(l == 288 && h == 592 && R(g) > 200 && B(g) < 60 && B(d) > 200 && R(d) < 60, "vidéo : à la bonne taille, aux bonnes couleurs (" + l + " × " + h + ", " + g.ToString("X") + ", " + d.ToString("X") + ")");
+      var cle = film.First(x => x.t == 'V'); Ok(!v.Lire(new byte[3000], 0, 3000, false) || v.Lire(cle.d, 9, cle.d.Length - 9, true), "vidéo : une image abîmée n'arrête rien");
+    }
   }
 
   static void LAgenda() {

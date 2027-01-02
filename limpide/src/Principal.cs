@@ -187,10 +187,21 @@ namespace Limpide {
       var ecoute = UI.Texte("Ces gestes écoutent le clavier et la souris sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.", 12.5, "Gris"); ecoute.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(ecoute);
     }
 
+    // ---- Téléphone Android ----
+    void LeAndroid(StackPanel s) {
+      Rubrique(s, "Téléphone Android"); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bool oui = Telephone.Actif; d.Children.Add(UI.Texte(oui ? "Prêt à recevoir" : "Désactivé", 15, "Texte", true)); var t = UI.Texte(oui ? "Dans Limpide mobile, touche « Afficher l'écran sur le PC »." : "Avec l'appli Limpide mobile : l'écran, le son, les photos et les fichiers.", 12.5, "Gris"); t.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(t);
+      CheckBox c = null; c = UI.Inter(oui, v => { if (v && !Telephone.Demarrer()) { UI.Fixer(c, false); MessageBox.Show(this, "Le réseau refuse de s'ouvrir. Redémarre le PC, puis réessaie.", "Recopie"); return; } if (!v) Telephone.Arreter(); Config.I.Telephone = v; Config.I.Ecrire(); Rafraichir(); }, "Téléphone Android"); var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h)); if (!oui) return;
+      var code = Telephone.Code(); if (code == null) { var r = UI.Texte("Ce PC n'est relié à aucun réseau. Branche-le au même Wi-Fi que le téléphone.", 13, "Gris"); r.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(r); return; }
+      var qr = Envoi.EnImage(Qr.Faire(code)); System.Windows.Automation.AutomationProperties.SetName(qr, "QR code pour Limpide mobile"); Aspiration.Noter("code " + code); var b = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(18), Child = qr, Width = 236, Height = 236, VerticalAlignment = VerticalAlignment.Top };
+      var g = new DockPanel { Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(b, Dock.Left); g.Children.Add(b); var x = new StackPanel { Margin = new Thickness(18, 0, 0, 0) }; g.Children.Add(x);
+      x.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "1. Ouvre Limpide mobile", "Sur le même Wi-Fi que ce PC.", null), UI.Ligne(null, "2. Scanne ce code", "Une seule fois : le téléphone s'en souvient.", null), UI.Ligne(null, "3. Affiche l'écran, ou partage un fichier", "Les fichiers arrivent dans Téléchargements.", null) }));
+      var a = UI.Texte("Tout est chiffré entre les deux. Ce code ouvre l'accès à ce PC : ne le montre à personne. La première fois, accepte le message du pare-feu, pour les réseaux privés.", 12.5, "Gris"); a.Margin = new Thickness(4, 10, 4, 10); x.Children.Add(a); var o = UI.Bouton("Oublier les téléphones", () => { if (MessageBox.Show(this, "Plus aucun téléphone ne pourra se relier sans scanner un nouveau code. Continuer ?", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; Telephone.Oublier(); Rafraichir(); }, "Second"); o.HorizontalAlignment = HorizontalAlignment.Left; x.Children.Add(o); s.Children.Add(UI.Carte(g));
+    }
+
     // ---- AirPlay ----
     static bool airplayEnCours;
     void LeAirPlay(StackPanel s) {
-      Intro(s, "Affiche l'écran de ton iPhone, iPad ou Mac sur ce PC, avec le son. Compatible avec AirPlay.");
+      Intro(s, "Affiche l'écran de ton téléphone sur ce PC, avec le son."); LeAndroid(s); Rubrique(s, "iPhone, iPad ou Mac, compatible avec AirPlay");
       bool la = AirPlay.Chemin() != null; string Etat() => airplayEnCours ? "Préparation…" : AirPlay.Actif ? "Ce PC est visible" : "Désactivé"; var dit = UI.Texte(Etat(), 15, "Texte", true); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
       var det = UI.Texte(la ? "Sous le nom « " + AirPlay.Nom + " »." : MisesAJour.Possible ? "La première fois, Limpide prépare tout seul ce qu'il faut. Windows te demande ton accord." : "Il faut d'abord winget : voir la page Mises à jour.", 12.5, "Gris"); det.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(dit); d.Children.Add(det);
       CheckBox c = null; c = UI.Inter(AirPlay.Actif, async v => {

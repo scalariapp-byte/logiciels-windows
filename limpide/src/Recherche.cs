@@ -38,7 +38,7 @@ namespace Limpide {
       ("Alléger Windows", "alleger leger lent rapide memoire ram optimiser", "plume", () => Programme.OuvrirPrincipal("Alléger")),
       ("Paramètres de Windows", "parametres reglages panneau configuration windows", "reglages", () => Programme.OuvrirParametres()),
       ("Météo", "meteo temps pluie temperature previsions soleil", "eclaircie", Programme.OuvrirMeteo),
-      ("Recopie : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "recopie", () => Programme.OuvrirPrincipal("Recopie")),
+      ("Recopie : l'écran du téléphone", "airplay iphone ipad mac android telephone mobile recopie ecran miroir apple", "recopie", () => Programme.OuvrirPrincipal("Recopie")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
       ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
       ("Mettre à jour les pilotes", "pilote pilotes driver drivers carte graphique nvidia amd intel son wifi bluetooth composant materiel", "puce", () => Programme.OuvrirPrincipal("Pilotes")),

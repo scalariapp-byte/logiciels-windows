@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Text;
 
 namespace Limpide {
-  /// <summary>Un QR code pour une adresse courte (106 caractères au plus) : versions 1 à 5, correction L.</summary>
+  /// <summary>Un QR code pour une adresse courte (134 caractères au plus) : versions 1 à 6, correction L.</summary>
   static class Qr {
-    static readonly int[] Donnees = { 19, 34, 55, 80, 108 }, Secours = { 7, 10, 15, 20, 26 };
+    static readonly int[] Donnees = { 19, 34, 55, 80, 108, 136 }, Secours = { 7, 10, 15, 20, 26, 18 };
     public static bool[,] Faire(string texte) {
-      var o = Encoding.UTF8.GetBytes(texte); int v = 0; while (v < 5 && o.Length + 2 > Donnees[v]) v++; if (v == 5) throw new ArgumentException("adresse trop longue");
+      var o = Encoding.UTF8.GetBytes(texte); int v = 0; while (v < 6 && o.Length + 2 > Donnees[v]) v++; if (v == 6) throw new ArgumentException("adresse trop longue");
       var bits = new List<bool>(); void B(int x, int n) { for (int i = n - 1; i >= 0; i--) bits.Add((x >> i & 1) == 1); } B(4, 4); B(o.Length, 8); foreach (var b in o) B(b, 8); int total = Donnees[v] * 8; for (int i = 0; i < 4 && bits.Count < total; i++) bits.Add(false); while (bits.Count % 8 != 0) bits.Add(false); for (int i = 0; bits.Count < total; i++) B(i % 2 == 0 ? 0xEC : 0x11, 8);
-      var d = new byte[Donnees[v]]; for (int i = 0; i < bits.Count; i++) if (bits[i]) d[i / 8] |= (byte)(128 >> i % 8); var r = Reste(d, Secours[v]); var tout = new byte[d.Length + r.Length]; d.CopyTo(tout, 0); r.CopyTo(tout, d.Length);
+      var d = new byte[Donnees[v]]; for (int i = 0; i < bits.Count; i++) if (bits[i]) d[i / 8] |= (byte)(128 >> i % 8); int parts = v == 5 ? 2 : 1, dp = d.Length / parts, n0 = Secours[v]; var tout = new byte[d.Length + n0 * parts]; for (int q = 0; q < parts; q++) { var bloc = new byte[dp]; Array.Copy(d, q * dp, bloc, 0, dp); var r = Reste(bloc, n0); for (int i = 0; i < dp; i++) tout[i * parts + q] = bloc[i]; for (int i = 0; i < n0; i++) tout[d.Length + i * parts + q] = r[i]; }       // la version 6 a deux blocs entrelacés
       int t = 21 + 4 * v; var m = new bool[t, t]; var pris = new bool[t, t]; void P(int y, int x, bool n) { if (y < 0 || x < 0 || y >= t || x >= t) return; m[y, x] = n; pris[y, x] = true; }
       foreach (var (cy, cx) in new[] { (3, 3), (3, t - 4), (t - 4, 3) }) for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) { int q = Math.Max(Math.Abs(x), Math.Abs(y)); P(cy + y, cx + x, q != 2 && q != 4); }
       for (int i = 8; i < t - 8; i++) { P(6, i, i % 2 == 0); P(i, 6, i % 2 == 0); } if (v > 0) { int c = t - 7; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) P(c + y, c + x, Math.Max(Math.Abs(x), Math.Abs(y)) != 1); }

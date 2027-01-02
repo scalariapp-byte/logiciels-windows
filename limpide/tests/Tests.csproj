@@ -4,7 +4,7 @@
     <EnableDefaultItems>false</EnableDefaultItems><AssemblyName>LimpideTests</AssemblyName><StartupObject>Tests</StartupObject><DebugType>none</DebugType><ApplicationManifest>../app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Tests.cs" /><Compile Include="../src/**/*.cs" />
+    <Compile Include="Tests.cs" /><None Include="film.bin" CopyToOutputDirectory="PreserveNewest" /><Compile Include="../src/**/*.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /><PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.9457" PrivateAssets="all" /><PackageReference Include="PDFsharp" Version="1.50.5147" /><EmbeddedResource Include="../src/telephone.html" LogicalName="telephone.html" /><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" /><Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" /><Reference Include="Accessibility" /><Reference Include="UIAutomationClient" /><Reference Include="UIAutomationTypes" /><Reference Include="System.Data" /><Reference Include="System.Drawing" /><Reference Include="System.Management" /><Reference Include="System.Runtime.Serialization" /><Reference Include="System.Security" /><Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>
