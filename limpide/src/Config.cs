@@ -9,7 +9,9 @@ namespace Limpide {
   [DataContract]
   class Config {
     [DataMember] public bool BureauActif;
-    [DataMember] public bool DockAuto;             // masque le Dock tant que la souris n'est pas en bas
+    [DataMember] public bool DockAuto = true;      // masque le Dock tant que la souris n'est pas en bas
+    [DataMember] public bool DockAutoPose = true;  // déjà masqué une fois depuis la 1.1.1 : ensuite, le choix de l'utilisateur compte
+    [DataMember] public bool IconesVives;          // petites icônes en couleur même sans la souris
     [DataMember] public bool Loupe = true;
     [DataMember] public bool Aspirer = true;       // la fenêtre réduite est aspirée par le Dock
     [DataMember] public bool Miniatures = true;    // les fenêtres réduites restent visibles dans le Dock
@@ -60,7 +62,7 @@ namespace Limpide {
 
     public static Config Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" })
-        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { c.avant = c.Theme; c.SousFleche = c.SousFleche ?? new List<string>(); c.Claviers = c.Claviers ?? new Dictionary<string, Clavier>(); c.Eveilles = c.Eveilles ?? new List<string>(); c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
+        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { if (!c.DockAutoPose) c.DockAuto = c.DockAutoPose = true; c.avant = c.Theme; c.SousFleche = c.SousFleche ?? new List<string>(); c.Claviers = c.Claviers ?? new Dictionary<string, Clavier>(); c.Eveilles = c.Eveilles ?? new List<string>(); c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
       return new Config();
     }
     public static void Oublier() => _i = null;

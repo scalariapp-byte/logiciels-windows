@@ -43,7 +43,7 @@ namespace Limpide {
       F.Show();
       place = new Place(F, false, () => E);
       souris.Tick += (s, e) => Guetter();
-      Placer();
+      Placer(); horsDepuis = DateTime.Now.AddSeconds(4);       // le temps de le voir avant qu'il se range
       Fenetres.Change += Relire; Relire();
     }
     public IntPtr Poignee => UI.Poignee(F);

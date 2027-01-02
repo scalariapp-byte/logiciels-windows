@@ -135,6 +135,15 @@ namespace Limpide {
       return b;
     }
 
+    /// <summary>La même icône en gris, éclaircie ou assombrie selon le thème : la barre reste calme.</summary>
+    public static ImageSource Pale(ImageSource s) {
+      if (!(s is BitmapSource b)) return s; try {
+        var f = new FormatConvertedBitmap(b, PixelFormats.Pbgra32, null, 0); int l = f.PixelWidth, h = f.PixelHeight; var p = new byte[l * h * 4]; f.CopyPixels(p, l * 4, 0); double plus = Theme.Actuel.Clair ? 0 : .3;
+        for (int i = 0; i < p.Length; i += 4) { var v = (byte)Math.Min(p[i + 3], p[i + 3] * plus + .7 * (.11 * p[i] + .59 * p[i + 1] + .3 * p[i + 2])); p[i] = p[i + 1] = p[i + 2] = v; }
+        var r = BitmapSource.Create(l, h, f.DpiX, f.DpiY, PixelFormats.Pbgra32, null, p, l * 4); r.Freeze(); return r;
+      } catch (Exception e) { Journal.Note("petite icône en gris", e); return s; }
+    }
+
     // ---- Dans la barre, ou sous la flèche ----
     public const int PLACES = 6;
     public static bool DansLaBarre(PetiteIcone i) => !Config.I.SousFleche.Contains(i.Cle);

@@ -85,7 +85,7 @@ $t = New-Object Windows.Forms.Timer; $t.Interval = 500; $t.add_Tick({ if (Test-P
 '@
 Remove-Item "$env:TEMP\icone.txt", "$env:TEMP\icone-change" -ErrorAction SilentlyContinue; $pi = Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$env:TEMP\icone.ps1`"" -PassThru; Start-Sleep 5
 $zoneAvant = [W]::Zone()
-New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true}' | Set-Content "$cfg\config.json" -Encoding ascii
+New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true,"DockAutoPose":true}' | Set-Content "$cfg\config.json" -Encoding ascii       # Dock toujours visible : son masquage est essayé plus loin
 # Paramètres, Confidentialité, Notifications : ces machines le refusent d'avance. On l'accorde comme le ferait leur propriétaire, pour essayer la lecture ; Limpide, lui, n'y touche jamais.
 foreach ($r in 'HKLM:', 'HKCU:') { $k = "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener"; foreach ($s in $k, "$k\NonPackaged") { "info    accord notifications, $($s.Substring(0, 4))$(if ($s -like '*NonPackaged') { ' hors magasin' }) : $((Get-ItemProperty $s -ErrorAction SilentlyContinue).Value)"; if (-not (Test-Path $s)) { New-Item $s -Force -ErrorAction SilentlyContinue | Out-Null }; Set-ItemProperty $s Value Allow -ErrorAction SilentlyContinue } }
 $env:LIMPIDE_ESSAI = '1'; $env:LIMPIDE_REPOS = '15'; $p = Start-Process $Exe '--portable --discret' -PassThru
@@ -291,6 +291,7 @@ try {
   Ok (Attendre { (Trace 'appel fini') -gt 0 } 14) 'puis elle se range'; $m0 = Trace 'sorti avec le menu'; $r0 = Trace 'Limpide, Dock : rentré'; Touches 0x5B
   Ok (Attendre { (Trace 'sorti avec le menu') -gt $m0 } 8) "touche Windows : le Dock sort avec le menu Démarrer ($([W]::Classe([W]::GetForegroundWindow())))"; Start-Sleep 1; Photo '34-demarrer'; Ok (-not (Barre)) 'sans la barre de Windows'
   Touches 0x1B; Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $r0 } 8) 'menu fermé : le Dock se range'
+  $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; Ok ([int][W]::Zone().Split(',')[3] -eq $e.Height) "Dock masqué : les fenêtres ont toute la hauteur ($([W]::Zone()))"; $c0 = Trace 'Limpide, Dock : sorti'; $r0 = Trace 'Limpide, Dock : rentré'; [W]::SetCursorPos([int]($e.Width / 2), $e.Height - 1) | Out-Null; Ok (Attendre { (Trace 'Limpide, Dock : sorti') -gt $c0 } 4) 'souris en bas : le Dock sort'; Start-Sleep 1; Photo '34-sorti'; [W]::SetCursorPos([int]($e.Width / 2), 200) | Out-Null; Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $r0 } 4) 'souris ailleurs : il se range'
   [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; $auto.Toggle(); $ap.Kill(); $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Height; Ok (Attendre { [int][W]::Zone().Split(',')[3] -lt $b } 6) "Dock revenu : sa place est réservée à travers nos petites icônes ($([W]::Zone()))"; Start-Sleep 1
 } catch { Ok $false "appel et touche Windows : $($_.Exception.Message)" }
 Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'Dock.* : |appel|écrans' | Select-Object -Last 14 | ForEach-Object { "info    $_" }
@@ -371,8 +372,8 @@ try { New-Item -ItemType Directory -Force (Split-Path $inst) | Out-Null; Invoke-
 $c = Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json; $c.BureauActif = $false; $c | ConvertTo-Json | Set-Content "$cfg\config.json" -Encoding utf8; $p = Start-Process $Exe -PassThru
 Ok (Attendre { Bouton 'Limpide' 'Activer le bureau' } 15) 'premier lancement : rien ne change sans accord'; Ok (Barre) 'la barre des tâches est encore là'; Photo '15-accueil'
 Cliquer 'Limpide' 'Activer le bureau'
-Ok (Attendre { ((Get-Item $inst -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -eq '1.1') -and (Visible 'Limpide, Dock') } 20) 'activé et installé pour ce compte'
-$v = (Get-Item $inst).VersionInfo; Ok ($vieille -like '1.1.1*' -and $v.ProductVersion -eq '1.1' -and [int]$v.FilePrivatePart -gt 0) "la nouvelle remplace l'ancienne version ($vieille, puis $($v.ProductVersion))"
+Ok (Attendre { ((Get-Item $inst -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -eq '1.2') -and (Visible 'Limpide, Dock') } 20) 'activé et installé pour ce compte'
+$v = (Get-Item $inst).VersionInfo; Ok ($vieille -like '1.1.1*' -and $v.ProductVersion -eq '1.2' -and [int]$v.FilePrivatePart -gt 0) "la nouvelle remplace l'ancienne version ($vieille, puis $($v.ProductVersion))"
 Ok ((Get-Process Limpide | Where-Object Path -eq $inst).Count -ge 1) 'tourne depuis le dossier installé'; Ok ((Get-ItemProperty $run).Limpide -like '*--discret') "s'ouvre avec Windows"
 Start-Process $inst '--desinstaller --oui' -Wait
 Ok (Attendre { -not (Test-Path $inst) } 20) 'désinstallé : programme supprimé'; Ok (Barre) 'désinstallé : barre des tâches de retour'; Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -ne '40') "désinstallé : réglage Windows d'origine remis"

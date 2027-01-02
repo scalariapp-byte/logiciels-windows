@@ -45,12 +45,17 @@ namespace Limpide {
       g.Children.Add(droite); g.Children.Add(gauche); var milieu = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center }; var tout = new Grid { Children = { g, milieu } };
       var toile = new Toile { Centre = new Point(.5, 1.5), Force = .6, Echelle = 1.3 };
       Ranger = () => { Petites();       // chaque bouton à l'endroit choisi dans « Disposition »
-        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) p.Children.Clear();
-        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) foreach (var q in Disposition.De(zone).Select(Disposition.ParId).Where(q => q.Presente)) { if (!faits.TryGetValue(q.Id, out var b)) faits[q.Id] = b = B(UI.Icone(q.Dessin, q.Id == "loupe" ? 15 : 16, "Texte", q.Id == "loupe" ? 2 : 1.7), q.Nom, () => Disposition.Activer(q)); if (q.Id == "icones") p.Children.Add(petites); Touche.SetOrigine(b, new Point(Toile.Coeur.X - 120 + (zone == "droite" ? 260 : zone == "milieu" ? 130 : 0) + p.Children.Count * 46, Toile.Coeur.Y - 20)); p.Children.Add(b); }
+        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) p.Children.Clear(); foreach (var (_, d) in rangees) d.Children.Clear(); rangees.Clear();
+        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) { StackPanel suite = null; string genre = null; foreach (var q in Disposition.De(zone).Select(Disposition.ParId).Where(q => q.Presente)) { if (!faits.TryGetValue(q.Id, out var b)) faits[q.Id] = b = B(UI.Icone(q.Dessin, q.Id == "loupe" ? 15 : 16, "Texte", q.Id == "loupe" ? 2 : 1.7), q.Nom, () => Disposition.Activer(q)); 
+          // Le menu du PC, la fenêtre et l'heure ont leur touche ; les icônes voisines partagent la même
+          var g2 = q.Id == "pc" || q.Id == "fenetre" || q.Id == "heure" ? null : q.Id == "icones" ? "petites" : "boutons"; if (g2 == null) { genre = null; p.Children.Add(b); continue; }
+          if (g2 != genre) { genre = g2; suite = new StackPanel { Orientation = Orientation.Horizontal }; var t2 = new Touche { Height = 26, Child = suite, Margin = new Thickness(2, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center }; rangees.Add((t2, suite)); p.Children.Add(t2); }
+          if (q.Id == "icones") suite.Children.Add(petites); b.SetResourceReference(FrameworkElement.StyleProperty, "Nav"); b.Height = 21; b.MinWidth = 29; b.Padding = new Thickness(6, 0, 6, 0); b.Margin = new Thickness(0); suite.Children.Add(b); } }
+        Tasser();
         toile.Opacity = milieu.Children.Count > 0 ? .22 : 1;       // sinon on lirait l'heure à travers la toile
       }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
-      var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(tout, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
+      var fond = new Plaque { Ombre = 0, Child = new Grid { Children = { Toile.Derriere(tout, toile), filet } } }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); filet.SetResourceReference(Shape.FillProperty, "Bord");
       F.Content = fond; // Windows a promis un appui et seul le relâché est arrivé : on fait le clic quand même
       bool promis = false; F.PreviewMouseLeftButtonDown += (s, e) => { promis = false; Aspiration.Noter("barre : appui"); };
       F.PreviewMouseLeftButtonUp += (s, e) => { if (!promis) return; promis = false; var b = e.OriginalSource as DependencyObject; while (b != null && !(b is Button)) b = b is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(b) : LogicalTreeHelper.GetParent(b); Aspiration.Noter("barre : appui perdu, rattrapé"); (b as Button)?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); };
@@ -59,11 +64,14 @@ namespace Limpide {
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
       Fenetres.Change += Suivre; Suivre();
     }
-    public readonly Action Ranger;
+    public readonly Action Ranger; readonly List<(Touche t, StackPanel d)> rangees = new List<(Touche, StackPanel)>();
+    readonly Rectangle filet = new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false };       // posé sur le fond de la barre : en bordure, le fond d'écran passait au travers
+    /// <summary>Une touche dont tous les boutons sont cachés (batterie, veille) disparaît aussi.</summary>
+    void Tasser() { foreach (var (t, d) in rangees) t.Visibility = d.Children.Cast<UIElement>().Any(x => x.Visibility == Visibility.Visible && x != petites || x == petites && petites.Children.Count > 0) ? Visibility.Visible : Visibility.Collapsed; }
     readonly StackPanel petites = new StackPanel { Orientation = Orientation.Horizontal }; readonly Button bFleche, bHeure; readonly TextBlock combien = UI.Texte("", 10.5, "SurAccent"); readonly Border pastille = new Border { CornerRadius = new CornerRadius(8), MinWidth = 16, Height = 16, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(7, 0, 0, 0) };
-    void Petites() { petites.Children.Clear(); foreach (var i in Plateau.Ranger(Plateau.Liste).barre) { var b = Plateau.Bouton(i, 16); b.SetResourceReference(FrameworkElement.StyleProperty, "Touche"); b.Height = 26; b.Width = 30; b.Padding = new Thickness(0, 0, 0, 1); b.Margin = new Thickness(2, 0, 2, 0); Touche.SetOrigine(b, new Point(Toile.Coeur.X + 60 + petites.Children.Count * 34, Toile.Coeur.Y + 40)); petites.Children.Add(b); } }
+    void Petites() { petites.Children.Clear(); foreach (var i in Plateau.Ranger(Plateau.Liste).barre) { var b = Plateau.Bouton(i, 16); b.SetResourceReference(FrameworkElement.StyleProperty, "Nav"); b.Height = 21; b.Width = 27; b.Padding = new Thickness(0); petites.Children.Add(b); if (!Config.I.IconesVives && b.Content is Image im) { var pale = Plateau.Pale(i.Image); im.Source = pale; b.MouseEnter += (s, e) => im.Source = i.Image; b.MouseLeave += (s, e) => im.Source = pale; } } Tasser(); }
     void Neuves() { int n = Notifs.Neuves; pastille.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; combien.HorizontalAlignment = HorizontalAlignment.Center; combien.Text = n > 99 ? "99+" : n.ToString(); System.Windows.Automation.AutomationProperties.SetHelpText(bHeure, n == 0 ? "" : n == 1 ? "1 nouvelle" : n + " nouvelles"); }
-    Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
+    Button eveil; void Veille() { eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed; Tasser(); }
     public void Placer() { place.Reserver(Hauteur); UI.Placer(F, E, 0, 0, E.Taille.Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
     public void Fermer() { t.Stop(); Plateau.Change -= Petites; Notifs.Change -= Neuves; Notifs.Vu -= Neuves; Fenetres.Change -= Suivre; Eveil.Change -= Veille; Memo.Change -= Horloge; place.Liberer(); F.Close(); }
@@ -75,7 +83,7 @@ namespace Limpide {
       var n = DateTime.Now; bool ag = Fonctions.Active("Agenda"); bRdv.Visibility = ag ? Visibility.Visible : Visibility.Collapsed; if (ag) { var p = Memo.Prochain(n.AddMinutes(-5), 12); rdv.Text = p is (Moment, DateTime) v ? v.t.ToString("H:mm") + " " + v.m.Titre : ""; rdv.Visibility = p == null ? Visibility.Collapsed : Visibility.Visible; }
       var d = n.ToString("ddd d MMM", Fr);
       heure.Text = char.ToUpper(d[0]) + d.Substring(1) + "   " + n.ToString("t", Fr);
-      heure.ToolTip = null;
+      heure.ToolTip = null; Tasser();
       t.Interval = TimeSpan.FromMilliseconds(Math.Max(200, Math.Min(20000, 60020 - n.Second * 1000 - n.Millisecond)));
     }
     void Etats() {
@@ -85,7 +93,7 @@ namespace Limpide {
         jauge.SetResourceReference(Shape.FillProperty, "Texte");
         if (e.Secteur == 1) jauge.Fill = new SolidColorBrush(Color.FromRgb(0x30, 0xC7, 0x54)); else if (e.Pourcent <= 20) jauge.Fill = new SolidColorBrush(Color.FromRgb(0xF0, 0x46, 0x3C));
       } else bPile.Visibility = Visibility.Collapsed;
-      var r = Centre.TypeReseau();
+      Tasser(); var r = Centre.TypeReseau();
       if (r != etatReseau) { etatReseau = r; reseau.Content = UI.Icone(r, 17); }
     }
 
