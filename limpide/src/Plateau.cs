@@ -90,15 +90,19 @@ namespace Limpide {
       } catch (Exception e) { Journal.Note("petites icônes", e); } finally { fenetre = IntPtr.Zero; fil = null; }
     }
     /// <summary>Chaque programme remet son icône quand une barre des tâches arrive. On le demande à chacun, sauf à l'Explorateur et à nous.</summary>
-    static void Redemander(uint explorateur) {
-      var vus = new Dictionary<uint, bool>(); Natif.EnumWindows((h, l) => { Natif.GetWindowThreadProcessId(h, out var p); if (!vus.TryGetValue(p, out var non)) { var n = System.IO.Path.GetFileName(Natif.CheminProcessus(p)); vus[p] = non = p == explorateur || n.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase) || p == (uint)Process.GetCurrentProcess().Id; } if (!non) Natif.PostMessage(h, creee, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero);
+    static void Redemander(uint explorateur, bool manquees = false) {
+      var connus = new HashSet<uint>(); if (manquees) lock (toutes) foreach (var i in toutes) connus.Add(i.Pid);       // ceux qu'on montre déjà n'ont rien perdu
+      var vus = new Dictionary<uint, bool>(); int combien = 0; Natif.EnumWindows((h, l) => { Natif.GetWindowThreadProcessId(h, out var p); if (!vus.TryGetValue(p, out var non)) { var n = System.IO.Path.GetFileName(Natif.CheminProcessus(p)); vus[p] = non = p == explorateur || n.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase) || p == (uint)Process.GetCurrentProcess().Id || manquees && (connus.Contains(p) || !relances.Add(p)); if (!non) combien++; } if (!non) Natif.PostMessage(h, creee, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero);
+      if (manquees && combien > 0) Aspiration.Noter("petites icônes : redemandées à " + combien + " programmes");
     }
-    static void Devant() { if (Natif.FindWindow(CLASSE, null) != fenetre) Natif.SetWindowPos(fenetre, (IntPtr)(-1), 0, 0, 0, 0, 0x13 | 0x400); }
+    static readonly HashSet<uint> relances = new HashSet<uint>();       // une fois par programme, pas plus
+    /// <summary>Vrai si la barre de Windows était repassée devant : une icône posée entre-temps nous a échappé.</summary>
+    static bool Devant() { if (Natif.FindWindow(CLASSE, null) == fenetre) return false; Natif.SetWindowPos(fenetre, (IntPtr)(-1), 0, 0, 0, 0, 0x13 | 0x400); return true; }
 
     static IntPtr Ecouter(IntPtr h, uint m, IntPtr w, IntPtr l) {
       try {
         if (m == 0x10) { DestroyWindow(h); return IntPtr.Zero; } if (m == 2) { PostQuitMessage(0); return IntPtr.Zero; }
-        if (m == 0x113) { Devant(); bool parti; lock (toutes) parti = toutes.RemoveAll(i => !Natif.IsWindow(i.H)) > 0; if (parti) Prevenir(); return IntPtr.Zero; }
+        if (m == 0x113) { if (Devant()) { Natif.GetWindowThreadProcessId(vraie, out var ex); Redemander(ex, true); } bool parti; lock (toutes) parti = toutes.RemoveAll(i => !Natif.IsWindow(i.H)) > 0; if (parti) Prevenir(); return IntPtr.Zero; }
         if (m != 0x4A) return m >= 0x400 && m != creee && Transmettre(m, w, l, out var autre) ? autre : Defaut(h, m, w, l);
         var c = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); int quoi = (int)c.Quoi; var o = new byte[c.Taille > 0 && c.Taille < 4096 && quoi != 0 ? c.Taille : 0]; if (o.Length > 0) Marshal.Copy(c.Ou, o, 0, o.Length);
         if (quoi == 3 && Place(o) is int ou) return (IntPtr)ou;
