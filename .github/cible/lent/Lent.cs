@@ -27,11 +27,12 @@ static class Lent {
       try {
         double t = depart.Elapsed.TotalMilliseconds; lock (verrou) { Console.WriteLine($"lent {t,6:0} ms  démarrage jusqu'au bureau affiché"); foreach (var x in piles.OrderByDescending(x => x.Value).Take(12)) Console.WriteLine($"lent           x{x.Value} {x.Key}"); } await Task.Delay(6000);
         await Mesurer("rien, pour comparer", () => { });
+        if (a.Length > 1) { for (int fois = 0; fois < 3; fois++) await Defiler(); fini = true; try { Appel("BarreWindows", "Rendre"); } catch { } Console.Out.Flush(); Environment.Exit(0); }
         foreach (var k in new[] { "", " (2e fois)" }) {
           await Mesurer("panneau réseau" + k, () => Appel("Programme", "OuvrirReseau", new object[] { null })); await Mesurer("centre de contrôle" + k, () => Appel("Programme", "OuvrirCentre")); await Mesurer("notifications" + k, () => Appel("Programme", "OuvrirVolet")); await Mesurer("toutes les applis" + k, () => Appel("Programme", "OuvrirLanceur")); await Mesurer("recherche" + k, () => Appel("Programme", "OuvrirRecherche"));
           var re = Application.Current.Windows.Cast<Window>().FirstOrDefault(w => w.Title == "Recherche Limpide"); if (re != null) { var ch = Trouver<System.Windows.Controls.TextBox>(re); foreach (var m in new[] { "f", "fi", "fir", "parametres", "vlc" }) await Mesurer("  taper « " + m + " »" + k, () => ch.Text = m, 700); Appel("Programme", "OuvrirRecherche"); await Task.Delay(300); }
           foreach (var p in ((Array)Champ(null, "Principal", "Pages")).Cast<object>().Select(x => (string)x.GetType().GetField("Item1").GetValue(x))) await Mesurer("Limpide, " + p + k, () => Appel("Programme", "OuvrirPrincipal", p)); Fermer();
-          foreach (var p in ((Array)Champ(null, "Parametres", "Pages")).Cast<object>().Select(x => (string)x.GetType().GetField("Item1").GetValue(x))) await Mesurer("Paramètres, " + p + k, () => Appel("Programme", "OuvrirParametres", p)); Fermer();
+          foreach (var p in ((Array)Champ(null, "Parametres", "Groupes")).Cast<object>().SelectMany(x => ((Array)x.GetType().GetField("Pages").GetValue(x)).Cast<object>()).Select(x => (string)x.GetType().GetField("Item1").GetValue(x)).Distinct()) await Mesurer("Paramètres, " + p + k, () => Appel("Programme", "OuvrirParametres", p)); Fermer();
           foreach (var f in new[] { "Envoi", "Agenda", "Apercu", "Sauvegarde", "Piles", "Concentration", "Raccourcis", "Magasin" }) { await Mesurer("appli " + f + k, () => Appel("Fonctions", "Ouvrir", f)); Fermer(); }
           await Mesurer("appli Fichiers" + k, () => Appel("Programme", "OuvrirFichiers", @"C:\Windows\System32", true), 2000); Fermer(); await Mesurer("appli Météo" + k, () => Appel("Programme", "OuvrirMeteo")); Fermer(); await Mesurer("appli Tâches" + k, () => Appel("Taches", "Ouvrir"), 1500); Fermer(); await Mesurer("appli Navigateur" + k, () => Appel("Programme", "OuvrirNavigateur"), 2500); Fermer(); await Task.Delay(2500);
         }
@@ -40,6 +41,12 @@ static class Lent {
       fini = true; try { Appel("BarreWindows", "Rendre"); } catch { } Console.Out.Flush(); Environment.Exit(0);
     }));
     return (int)Appel("Programme", "Lancer", new object[] { new[] { "--portable", "--discret" } });
+  }
+  /// <summary>Fait défiler la grille pendant 3 secondes, un peu à chaque image, et compte les images.</summary>
+  static async Task Defiler() {
+    Appel("Programme", "OuvrirLanceur"); await Task.Delay(4000); var w = Application.Current.Windows.Cast<Window>().First(x => x.Title == "Toutes les applications"); var v = Trouver<System.Windows.Controls.ScrollViewer>(w); if (v == null || v.ScrollableHeight < 50) { Console.WriteLine("lent !! rien à faire défiler"); return; }
+    var q = Stopwatch.StartNew(); var l = new List<double>(); double avant = 0; TimeSpan vue = TimeSpan.Zero; EventHandler h = (s, e) => { var r = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime; if (r == vue) return; vue = r; double n = q.Elapsed.TotalMilliseconds; l.Add(n - avant); avant = n; double tour = n / 1500 % 2; v.ScrollToVerticalOffset(v.ScrollableHeight * (tour < 1 ? tour : 2 - tour)); };
+    System.Windows.Media.CompositionTarget.Rendering += h; await Task.Delay(3000); System.Windows.Media.CompositionTarget.Rendering -= h; l.Sort(); Console.WriteLine($"lent DEFILE  {l.Count / 3.0:0} images par seconde, attente habituelle {l[l.Count / 2]:0} ms, pire {l[l.Count - 1]:0} ms, hauteur {v.ScrollableHeight:0}"); Appel("Programme", "OuvrirLanceur"); await Task.Delay(1000);
   }
   static T Trouver<T>(DependencyObject o) where T : DependencyObject { for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) { var c = System.Windows.Media.VisualTreeHelper.GetChild(o, i); if (c is T t) return t; var r = Trouver<T>(c); if (r != null) return r; } return null; }
 }
