@@ -13,7 +13,7 @@ static class Lent {
     return string.Join(" < ", bas) + "  ||  " + string.Join(" < ", notres);
   }
   static void Veiller(Dispatcher d) {
-    while (!fini) { var q = Stopwatch.StartNew(); var e = new ManualResetEventSlim(); d.BeginInvoke(DispatcherPriority.Send, new Action(e.Set)); int n = 1; while (!e.Wait(25)) { if (q.ElapsedMilliseconds > 45) { var p = Pile(); lock (verrou) { piles.TryGetValue(p, out int k); piles[p] = k + 1; } } if (q.ElapsedMilliseconds > 30000) break; n++; } lock (verrou) pire = Math.Max(pire, q.Elapsed.TotalMilliseconds); Thread.Sleep(4); }
+    while (!fini) { var q = Stopwatch.StartNew(); var e = new ManualResetEventSlim(); d.BeginInvoke(DispatcherPriority.Send, new Action(e.Set)); string dernier = null; bool perdu = false; while (!e.Wait(25)) { if (q.ElapsedMilliseconds > 45) { var p = dernier = Pile(); lock (verrou) { piles.TryGetValue(p, out int k); piles[p] = k + 1; } } if (q.ElapsedMilliseconds > 700 && dernier != null && dernier.Contains("GetMessageW")) { perdu = true; break; } } if (!perdu) lock (verrou) pire = Math.Max(pire, q.Elapsed.TotalMilliseconds); Thread.Sleep(4); }
   }
   static async Task Mesurer(string nom, Action a, int apres = 900) {
     lock (verrou) { pire = 0; piles.Clear(); } var q = Stopwatch.StartNew(); string mal = null; try { a(); } catch (Exception e) { mal = (e.InnerException ?? e).Message; } double appel = q.Elapsed.TotalMilliseconds; await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle); double vu = q.Elapsed.TotalMilliseconds; await Task.Delay(apres); double b; List<KeyValuePair<string, int>> l; lock (verrou) { b = pire; l = piles.OrderByDescending(x => x.Value).Take(4).ToList(); }
