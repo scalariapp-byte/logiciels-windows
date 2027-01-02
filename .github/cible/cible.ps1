@@ -121,7 +121,7 @@ Cliquer 'Paramètres' 'Fermer'; Start-Sleep 1
 # les disques d'un autre appareil
 try {
   $dp = 'C:\partage-essai'; New-Item -ItemType Directory -Force "$dp\films" | Out-Null; 'bonjour' | Set-Content "$dp\lettre.txt"; New-SmbShare -Name essai -Path $dp -FullAccess (whoami) | Out-Null; net use Z: \\localhost\essai /persistent:yes | Out-Null
-  $mp = 'Fruit-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!'; net user petitpi $mp /add | Out-Null; $null = icacls $dp /grant 'petitpi:(OI)(CI)F'; New-SmbShare -Name coffre -Path $dp -FullAccess petitpi | Out-Null
+  $mp = 'Fruit-' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '!'; net user petitpi $mp /add | Out-Null; $null = icacls $dp /grant 'petitpi:(OI)(CI)F'; New-SmbShare -Name coffre -Path $dp -FullAccess petitpi | Out-Null
   $rk = 'HKCU:\Network\Y'; New-Item $rk -Force | Out-Null; Set-ItemProperty $rk RemotePath '\\192.0.2.1\disque'; Set-ItemProperty $rk ProviderName 'Microsoft Windows Network'; Set-ItemProperty $rk UserName 0; Set-ItemProperty $rk ProviderType 0x20000 -Type DWord; Set-ItemProperty $rk ConnectionType 1 -Type DWord
   Start-Process $Exe '--fichiers C:\Windows'; $null = Attendre { @(Fenetres) -like '*Fichiers' } 10; Start-Sleep 3
   function Titre { @(Fenetres) -like '*Fichiers' | Select-Object -First 1 }
