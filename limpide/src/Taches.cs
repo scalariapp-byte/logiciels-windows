@@ -287,10 +287,10 @@ namespace Limpide {
     static void Raccourci(bool oui) {
       if (oui == raccourci) return; raccourci = oui; for (int i = 1; i < 6; i++) UnregisterHotKey(F, i); var s = new SOURCE { page = 1, usage = 6, drapeaux = oui ? 0x100u : 1u, h = oui ? F : IntPtr.Zero }; if (!oui) { RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); if (filCrochet != 0) PostThreadMessageW(filCrochet, 0x12, IntPtr.Zero, IntPtr.Zero); filCrochet = 0; return; }
       if (RegisterHotKey(F, 1, 0x4006, 0x1B)) return; for (uint i = 0; i < 4; i++) RegisterHotKey(F, (int)i + 2, 0x4000 | i << 1, 0xE8);       // cette touche n'existe sur aucun clavier : elle nous donne le droit de passer devant, même si Ctrl et Maj sont déjà relâchées
-      RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); var t = new Thread(Guetter, 1 << 18) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "raccourci" }; t.Start();
+      RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); using (var pret = new ManualResetEvent(false)) { var t = new Thread(() => Guetter(pret), 1 << 18) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "raccourci" }; t.Start(); pret.WaitOne(2000); }       // on sait alors qui arrêter, même si on coupe aussitôt
     }
-    static void Guetter() {
-      SetThreadPriority(GetCurrentThread(), 15); filCrochet = GetCurrentThreadId(); var ici = GetModuleHandleW(null); crochet = SetWindowsHookExW(13, leCrochet, ici, 0);
+    static void Guetter(ManualResetEvent pret) {
+      SetThreadPriority(GetCurrentThread(), 15); filCrochet = GetCurrentThreadId(); var ici = GetModuleHandleW(null); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); try { pret.Set(); } catch (ObjectDisposedException) { }
       while (GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0) if (m.m == REMETTRE) { UnhookWindowsHookEx(crochet); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); } UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
     }
     static IntPtr Touche(int n, IntPtr w, IntPtr l) {

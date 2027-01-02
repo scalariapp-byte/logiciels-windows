@@ -28,8 +28,8 @@ namespace Limpide {
     public static void Relayer() { enSilence = true; Quitter(() => Process.Start(new ProcessStartInfo(Installation.Ici, "--apres " + Process.GetCurrentProcess().Id + " --discret" + (Installation.Portable ? " --portable" : "")) { UseShellExecute = false })); }
 
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
-    static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
-    public static void FermerLAutre() { for (int i = 0; i < 100 && DejaOuvert(); i++) { if (i % 14 == 0) Signaler(QUITTER); Thread.Sleep(150); } }       // redit : il n'écoutait peut-être pas encore
+    static bool Signaler(string nom) { if (!EventWaitHandle.TryOpenExisting(nom, out var e)) return false; using (e) e.Set(); return true; }
+    public static void FermerLAutre() { bool dit = false; for (int i = 0; i < 100 && DejaOuvert(); i++) { dit = dit || Signaler(QUITTER); Thread.Sleep(150); } }       // tout juste ouvert, il n'écoute pas encore. Dit une seule fois : sinon c'est le suivant qui l'entendrait, et se fermerait
     /// <summary>Le même programme, encore là après qu'on lui a demandé de partir : on l'arrête. Son gardien remet la barre des tâches.</summary>
     public static void Achever() {
       FermerLAutre(); if (!DejaOuvert()) return; using (var moi = Process.GetCurrentProcess()) foreach (var p in Process.GetProcessesByName(moi.ProcessName).OrderByDescending(p => { try { return p.PrivateMemorySize64; } catch { return 0; } })) using (p) try { if (p.Id != moi.Id && p.SessionId == moi.SessionId) { Journal.Note("désinstallation", new TimeoutException("arrêt forcé")); p.Kill(); p.WaitForExit(3000); break; } } catch { }
