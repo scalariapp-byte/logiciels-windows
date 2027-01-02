@@ -15,14 +15,14 @@ namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
     readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<(Button b, int[] pages)> onglets = new List<(Button, int[])>(); int page;
-    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("Recopie", "recopie"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour"), ("Masquer", "cacher") };
+    static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("Recopie", "recopie"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour"), ("Masquer", "cacher"), ("Pilotes", "puce") };
 
     /// <summary>Le menu, court. Une entrée qui réunit plusieurs pages les montre en onglets.</summary>
-    static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Masquer", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("Recopie", "recopie", new[] { "Recopie" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
+    static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Masquer", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("Recopie", "recopie", new[] { "Recopie" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour", "Pilotes" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
     /// <summary>Ce que chaque appli seule montre de cette fenêtre.</summary>
-    static readonly string[] Entretien = { "Accueil", "Problèmes", "Alléger", "Nettoyage", "Mises à jour", "Démarrage", "Windows", "Avancé", "Revenir en arrière" };
+    static readonly string[] Entretien = { "Accueil", "Problèmes", "Alléger", "Nettoyage", "Mises à jour", "Pilotes", "Démarrage", "Windows", "Avancé", "Revenir en arrière" };
     static bool Montre(int i) => Programme.Seul == "Entretien" ? Entretien.Contains(Pages[i].nom) : Programme.Seul != "Recopie" || Pages[i].nom == "Recopie";
     static string Dit(string nom) => Programme.Seul != null && nom == "Accueil" ? "Vue d'ensemble" : nom;
 
@@ -59,7 +59,7 @@ namespace Limpide {
       var s = new StackPanel { Margin = new Thickness(36, 30, 36, 36), MaxWidth = 740 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 30, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 18); s.Children.Add(t);
       if (voisines.Length > 1) { var h = UI.Choix(voisines.Select(v => (Pages[v].nom, Pages[v].nom == "Windows" ? "Réglages" : Pages[v].nom == "Fenêtres" ? "Applis" : Pages[v].nom == "Disposition" ? "Boutons" : Pages[v].nom, v == n, new Action(() => Aller(v))))); h.Margin = new Thickness(0, 0, 0, 20); s.Children.Add(h); }
-      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour, x => Masquees.Page(x, Rafraichir) }[n](s);
+      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour, x => Masquees.Page(x, Rafraichir), LesPilotes }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() { var y = vue.VerticalOffset; Aller(page); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
@@ -203,7 +203,7 @@ namespace Limpide {
     }
 
     // ---- Mises à jour ----
-    public static bool Occupe => installe || airplayEnCours;
+    public static bool Occupe => installe || pose || airplayEnCours;
     static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
     static UIElement LigneMaj(Action refaire) {
       var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Vérifier", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) MessageBox.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); MessageBox.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
@@ -233,6 +233,44 @@ namespace Limpide {
       var aide = UI.Texte("Enregistre ton travail et ferme les logiciels concernés avant. Windows peut demander ton accord pour certains.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide);
       Rubrique(s, "Windows"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Mises à jour de Windows", "Elles restent dans les Paramètres.", UI.Bouton("Ouvrir", () => Applis.Lancer("ms-settings:windowsupdate"), "Second")) }));
     }
+
+    // ---- Pilotes ----
+    static List<Pilote> offerts; static bool pose; static Pilotes.Bilan bilan;       // gardés si l'on change de page en cours de route
+    void LesPilotes(StackPanel s) {
+      Intro(s, "Les pilotes font marcher tes composants. Limpide les prend seulement chez Windows Update, qui a les bons pour ton matériel.");
+      var dit = UI.Texte("", 15, "Texte", true); dit.VerticalAlignment = VerticalAlignment.Center; dit.TextWrapping = TextWrapping.Wrap; var liste = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; Button chercher = null, tout = null;
+      List<Pilote> Surs() => offerts?.Where(p => !p.Ancien && !p.Interne).ToList() ?? new List<Pilote>();
+      void Libre(bool oui) { chercher.IsEnabled = oui; tout.Visibility = Surs().Count > 1 ? Visibility.Visible : Visibility.Collapsed; tout.IsEnabled = oui; liste.IsEnabled = oui; }
+      async Task Poser(List<Pilote> l) {
+        if (pose || l.Count == 0) return; if (l.Any(p => p.Interne) && MessageBox.Show("C'est un programme gravé dans la machine. Branche le PC sur le secteur, et ne l'éteins surtout pas avant la fin.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        pose = true; Libre(false); dit.Text = l.Count == 1 ? "Installation…" : "Installation de " + Math.Min(l.Count, 20) + " pilotes…"; try { bilan = await Pilotes.Installer(l); } catch (Exception e) { Journal.Note("pilotes", e); bilan = new Pilotes.Bilan(); } pose = false;
+        if (bilan.Faits.Count > 0) offerts?.RemoveAll(p => bilan.Faits.Contains(p.Id)); if (vue.Content == s) { Rafraichir(); return; } (vue.Content as FrameworkElement)?.RaiseEvent(new RoutedEventArgs(PilotesFinis));
+      }
+      UIElement LigneDe(Pilote p) {
+        var d = (p.Genre == "" ? "" : p.Genre + ". ") + (p.Ancien ? "Plus ancien que le tien : garde le tien." : (string.IsNullOrEmpty(p.Avant) || p.Avant == p.Version ? "" : p.Avant + "  →  ") + (p.Version == "" ? "Nouveau" : p.Version) + (p.Date.Year > 2000 ? ", " + p.Date.ToString("MMMM yyyy", new System.Globalization.CultureInfo("fr-FR")) : "") + (p.Taille > 1 << 20 ? ", " + Nettoyage.Lisible(p.Taille) : ""));
+        if (p.Ancien) return UI.Ligne(null, p.Nom, d, null); var b = UI.Bouton("Installer", () => _ = Poser(new List<Pilote> { p }), "Second"); System.Windows.Automation.AutomationProperties.SetName(b, "Installer " + p.Nom); return UI.Ligne(null, p.Nom, d, b);
+      }
+      void Lister() {
+        liste.Children.Clear(); if (bilan != null) {
+          var b = bilan; var t = b.Refuse ? "Annulé. Rien n'a changé." : b.Faits.Count == 0 ? "Windows n'a pas réussi à l'installer. Redémarre et réessaie." : (b.Faits.Count == 1 ? "1 pilote installé." : b.Faits.Count + " pilotes installés.") + (b.Photo ? " Un point de restauration a été créé avant." : "");
+          liste.Children.Add(UI.Carte(UI.Ligne(null, t, b.Redemarrer ? "Redémarre pour finir." : "", b.Redemarrer ? UI.Bouton("Redémarrer…", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0"), "Principal") : null)));
+        }
+        if (offerts == null) { dit.Text = "Pas encore vérifié"; return; } var surs = Surs(); var part = offerts.Where(p => p.Interne && !p.Ancien).ToList(); var vieux = offerts.Where(p => p.Ancien).ToList();
+        dit.Text = surs.Count == 0 ? part.Count == 0 ? "Tes pilotes sont à jour" : "Rien d'urgent" : surs.Count == 1 ? "1 pilote à installer" : surs.Count + " pilotes à installer"; if (surs.Count > 0) { var g = UI.Groupe(surs.Select(LigneDe)); g.Margin = new Thickness(0, liste.Children.Count > 0 ? 12 : 0, 0, 0); liste.Children.Add(g); }
+        if (part.Count > 0) { Rubrique(liste, "À faire à part"); liste.Children.Add(UI.Groupe(part.Select(LigneDe))); } if (vieux.Count > 0) { Rubrique(liste, "À laisser"); liste.Children.Add(UI.Groupe(vieux.Select(LigneDe))); }
+      }
+      chercher = UI.Bouton("Chercher", async () => { Libre(false); bilan = null; liste.Children.Clear(); dit.Text = "Recherche, environ une minute…"; try { offerts = await Pilotes.Chercher(); if (vue.Content == s) Lister(); } catch (Exception e) { Journal.Note("pilotes", e); dit.Text = Pilotes.Expliquer(e); } Libre(true); }, "Second");
+      tout = UI.Bouton("Tout installer", () => _ = Poser(Surs()), "Principal"); tout.Margin = new Thickness(8, 0, 0, 0);
+      var d2 = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; d2.Children.Add(chercher); d2.Children.Add(tout); DockPanel.SetDock(d2, Dock.Right); var h = new DockPanel(); h.Children.Add(d2); h.Children.Add(dit); s.Children.Add(UI.Carte(h)); s.Children.Add(liste);
+      Lister(); Libre(!pose); if (pose) dit.Text = "Installation en cours…"; s.AddHandler(PilotesFinis, new RoutedEventHandler((o, e) => Rafraichir()));
+      var ici = new List<Composant>(); try { ici = Pilotes.Montres(Pilotes.Presents()); } catch (Exception e) { Journal.Note("composants", e); }
+      if (ici.Count > 0) { Rubrique(s, "Dans ton PC"); s.Children.Add(UI.Groupe(ici.Select(c => {
+        var f = c.Genre == "Carte graphique" ? Pilotes.Fabricant(c.Id) : null; return (UIElement)UI.Ligne(null, c.Nom, c.Genre + ". " + (c.Generique ? "Pilote de base de Windows" : "Version " + c.Version) + (!c.Generique && c.Date.Year > 2000 ? ", " + c.Date.ToString("MMMM yyyy", new System.Globalization.CultureInfo("fr-FR")) : "") + (f != null ? ". Pour les jeux, le plus récent est chez " + f.Value.nom + "." : ""), f == null ? null : UI.Bouton("Site " + f.Value.nom, () => Applis.Lancer(f.Value.page), "Second"));
+      }))); }
+      Rubrique(s, "Un souci après un pilote ?"); var q = new List<UIElement> { UI.Ligne(null, "Revenir au pilote d'avant", "Double-clique sur le composant, onglet « Pilote », puis « Version précédente ».", UI.Bouton("Ouvrir", () => Annuaire.Ouvrir(new Annuaire.Page { Cible = "devmgmt.msc" }), "Second")) };
+      if (Pilotes.CePc() is var m && m != null) q.Add(UI.Ligne(null, "Le site de " + m.Value.nom, "Les pilotes du fabricant, pour ton modèle exact.", UI.Bouton("Ouvrir", () => Applis.Lancer(m.Value.page), "Second"))); s.Children.Add(UI.Groupe(q));
+    }
+    static readonly RoutedEvent PilotesFinis = EventManager.RegisterRoutedEvent("PilotesFinis", RoutingStrategy.Direct, typeof(RoutedEventHandler), typeof(Principal));
 
     // ---- Thèmes ----
     void Themes(StackPanel s) {

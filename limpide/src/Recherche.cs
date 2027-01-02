@@ -41,6 +41,7 @@ namespace Limpide {
       ("Recopie : recevoir l'iPhone", "airplay iphone ipad mac recopie ecran miroir apple", "recopie", () => Programme.OuvrirPrincipal("Recopie")),
       ("Empêcher ou permettre la veille", "veille eveille cafe telechargement film", "tasse", () => Eveil.Mettre(!Eveil.Actif)),
       ("Mettre à jour les logiciels", "mise a jour mettre update upgrade logiciels winget", "maj", () => Programme.OuvrirPrincipal("Mises à jour")),
+      ("Mettre à jour les pilotes", "pilote pilotes driver drivers carte graphique nvidia amd intel son wifi bluetooth composant materiel", "puce", () => Programme.OuvrirPrincipal("Pilotes")),
       ("Gestes et raccourcis", "gestes coins actifs apercu accents alt glisser espace", "main", () => Programme.OuvrirPrincipal("Gestes")),
       ("Réglages avancés", "avance administrateur admin optimisation reparer edge widgets telemetrie memoire", "bouclier", () => Programme.OuvrirPrincipal("Avancé")),
       ("Choisir la place des boutons", "disposition boutons emplacement barre dock centre deplacer", "centre", () => Programme.OuvrirPrincipal("Disposition")), ("Choisir où s'ouvrent les applis", "fenetres taille place ouvrir position ecran applis", "fenetres", () => Programme.OuvrirPrincipal("Fenêtres")),

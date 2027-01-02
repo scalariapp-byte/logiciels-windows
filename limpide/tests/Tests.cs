@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    var tous = new Action[] { LesTouches, LesTaches, LesPetitesIcones, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
+    var tous = new Action[] { LesTouches, LesTaches, LesPetitesIcones, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesPilotes, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return Fin.Sortir(echecs == 0 ? 0 : 1);
@@ -119,6 +119,20 @@ static class Tests {
     Directory.Delete(Config.Dossier, true); Config.Oublier();
     Ok(Theme.ParId("inconnu").Id == "toile" && Theme.ParId(null).Id == "toile", "thème inconnu : retour à Toile");
     Ok(Theme.Tous.Select(t => t.Id).Distinct().Count() == Theme.Tous.Length && Theme.Tous.All(t => t.Couleurs.Count == Theme.Tous[0].Couleurs.Count && t.Normale.Length == 6 && t.Choisie.Length == 6), "thèmes complets");
+  }
+
+  static void LesPilotes() {
+    var ici = new List<Composant> { new Composant { Nom = "Carte", Genre = "Carte graphique", Editeur = "NVIDIA", Version = "32.0.15.6614", Date = new DateTime(2025, 1, 20), Id = @"PCI\VEN_10DE&DEV_2684&SUBSYS_16F110DE&REV_A1\4&1", Cible = @"pci\ven_10de&dev_2684" }, new Composant { Nom = "Son", Genre = "Son", Editeur = "Microsoft", Version = "10.0.1.1", Date = new DateTime(2026, 1, 1), Id = @"HDAUDIO\FUNC_01&VEN_10EC&DEV_0256\5&2", Cible = @"hdaudio\func_01" } };
+    Pilote P(string titre, string mat, string v, int an, string genre = "") => Pilotes.Comparer(new Pilote { Nom = "", Genre = genre, Version = v, Materiel = mat, Date = new DateTime(an, 1, 1) }, titre, ici);
+    Ok(Pilotes.Version("Intel - net - 22.250.1.2") == "22.250.1.2" && Pilotes.Version("Realtek 2.5 GbE Driver (10.68.815.2023)") == "10.68.815.2023" && Pilotes.Version("Sans numéro") == "", "pilotes : version lue dans le titre");
+    var n = P("NVIDIA", @"PCI\VEN_10DE&DEV_2684", "32.0.15.9999", 2026); var o = P("NVIDIA", @"PCI\VEN_10DE&DEV_2684&SUBSYS_16F110DE", "31.0.15.1000", 2023); Ok(!n.Ancien && n.Avant == "32.0.15.6614" && n.Genre == "Carte graphique" && o.Ancien, "pilotes : un plus ancien n'est jamais conseillé");
+    Ok(!P("Son", @"HDAUDIO\FUNC_01&VEN_10EC&DEV_0256", "6.0.1.1", 2022).Ancien, "pilotes : celui du fabricant remplace le générique"); Ok(P("Autre", @"PCI\VEN_10DE&DEV_26", "1.0", 2020).Avant == null, "pilotes : pas confondu avec un autre matériel");
+    Ok(P("Dell - Firmware - 1.2.3", "", "1.2.3", 2026, "Firmware").Interne && P("System BIOS 1.4", "", "1.4", 2026).Interne && !n.Interne, "pilotes : ceux gravés dans la machine sont à part");
+    var g = "0f8fad5b-d9cb-469f-a165-70867728950e"; Ok(Pilotes.Numeros(g + "," + g)?.Count == 2 && Pilotes.Numeros(g + " & calc") == null && Pilotes.Numeros("") == null && Pilotes.Numeros(string.Join(",", Enumerable.Repeat(g, 21))) == null && Pilotes.Poser("calc.exe") == 0, "pilotes : seuls des numéros passent en administrateur");
+    var b = new Pilotes.Bilan(); var l = new List<Pilote> { new Pilote { Id = "a" }, new Pilote { Id = "b" } }; Pilotes.Lire(1 << 22 | 1 << 20 | 2, l, b); var c = new Pilotes.Bilan(); Pilotes.Lire(3, l, c); var d = new Pilotes.Bilan(); Pilotes.Lire(-1, l, d); Ok(b.Faits.Single() == "b" && b.Redemarrer && !b.Photo && c.Faits.Count == 0 && d.Faits.Count == 0, "pilotes : réponse de l'installation");
+    Ok(Pilotes.Fabricant(ici[0].Id)?.nom == "NVIDIA" && Pilotes.Fabricant(@"PCI\VEN_1234") == null && Pilotes.Marque("Dell Inc.")?.nom == "Dell" && Pilotes.Marque("ASUSTeK COMPUTER INC.")?.nom == "ASUS" && Pilotes.Marque("To Be Filled") == null, "pilotes : sites des fabricants");
+    foreach (var x in Pilotes.Presents()) Console.WriteLine($"info    composant : {x.Genre}, {x.Nom}, {x.Version}, {x.Editeur}, {x.Date:yyyy-MM}");
+    if (Environment.GetEnvironmentVariable("CI") != null) { var t0 = DateTime.Now; try { var r = Pilotes.Chercher().Result; Console.WriteLine($"info    Windows Update : {r.Count} pilotes en {(DateTime.Now - t0).TotalSeconds:0} s"); foreach (var p in r) Console.WriteLine($"info    pilote : {p.Nom}, {p.Genre}, {p.Avant} > {p.Version}, ancien {p.Ancien}, interne {p.Interne}"); } catch (Exception e) { e = e.InnerException ?? e; Console.WriteLine($"info    Windows Update : {Pilotes.Expliquer(e)} ({e.GetType().Name} {(e.InnerException ?? e).HResult:x8} {e.Message})"); } }
   }
 
   static void LesMisesAJour() {

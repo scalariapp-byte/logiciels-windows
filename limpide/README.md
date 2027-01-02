@@ -126,6 +126,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Les icônes près de l'horloge (Discord, VPN, antivirus) sont derrière la petite flèche **⌃**, en haut à droite.
 - Pour l'aperçu et les accents, Limpide écoute le clavier, sur ton PC seulement. Rien n'est noté ni envoyé, et l'écoute se coupe pendant un jeu en plein écran.
 - La page **Mises à jour** passe par winget, l'outil de Microsoft, qui contacte ses serveurs quand tu cliques.
+- La page **Pilotes** passe par Windows Update, qui contacte les serveurs de Microsoft quand tu cliques. Elle ne conseille jamais un pilote plus ancien que le tien.
 - La page **Recopie** est compatible avec AirPlay, une marque d'Apple, qui n'a aucun lien avec Limpide. Elle utilise [UxPlay pour Windows](https://github.com/leapbtw/uxplay-windows), un logiciel libre séparé, que Limpide installe seulement si tu le demandes. Il reçoit l'écran et le son ; AirDrop et les appels restent réservés à Apple.
 - **Magasin** envoie les mots cherchés à Microsoft et à GitHub, rien d'autre. Quand winget connaît le logiciel, c'est lui qui l'installe. Sinon le fichier vient de la page GitHub de l'auteur : Limpide compare son empreinte quand GitHub la donne, montre sa signature et te demande avant de le lancer. Un tri automatique ne remplace pas la confiance en l'auteur.
 - Les icônes et les couleurs des applis de Windows changent seulement à l'affichage : aucun fichier de Windows n'est modifié.
