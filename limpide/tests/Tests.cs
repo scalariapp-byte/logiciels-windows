@@ -48,6 +48,7 @@ static class Tests {
 
   static string Etat(Valeur v) { var x = v.Lire(); return x == null ? "absent" : x.GetType().Name + ":" + x; }
   static void ReglagesReversibles() {
+    Console.WriteLine("info    Windows vu par les essais : " + Environment.OSVersion.Version + (Reglage.Windows11 ? ", réglages de Windows 11 compris" : "")); Ok(Environment.OSVersion.Version.Major >= 10, "les essais voient la vraie version de Windows");
     foreach (var r in Reglage.Tous) {
       var avant = r.Valeurs.Select(Etat).ToList(); bool actif = r.Actif;
       if (!actif) {

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><UseWPF>true</UseWPF><LangVersion>latest</LangVersion><EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <EnableDefaultItems>false</EnableDefaultItems><AssemblyName>LimpideTests</AssemblyName><StartupObject>Tests</StartupObject><DebugType>none</DebugType>
+    <EnableDefaultItems>false</EnableDefaultItems><AssemblyName>LimpideTests</AssemblyName><StartupObject>Tests</StartupObject><DebugType>none</DebugType><ApplicationManifest>../app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Tests.cs" /><Compile Include="../src/**/*.cs" />
