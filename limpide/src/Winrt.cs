@@ -21,6 +21,19 @@ namespace Limpide {
     }
   }
 
+  /// <summary>Les notifications gardées par Windows. Null : il ne donne pas l'accès.</summary>
+  static class Boite {
+    static Windows.UI.Notifications.Management.UserNotificationListener L => Windows.UI.Notifications.Management.UserNotificationListener.Current;
+    public static async Task<List<Avis>> Lire() {
+      Fin.Net = true; var q = L.GetAccessStatus(); if (q == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Unspecified) q = await L.RequestAccessAsync(); if (q != Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed) return null;
+      var r = new List<Avis>(); foreach (var n in await L.GetNotificationsAsync(Windows.UI.Notifications.NotificationKinds.Toast)) try {
+        var t = n.Notification.Visual.GetBinding(Windows.UI.Notifications.KnownNotificationBindings.ToastGeneric)?.GetTextElements().Select(x => x.Text ?? "").ToList() ?? new List<string>(); string nom = "", id = ""; try { nom = n.AppInfo.DisplayInfo.DisplayName; id = n.AppInfo.AppUserModelId; } catch { }
+        r.Add(new Avis { Id = n.Id, Appli = nom == "" ? "Windows" : nom, AppId = id ?? "", Quand = n.CreationTime.LocalDateTime, Titre = t.Count > 0 ? t[0].Trim() : "", Texte = string.Join("\n", t.Skip(1).Where(x => x.Trim() != "")) });
+      } catch { } return r;
+    }
+    public static void Effacer(uint id) => L.RemoveNotification(id);
+  }
+
   /// <summary>Les applis du Microsoft Store de ce compte.</summary>
   static class Paquets {
     public class Paquet { public string Entier; public bool DeWindows; }

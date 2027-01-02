@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 namespace Limpide {
   /// <summary>Cache la barre des tâches, et garantit son retour même si Limpide plante.</summary>
   static class BarreWindows {
-    static IntPtr Barre => Natif.FindWindow("Shell_TrayWnd", null);
+    static IntPtr Barre => Plateau.DeWindows;
     /// <summary>Celles des autres écrans.</summary>
     static IEnumerable<IntPtr> Autres() { for (var h = Natif.FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_SecondaryTrayWnd", null); h != IntPtr.Zero; h = Natif.FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) yield return h; }
     public static bool EstBarre(IntPtr h) { var c = Natif.Classe(h); return c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd"; }

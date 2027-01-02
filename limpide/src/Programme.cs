@@ -17,7 +17,7 @@ namespace Limpide {
     public static readonly string Seul = Noms.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
-    static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
+    static Barre barre; static Centre centre; static Volet volet; static Fleche fleche; static Recherche recherche; static Lanceur lanceur; static Principal principal;
     public static DockBas Dock; static readonly List<(Barre barre, DockBas dock)> annexes = new List<(Barre, DockBas)>(); public static bool RaccourciPose, SuivantePose; public static string ToucheDevant; public static ImageSource Logo;
 
     // Entre la fin de l'ancien et le début du nouveau, le gardien patiente au lieu de faire réapparaître la barre des tâches.
@@ -97,7 +97,7 @@ namespace Limpide {
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
       if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
-      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); foreach (var x in annexes) { x.barre.Refaire(); x.dock.Refaire(); } }; t.Start(); }
+      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; if (Config.I.PetitesIcones) Plateau.Commencer(); BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); foreach (var x in annexes) { x.barre.Refaire(); x.dock.Refaire(); } }; t.Start(); }
       else if (m == coque && barre != null && (int)((long)w & 0xFFFF) == 0x8006) Fenetres.Appeler(l);
       return IntPtr.Zero;
     }
@@ -120,7 +120,7 @@ namespace Limpide {
       BarreWindows.Cacher();
       Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
       var ep = Moniteurs.Principal; barre = new Barre(ep, 1); Dock = new DockBas(ep, 1); Ecranner(); Applis.Change += LesDocks; if (RegisterShellHookWindow(messages.Handle) is false) Aspiration.Noter("appels : refusés");
-      centre = new Centre();
+      centre = new Centre(); volet = new Volet(); fleche = new Fleche();
       PoserRaccourci(); Gestes.Regler(); Veilleurs(); Memoire.Alleger();
       foreach (var r in new[] { ("Win+Ctrl+T", 0xAu), ("Win+Alt+T", 0x9u), ("Win+Ctrl+Alt+T", 0xBu) }) if (Natif.RegisterHotKey(messages.Handle, 2, r.Item2 | 0x4000, 0x54)) { ToucheDevant = r.Item1; break; }       // toujours devant ; les Windows récents gardent parfois le premier pour eux
       Aspiration.Noter("toujours devant : " + (ToucheDevant ?? "aucun"));
@@ -130,8 +130,8 @@ namespace Limpide {
       if (barre == null) return;
       for (int i = 1; i < 5; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; ToucheDevant = null; ToucheCapture = null; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
       Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= LesDocks; DeregisterShellHookWindow(messages.Handle); changes?.Stop(); foreach (var x in annexes) { x.barre.Fermer(); x.dock.Fermer(); } annexes.Clear();
-      barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
-      barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
+      barre.Fermer(); Dock.Fermer(); centre.Fermer(); volet.Fermer(); fleche.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
+      barre = null; Dock = null; centre = null; volet = null; fleche = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       if (!enSilence) BarreWindows.Rendre();
     }
     public static void RangerBarre() { barre?.Ranger(); foreach (var x in annexes) x.barre.Ranger(); }
@@ -159,7 +159,7 @@ namespace Limpide {
     /// <summary>Ce qui attend en silence : la touche de capture, les rappels. Rien ne tourne pour une fonction coupée.</summary>
     public static void Veilleurs() {
       bool b = barre != null; Memo.Veiller((b || Seul == "Agenda" || Fonctions.Ouvertes.Any(x => x.Id == "Agenda")) && Fonctions.Active("Agenda"));
-      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Repos.Veiller(b); Memoire.Veiller(b); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
+      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Repos.Veiller(b); Memoire.Veiller(b); Notifs.Veiller(b && Config.I.CentreNotifs); if (b && Config.I.PetitesIcones) Plateau.Commencer(); else Plateau.Finir(); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
       if (Fonctions.Active("Captures")) foreach (var r in new[] { ("Impr. écran", 0u), ("Ctrl + Impr. écran", 2u) }) if (Natif.RegisterHotKey(messages.Handle, 4, r.Item2 | 0x4000, 0x2C)) { ToucheCapture = r.Item1; break; }
       Aspiration.Noter("touche de capture : " + (ToucheCapture ?? "aucune"));
     }
@@ -171,6 +171,9 @@ namespace Limpide {
 
     // Créés à la demande et jetés après usage : cachés, ils garderaient une image de tout l'écran.
     public static void OuvrirRecherche() { if (recherche != null) { recherche.Fermer(); return; } if (barre == null) return; recherche = new Recherche(() => { recherche = null; Memoire.Alleger(); }); recherche.Montrer(); }
+    /// <summary>Sous l'heure : notre centre de notifications, ou celui de Windows si le nôtre est coupé.</summary>
+    public static void OuvrirVolet() { if (Config.I.CentreNotifs) volet?.Basculer(); else Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41)); }
+    public static void OuvrirFleche(FrameworkElement sous) { if (fleche == null) return; if (Config.I.PetitesIcones && sous != null) fleche.Basculer(sous); else ApercuWindows(); }
     public static void OuvrirCentre() => centre?.Basculer();
     public static void OuvrirLanceur() { if (lanceur != null) { lanceur.Fermer(); return; } if (barre == null) return; lanceur = new Lanceur(() => { lanceur = null; Memoire.Alleger(); }); lanceur.Montrer(); }
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);

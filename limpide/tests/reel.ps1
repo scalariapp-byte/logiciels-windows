@@ -8,6 +8,8 @@ using System; using System.Runtime.InteropServices;
 public static class W {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  public static IntPtr BarreWindows() { for (var h = FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null); h != IntPtr.Zero; h = FindWindowEx(IntPtr.Zero, h, "Shell_TrayWnd", null)) { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (!s.ToString().StartsWith("Limpide")) return h; } return IntPtr.Zero; }       // Limpide en a une aussi, invisible, pour les petites icônes
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
@@ -50,7 +52,7 @@ while (Get-Process -Id $PID -ErrorAction SilentlyContinue) { Start-Sleep 10
 Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -File `"$env:TEMP\sentinelle.ps1`"" -NoNewWindow
 trap { "ECHEC   ligne $($_.InvocationInfo.ScriptLineNumber) : $($_.Exception.Message)"; Photo '99-arret'; if (Test-Path "$env:LOCALAPPDATA\Limpide\erreurs.log") { Get-Content "$env:LOCALAPPDATA\Limpide\erreurs.log" }; exit 1 }
 function Ok($v, $quoi) { [IO.File]::WriteAllText($vie, $quoi); if ($v) { "ok      $quoi" } else { "ECHEC   $quoi"; $script:echecs++ } }
-function Barre { [W]::IsWindowVisible([W]::FindWindow('Shell_TrayWnd', [NullString]::Value)) }
+function Barre { [W]::IsWindowVisible([W]::BarreWindows()) }
 function Visible($t) { $h = [W]::FindWindow([NullString]::Value, $t); $h -ne [IntPtr]::Zero -and [W]::IsWindowVisible($h) }
 function Fenetres { $r = [Windows.Automation.AutomationElement]::RootElement; foreach ($f in $r.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) { $f.Current.Name; foreach ($g in $f.FindAll([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)))) { $g.Current.Name } } }
 function Attendre([scriptblock]$c, $s = 15) { $f = (Get-Date).AddSeconds($s); while ((Get-Date) -lt $f) { if (& $c) { return $true }; Start-Sleep -Milliseconds 250 }; return $false }
@@ -74,6 +76,13 @@ try { Set-DisplayResolution -Width 1600 -Height 900 -Force; Start-Sleep 3 } catc
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 "Écran : $([Windows.Forms.Screen]::PrimaryScreen.Bounds)   Windows $([Environment]::OSVersion.Version)"
 Ok (Barre) 'au départ, la barre des tâches est là'
+# Un programme avec une petite icône, lancé avant Limpide : on doit la retrouver quand même
+Set-Content "$env:TEMP\icone.ps1" -Encoding UTF8 @'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = New-Object Windows.Forms.NotifyIcon; $i.Icon = [Drawing.SystemIcons]::Shield; $i.Text = 'Essai petite icone'; $i.Visible = $true
+$n = { param($s, $e) Add-Content "$env:TEMP\icone.txt" "$($e.Button) $($e.Clicks)" }; $i.add_MouseClick($n); $i.add_MouseDoubleClick({ Add-Content "$env:TEMP\icone.txt" 'double' })
+$t = New-Object Windows.Forms.Timer; $t.Interval = 500; $t.add_Tick({ if (Test-Path "$env:TEMP\icone-change") { $i.Text = 'Essai change' } }); $t.Start(); [Windows.Forms.Application]::Run()
+'@
+Remove-Item "$env:TEMP\icone.txt", "$env:TEMP\icone-change" -ErrorAction SilentlyContinue; $pi = Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$env:TEMP\icone.ps1`"" -PassThru; Start-Sleep 5
 $zoneAvant = [W]::Zone()
 New-Item -ItemType Directory -Force $cfg | Out-Null; '{"BureauActif":true}' | Set-Content "$cfg\config.json" -Encoding ascii
 $env:LIMPIDE_ESSAI = '1'; $env:LIMPIDE_REPOS = '15'; $p = Start-Process $Exe '--portable --discret' -PassThru
@@ -210,8 +219,9 @@ if (Attendre { Visible 'PleinEcranEssai' } 15) { [W]::SetForegroundWindow([W]::F
 Ok (Attendre { -not (Visible 'Limpide, Dock') -and -not (Visible 'Limpide, barre des menus') } 8) 'plein écran : barre et Dock effacés'
 Stop-Process -Id $f.Id -Force; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { (Visible 'Limpide, Dock') -and (Visible 'Limpide, barre des menus') } 8) 'plein écran fini : ils reviennent'
 # L'Explorateur plante et redémarre
-Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::FindWindow('Shell_TrayWnd', [NullString]::Value) -ne [IntPtr]::Zero } 20) "l'Explorateur redémarre"; Start-Sleep 7
+Get-Process explorer | Stop-Process -Force; Ok (Attendre { [W]::BarreWindows() -ne [IntPtr]::Zero } 20) "l'Explorateur redémarre"; Start-Sleep 7
 $wa = [W]::Zone(); Ok (-not (Barre) -and (Visible 'Limpide, Dock') -and [int]$wa.Split(',')[1] -ge 25) "après son redémarrage, le bureau Limpide est toujours en place ($wa)"
+Ok (Attendre { $null -ne (Bouton 'Limpide, barre des menus' 'Essai petite icone') } 8) 'et les petites icônes sont revenues'
 $p2 = Start-Process $Exe '--portable' -PassThru; Ok ($p2.WaitForExit(8000)) 'une seule instance à la fois'
 Ok (Attendre { Bouton 'Limpide' 'Entretien' } 8) 'le second lancement ouvre la fenêtre'
 $i = 7; foreach ($x in 'Accueil', 'Bureau', 'Gestes', 'Fonctionnalités', 'Disposition', 'Fenêtres', 'Thèmes', 'Recopie', 'Mises à jour', 'Nettoyage', 'Démarrage', 'Windows', 'Avancé', 'Revenir en arrière', 'Problèmes', 'Alléger') { Cliquer 'Limpide' $x; Start-Sleep 3; Photo "page-$i"; $i++ }
@@ -279,7 +289,23 @@ try {
 } catch { Ok $false "appel et touche Windows : $($_.Exception.Message)" }
 Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'Dock.* : |appel|écrans' | Select-Object -Last 14 | ForEach-Object { "info    $_" }
 Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
-Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
+# ---- Les petites icônes et le centre de notifications ----
+function Pointer($b, $droit) { $q = $b.Current.BoundingRectangle; [W]::SetCursorPos([int]($q.X + $q.Width / 2), [int]($q.Y + $q.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 300; if ($droit) { [W]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -Milliseconds 50; [W]::mouse_event(16, 0, 0, 0, 0) } else { [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 50; [W]::mouse_event(4, 0, 0, 0, 0) } }
+try {
+  $haut = 'Limpide, barre des menus'; $ic = $null; Ok (Attendre { $null -ne (Bouton $haut 'Essai petite icone') } 8) "petite icône d'un programme lancé avant Limpide"; Photo '35-petites'; Montrer '35-petites'
+  $ic = Bouton $haut 'Essai petite icone'; if ($ic) { Pointer $ic; Start-Sleep 1; Pointer $ic $true; $vu = Attendre { (Get-Content "$env:TEMP\icone.txt" -Raw -ErrorAction SilentlyContinue) -match '(?s)Left.*Right' } 5; Ok $vu "ses clics arrivent au programme ($((Get-Content "$env:TEMP\icone.txt" -ErrorAction SilentlyContinue) -join ', '))"
+    'x' | Set-Content "$env:TEMP\icone-change"; Ok (Attendre { $null -ne (Bouton $haut 'Essai change') } 6) 'elle suit les changements du programme' }
+  [W]::SetCursorPos(300, 300) | Out-Null; Pointer (Bouton $haut 'Petites icônes'); Ok (Attendre { Visible 'Petites icônes' } 4) 'la flèche montre les autres'; Start-Sleep 1; Photo '36-fleche'; Montrer '36-fleche'; Cliquer 'Petites icônes' 'Choisir ce qui se voit…'; Ok (Attendre { $null -ne (Bouton 'Limpide' "Dans la barre : Windows PowerShell") } 6) 'réglage par programme'
+  $s0 = Bouton 'Limpide' 'Dans la barre : Windows PowerShell'; if ($s0) { $g = $s0.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $g.Toggle(); Ok (Attendre { $null -eq (Bouton $haut 'Essai change') } 4) 'décochée, elle quitte la barre'; $g.Toggle(); Ok (Attendre { $null -ne (Bouton $haut 'Essai change') } 4) 'recochée, elle y revient' }; Cliquer 'Limpide' 'Fermer'
+  $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+  foreach ($k in 1, 2) { $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml("<toast><visual><binding template='ToastGeneric'><text>Message $k</text><text>On se retrouve ce soir ?</text></binding></visual></toast>"); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe').Show((New-Object Windows.UI.Notifications.ToastNotification $x)) }
+  Ok (Attendre { (Get-Content "$cfg\aspiration.txt" -Raw -Encoding UTF8) -match 'notifications : [2-9]' } 12) 'notifications vues dès leur arrivée'; Start-Sleep 6; Photo '37-pastille'
+  Cliquer $haut 'Calendrier et notifications'; Ok (Attendre { Visible 'Notifications' } 5) 'un clic sur l''heure ouvre le centre de notifications'; Start-Sleep 2; Photo '38-notifications'; Montrer '38-notifications'
+  Ok ($null -ne (Bouton 'Notifications' 'Windows PowerShell : Message 2. On se retrouve ce soir ?')) 'leur texte est lisible'; if (Bouton 'Notifications' 'Tout effacer') { Cliquer 'Notifications' 'Tout effacer'; Ok (Attendre { $null -eq (Bouton 'Notifications' 'Tout effacer') } 8) 'tout effacer' }; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+  $pi.Kill(); Ok (Attendre { $null -eq (Bouton $haut 'Essai change') } 8) 'programme fermé : son icône part'
+} catch { Ok $false "petites icônes et notifications : $($_.Exception.Message)" }
+Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'notifications|petites' | Select-Object -Last 12 | ForEach-Object { "info    $_" }
+Cliquer 'Limpide, barre des menus' 'Petites icônes'; Start-Sleep 1; Cliquer 'Petites icônes' 'Voir la barre de Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()
 "info    au repos : $([math]::Round(($p.TotalProcessorTime.TotalSeconds - $cpu) * 10, 1)) % d'un cœur, $([math]::Round($p.PrivateMemorySize64 / 1MB)) Mo"
 Ok ($p.PrivateMemorySize64 -lt 200MB) 'mémoire raisonnable au repos'
