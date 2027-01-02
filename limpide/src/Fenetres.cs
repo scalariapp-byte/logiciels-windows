@@ -28,9 +28,9 @@ namespace Limpide {
 
     public static void Suivre() {
       if (garde != null) return;
-      bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Relire(); };
-      secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Relire(); secours.Start();
-      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x8002 && objet == 0 && BarreWindows.Cachee && BarreWindows.EstBarre(h)) { BarreWindows.Maintenir(); return; } if (evt == 0x3 && Natif.Classe(h) == "Windows.UI.Core.CoreWindow") { Relire(); return; } if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0) { if (evt == 0xA) Places.Prise(h); else if ((evt == 0x8002 || evt == 0x8018) && Places.Utile(h) && EstFenetre(h) && Natif.Classe(h) != "ApplicationFrameWindow") Places.Arrivee(Decrire(h)); } if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
+      bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Revoir(); };
+      secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Revoir(); secours.Start();
+      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x8002 && objet == 0 && BarreWindows.Cachee && BarreWindows.EstBarre(h)) { BarreWindows.Maintenir(); return; } if (evt == 0x3 && Natif.Classe(h) == "Windows.UI.Core.CoreWindow") { Revoir(); return; } if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0) { if (evt == 0xA) Places.Prise(h); else if ((evt == 0x8002 || evt == 0x8018) && Places.Utile(h) && EstFenetre(h) && Natif.Classe(h) != "ApplicationFrameWindow") Places.Arrivee(Decrire(h)); } if (objet == 0 && enfant == 0 && !bientot.IsEnabled && Compte(evt, h)) bientot.Start(); };
       foreach (var p in new[] { (0x3u, 0x3u), (0xAu, 0xBu), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
       Applis.Change += Relire; Places.Commencer();
       Relire();
@@ -51,9 +51,20 @@ namespace Limpide {
       var id = Programme.Navigateurs.Any(x => UI.Poignee(x) == h) ? "Navigateur" : Fichiers.Ouvertes.Any(x => UI.Poignee(x) == h) ? "Fichiers" : Fonctions.Ouvertes.FirstOrDefault(x => UI.Poignee(x) == h)?.Id ?? (FenetreMeteo.Une is Window m && UI.Poignee(m) == h ? "Meteo" : Parametres.Une is Window p && UI.Poignee(p) == h ? "Parametres" : null);
       return id == null ? new Appli { Id = ":limpide", Nom = "Limpide", Cle = "limpide" } : new Appli { Id = Disposition.DockId(id), Nom = Disposition.ParId(id).Nom, Cle = id.ToLowerInvariant() };
     }
+    /// <summary>Bulles, menus et ombres s'affichent sans arrêt : seul ce qui peut changer la liste des fenêtres mérite qu'on la relise.</summary>
+    static bool Compte(uint evt, IntPtr h) => evt < 0x8001 || Ouvertes.Any(f => f.H == h) || (evt == 0x8002 || evt == 0x8018) && GetAncestor(h, 2) == h && EstFenetre(h);
+
+    // Le programme d'une fenêtre ne change pas ; le demander à Windows à chaque fois coûte bien plus que tout le reste
+    class Su { public uint Pid; public string Exe, Id; public int Vu, Lu; }
+    static readonly Dictionary<IntPtr, Su> sus = new Dictionary<IntPtr, Su>();
+    static Su Savoir(IntPtr h, uint pid) {
+      int t = Environment.TickCount; if (!sus.TryGetValue(h, out var s) || s.Pid != pid) sus[h] = s = new Su { Pid = pid, Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h), Vu = t, Lu = t };
+      else if (t - s.Vu < 6000 || t - s.Lu > 30000) { s.Id = Natif.IdAppli(h); s.Lu = t; if (s.Exe == "") s.Exe = Natif.CheminProcessus(pid); }       // certaines applis ne disent leur nom qu'un peu après s'être ouvertes
+      return s;
+    }
     static Fenetre Decrire(IntPtr h) {
       Natif.GetWindowThreadProcessId(h, out var pid);
-      var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = Natif.CheminProcessus(pid), Id = Natif.IdAppli(h) };
+      var su = Savoir(h, pid); var f = new Fenetre { H = h, Titre = Natif.Titre(h), Exe = su.Exe, Id = su.Id };
       f.Appli = pid == Nous ? Notre(h) : Deguise.EstAirPlay(f.Exe) ? new Appli { Id = Disposition.DockId("Recopie"), Nom = "Recopie", Cle = "recopie" } : Applis.Trouver(f.Id, f.Exe);
       return f;
     }
@@ -62,10 +73,20 @@ namespace Limpide {
     /// <summary>L'écran d'une fenêtre ; réduite, celui où elle était.</summary>
     public static IntPtr EcranDe(IntPtr h) => Natif.IsIconic(h) && places.TryGetValue(h, out var m) && Moniteurs.Existe(m) ? m : Natif.MonitorFromWindow(h, 2);
 
-    public static void Relire() {
+    static string dernier; static bool force = true;
+    /// <summary>Tout redessiner, même si les fenêtres n'ont pas bougé : un réglage a changé.</summary>
+    public static void Relire() { force = true; Revoir(); }
+    /// <summary>À chaque passage, même quand rien n'a changé.</summary>
+    public static event Action Passage;
+    /// <summary>Tout ce que le Dock et la barre montrent des fenêtres.</summary>
+    static string Etat(List<Fenetre> l) {
+      var s = new System.Text.StringBuilder(64 + l.Count * 64).Append(Active).Append(NomActif).Append('|').Append(Demarrer).Append(PleinEcran ? '1' : '0').Append(BarreWindows.EnApercu ? '1' : '0').Append(Active != IntPtr.Zero && Devant(Active) ? '1' : '0'); foreach (var m in pleins.OrderBy(x => (long)x)) s.Append(',').Append(m);
+      foreach (var f in l) s.Append('\n').Append(f.H).Append(Natif.IsIconic(f.H) ? 'r' : 'o').Append(places.TryGetValue(f.H, out var m) ? m : IntPtr.Zero).Append(Appels.ContainsKey(f.H) ? '!' : ' ').Append(f.Cle).Append('|').Append(f.Appli?.Nom).Append('|').Append(f.Titre); return s.ToString();
+    }
+    static void Revoir() {
       var l = new List<Fenetre>();
       Natif.EnumWindows((h, p) => { if (EstFenetre(h) && Natif.Titre(h) != "") { var c = Natif.Classe(h); if (c != "Progman" && c != "WorkerW") { var f = Decrire(h); if (f.Cle != "") l.Add(f); } } return true; }, IntPtr.Zero);
-      foreach (var h in places.Keys.Where(h => !l.Any(f => f.H == h)).ToList()) places.Remove(h); foreach (var f in l) if (!Natif.IsIconic(f.H)) places[f.H] = Natif.MonitorFromWindow(f.H, 2);
+      foreach (var h in places.Keys.Where(h => !l.Any(f => f.H == h)).ToList()) places.Remove(h); foreach (var h in sus.Keys.Where(h => !l.Any(f => f.H == h)).ToList()) if (!Natif.IsWindow(h)) sus.Remove(h); foreach (var f in l) if (!Natif.IsIconic(f.H)) places[f.H] = Natif.MonitorFromWindow(f.H, 2);
       Ouvertes = l; Deguise.Suivre(l); Aspiration.Suivre(l.Select(f => f.H));
       var a = Natif.GetForegroundWindow();
       Natif.GetWindowThreadProcessId(a, out var pid);
@@ -76,7 +97,7 @@ namespace Limpide {
       } else if (!Natif.IsWindow(Active)) { Active = IntPtr.Zero; NomActif = "Bureau"; }
       PleinEcran = EstPleinEcran(a, cl, pid); Demarrer = EstDemarrer(cl, pid) ? Natif.MonitorFromWindow(a, 2) : IntPtr.Zero; pleins = Pleins(l); if (PleinEcran) pleins.Add(Natif.MonitorFromWindow(a, 2)); pleins.Remove(Demarrer);
       foreach (var h in Appels.Keys.Where(h => h == a || !l.Any(f => f.H == h)).ToList()) Appels.Remove(h); Gestes.Regler(); Places.Relire(l);
-      Change?.Invoke();
+      Passage?.Invoke(); var e = Etat(l); if (!force && e == dernier) return; dernier = e; force = false; Change?.Invoke();
     }
     static readonly HashSet<string> Menus = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "StartMenuExperienceHost", "SearchHost", "SearchApp", "SearchUI" };
     static bool EstDemarrer(string classe, uint pid) => classe == "Windows.UI.Core.CoreWindow" && Menus.Contains(System.IO.Path.GetFileNameWithoutExtension(Natif.CheminProcessus(pid)));

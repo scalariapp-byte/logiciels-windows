@@ -123,7 +123,7 @@ namespace Limpide {
       if (barre != null) return;
       BarreWindows.LancerGardien();          // avant de cacher quoi que ce soit
       BarreWindows.Cacher();
-      Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
+      Fenetres.Suivre(); Fenetres.Passage += BarreWindows.Maintenir;
       var ep = Moniteurs.Principal; barre = new Barre(ep, 1); Dock = new DockBas(ep, 1); Ecranner(); Applis.Change += LesDocks; if (RegisterShellHookWindow(messages.Handle) is false) Aspiration.Noter("appels : refusés");
       centre = new Centre(); volet = new Volet(); fleche = new Fleche();
       PoserRaccourci(); Gestes.Regler(); Veilleurs(); Memoire.Alleger();
@@ -134,7 +134,7 @@ namespace Limpide {
     static void FermerBureau() {
       if (barre == null) return;
       for (int i = 1; i < 5; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; ToucheDevant = null; ToucheCapture = null; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
-      Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= LesDocks; DeregisterShellHookWindow(messages.Handle); changes?.Stop(); foreach (var x in annexes) { x.barre.Fermer(); x.dock.Fermer(); } annexes.Clear();
+      Fenetres.Passage -= BarreWindows.Maintenir; Applis.Change -= LesDocks; DeregisterShellHookWindow(messages.Handle); changes?.Stop(); foreach (var x in annexes) { x.barre.Fermer(); x.dock.Fermer(); } annexes.Clear();
       barre.Fermer(); Dock.Fermer(); centre.Fermer(); volet.Fermer(); fleche.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; volet = null; fleche = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       if (!enSilence) BarreWindows.Rendre();

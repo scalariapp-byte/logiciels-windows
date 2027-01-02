@@ -31,7 +31,8 @@ namespace Limpide {
     // ---- Quand personne ne touche au PC ----
     [StructLayout(LayoutKind.Sequential)] struct DERNIER { public uint Taille, Quand; }
     [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref DERNIER d);
-    static int Inactif { get { var d = new DERNIER { Taille = 8 }; return GetLastInputInfo(ref d) ? (int)(unchecked((uint)Environment.TickCount - d.Quand) / 1000) : 0; } }
+    /// <summary>Secondes sans clavier ni souris.</summary>
+    internal static int Inactif { get { var d = new DERNIER { Taille = 8 }; return GetLastInputInfo(ref d) ? (int)(unchecked((uint)Environment.TickCount - d.Quand) / 1000) : 0; } }
     static DispatcherTimer veille; static long depart; static DateTime ne; static bool range;
     /// <summary>Les essais raccourcissent l'attente.</summary>
     static readonly bool Vite = Environment.GetEnvironmentVariable("LIMPIDE_RELAIS") != null;

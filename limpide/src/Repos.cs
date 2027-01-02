@@ -41,8 +41,8 @@ namespace Limpide {
     public static long Rendu => endormis.Values.Sum(e => e.Rendu);
 
     public static void Veiller(bool oui) {
-      if (!oui || !Config.I.Repos || IntPtr.Size != 8) { if (tour == null) return; tour.Stop(); tour = null; Fenetres.Change -= Voir; foreach (var k in endormis.Keys.ToList()) Reveiller(k); vus.Clear(); avant = null; return; }
-      if (tour != null) return; Reprendre(); tour = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(Vite > 0 ? 5 : 60) }; tour.Tick += async (s, e) => { try { await Passer(); } catch (Exception x) { occupe = false; Journal.Note("repos", x); } }; tour.Start(); Fenetres.Change += Voir; Voir();
+      if (!oui || !Config.I.Repos || IntPtr.Size != 8) { if (tour == null) return; tour.Stop(); tour = null; Fenetres.Passage -= Voir; foreach (var k in endormis.Keys.ToList()) Reveiller(k); vus.Clear(); avant = null; return; }
+      if (tour != null) return; Reprendre(); tour = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(Vite > 0 ? 5 : 60) }; tour.Tick += async (s, e) => { try { await Passer(); } catch (Exception x) { occupe = false; Journal.Note("repos", x); } }; tour.Start(); Fenetres.Passage += Voir; Voir();
     }
 
     static uint Pid(IntPtr h) { Natif.GetWindowThreadProcessId(h, out var p); return p; }

@@ -88,9 +88,12 @@ namespace Limpide {
     }
 
     void Derouler(Button b, ContextMenu m) {
-      var h = UI.Poignee(F); Natif.SetForegroundWindow(h);        // sans ça, un clic ailleurs ne refermerait pas le menu. Avant de fermer la recherche : sinon Windows donne le clavier au logiciel de derrière
-      Programme.FermerRecherche(); if (Natif.GetForegroundWindow() != h) Natif.SetForegroundWindow(h);       // sinon le menu s'ouvrait dessous, et se refermait avec elle
-      m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
+      // La recherche ouverte rend le clavier au logiciel de derrière quand elle se détruit, et le menu se refermait avec elle : on attend qu'elle soit vraiment partie
+      var h = UI.Poignee(F); Natif.SetForegroundWindow(h); Programme.FermerRecherche(); int t = Environment.TickCount, clic = t; m.Opened += (s, e) => Aspiration.Noter($"menu de la barre : ouvert en {Environment.TickCount - clic} ms"); m.Closed += (s, e) => { if (Environment.TickCount - t < 400) Aspiration.Noter("menu de la barre : vite refermé, devant " + Natif.Classe(Natif.GetForegroundWindow())); };
+      F.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => {
+        if (Natif.GetForegroundWindow() != h && !Natif.SetForegroundWindow(h)) Aspiration.Noter("menu de la barre : Windows refuse le clavier");        // sans le clavier, un clic ailleurs ne refermerait pas le menu
+        t = Environment.TickCount; m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
+      }));
     }
     static ContextMenu MenuPc() {
       var m = new ContextMenu(); void A(string t, Action a, string k = null) => m.Items.Add(UI.Entree(t, a, k));

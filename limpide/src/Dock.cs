@@ -71,6 +71,7 @@ namespace Limpide {
 
     /// <summary>Masquage automatique : le Dock revient quand la souris touche le bas de l'écran.</summary>
     void Guetter() {
+      int veut = glisse == 1 && Memoire.Inactif > 20 ? 400 : 90; if ((int)souris.Interval.TotalMilliseconds != veut) souris.Interval = TimeSpan.FromMilliseconds(veut);       // personne devant le PC : on regarde moins souvent
       Natif.GetCursorPos(out var p); var e = E.R; var k = E.K;
       bool surEcran = p.X >= e.Left && p.X < e.Right && p.Y >= e.Top && p.Y < e.Bottom;
       bool pres = surEcran && p.Y >= e.Bottom - (glisse == 0 ? (HauteurFond + Bas) * k : 2);

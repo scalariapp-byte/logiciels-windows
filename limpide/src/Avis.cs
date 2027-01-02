@@ -18,7 +18,7 @@ namespace Limpide {
     public static void Veiller(bool oui) {
       if (!oui) { guet?.Dispose(); guet = null; bientot?.Stop(); bientot = null; ronde?.Stop(); ronde = null; Liste = new List<Avis>(); Change?.Invoke(); return; } if (bientot != null) return;
       bientot = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) }; bientot.Tick += (s, e) => { bientot.Stop(); bientot.Interval = TimeSpan.FromMilliseconds(600); _ = Lire(); }; bientot.Start();
-      ronde = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(8) }; ronde.Tick += (s, e) => { if (Permis == true && !lit) _ = Lire(); }; ronde.Start();       // Windows signale parfois le changement du fichier avec beaucoup de retard
+      ronde = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(8) }; ronde.Tick += (s, e) => { if (Permis == true && !lit && Memoire.Inactif < 120) _ = Lire(); }; ronde.Start();       // Windows signale parfois le changement du fichier avec beaucoup de retard
       try {       // le fichier où Windows les range bouge : il y a du neuf. On n'ouvre jamais ce fichier.
         var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Windows\Notifications"); var fil = Dispatcher.CurrentDispatcher;
         guet = new FileSystemWatcher(d, "wpndatabase.db*") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size }; guet.Changed += (s, e) => fil.BeginInvoke(DispatcherPriority.Background, new Action(Bientot)); guet.EnableRaisingEvents = true;
