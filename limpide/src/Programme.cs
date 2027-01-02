@@ -39,6 +39,7 @@ namespace Limpide {
       Pieces.Brancher(); try { System.IO.Directory.CreateDirectory(Config.Dossier); System.Runtime.ProfileOptimization.SetProfileRoot(Config.Dossier); System.Runtime.ProfileOptimization.StartProfile((Seul ?? "Limpide") + ".demarrage"); } catch { }       // Windows retient ce qui sert au démarrage, et le prépare sur plusieurs cœurs la fois d'après
       try {
         if (a.Length > 1 && a[0] == "--apres") { relais = new Mutex(true, RELAIS); try { Process.GetProcessById(int.Parse(a[1])).WaitForExit(10000); } catch (ArgumentException) { } a = a.Skip(2).ToArray(); }       // relancé par lui-même : l'ancien finit de se fermer
+        if (a.Length == 2 && a[0] == "--admin" && a[1].StartsWith("majwindows:")) return Pilotes.Poser(a[1].Substring(11), true);
         if (a.Length == 2 && a[0] == "--admin" && a[1].StartsWith("pilotes:")) return Pilotes.Poser(a[1].Substring(8));
         if (a.Length == 2 && a[0] == "--admin") return Avance.Executer(a[1]) ? 0 : 1;
         if (a.Length == 4 && a[0] == "--demarrage") { Demarrage.Ecrire(true, a[1], Encoding.UTF8.GetString(Convert.FromBase64String(a[3])), a[2] == "1"); return 0; }

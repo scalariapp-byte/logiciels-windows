@@ -234,8 +234,28 @@ namespace Limpide {
       return UI.Ligne(null, "Limpide " + Maj.Nom, Maj.Prete != null ? "La version " + Maj.Prete + " est prête. Elle s'ouvrira au prochain démarrage." : "Se met à jour tout seul, sans te couper.", d);
     }
     internal static UIElement LaMaj(Action refaire) => LigneMaj(refaire);
+    static List<Pilote> pourWindows; static Pilotes.Bilan bilanWindows; static bool poseWindows;
+    /// <summary>Les mises à jour de Windows, sans la page de Windows.</summary>
+    void MajWindows(StackPanel s) {
+      Rubrique(s, "Windows"); var dit = UI.Texte("", 15, "Texte", true); dit.VerticalAlignment = VerticalAlignment.Center; dit.TextWrapping = TextWrapping.Wrap; var liste = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; Button chercher = null, tout = null;
+      void Libre(bool oui) { chercher.IsEnabled = tout.IsEnabled = liste.IsEnabled = oui; tout.Visibility = pourWindows?.Count > 0 ? Visibility.Visible : Visibility.Collapsed; }
+      async Task Poser(List<Pilote> l) {
+        if (poseWindows || l.Count == 0) return; poseWindows = true; Libre(false); dit.Text = "Installation, ça peut être long…"; try { bilanWindows = await Pilotes.Installer(l, true); } catch (Exception e) { Journal.Note("mises à jour de Windows", e); bilanWindows = new Pilotes.Bilan(); } poseWindows = false;
+        pourWindows?.RemoveAll(p => bilanWindows.Faits.Contains(p.Id)); if (vue.Content == s) { Lister(); Libre(true); } else (vue.Content as FrameworkElement)?.RaiseEvent(new RoutedEventArgs(PilotesFinis));
+      }
+      void Lister() {
+        liste.Children.Clear(); if (bilanWindows is var b && b != null) liste.Children.Add(UI.Carte(UI.Ligne(null, b.Refuse ? "Annulé. Rien n'a changé." : b.Faits.Count == 0 ? "Windows n'a pas réussi. Redémarre et réessaie." : b.Faits.Count == 1 ? "1 mise à jour installée." : b.Faits.Count + " mises à jour installées.", b.Redemarrer ? "Redémarre pour finir." : "", b.Redemarrer ? UI.Bouton("Redémarrer…", () => Barre.Confirmer("Redémarrer le PC maintenant ?", "/r /t 0"), "Principal") : null)));
+        if (pourWindows == null) { dit.Text = "Pas encore vérifié"; return; } dit.Text = pourWindows.Count == 0 ? "Windows est à jour" : pourWindows.Count == 1 ? "1 mise à jour de Windows" : pourWindows.Count + " mises à jour de Windows"; if (pourWindows.Count == 0) return;
+        var g = UI.Groupe(pourWindows.Select(p => { var k = UI.Bouton("Installer", () => _ = Poser(new List<Pilote> { p }), "Second"); System.Windows.Automation.AutomationProperties.SetName(k, "Installer " + p.Nom); return (UIElement)UI.Ligne(null, p.Nom, string.Join(", ", new[] { p.Genre, p.Taille > 1 << 20 ? Nettoyage.Lisible(p.Taille) + " au plus" : "" }.Where(x => x != "")), k); })); g.Margin = new Thickness(0, liste.Children.Count > 0 ? 12 : 0, 0, 0); liste.Children.Add(g);
+      }
+      chercher = UI.Bouton("Chercher", async () => { Libre(false); bilanWindows = null; liste.Children.Clear(); dit.Text = "Recherche, environ une minute…"; try { pourWindows = await Pilotes.ChercherWindows(); Lister(); } catch (Exception e) { Journal.Note("mises à jour de Windows", e); dit.Text = Pilotes.Expliquer(e); } Libre(true); }, "Second"); System.Windows.Automation.AutomationProperties.SetName(chercher, "Chercher pour Windows");
+      tout = UI.Bouton("Tout installer", () => _ = Poser(pourWindows.ToList()), "Principal"); tout.Margin = new Thickness(8, 0, 0, 0);
+      var d = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; d.Children.Add(chercher); d.Children.Add(tout); DockPanel.SetDock(d, Dock.Right); var h = new DockPanel(); h.Children.Add(d); h.Children.Add(dit); s.Children.Add(UI.Carte(h)); s.Children.Add(liste);
+      Lister(); Libre(!poseWindows); if (poseWindows) dit.Text = "Installation en cours…"; s.AddHandler(PilotesFinis, new RoutedEventHandler((o, e) => Rafraichir()));
+    }
     void Logiciels(StackPanel s) {
       var moi = UI.Groupe(new[] { LigneMaj(Rafraichir) }); moi.Margin = new Thickness(0, 0, 0, 16); s.Children.Add(moi);
+      MajWindows(s); Rubrique(s, "Logiciels");
       Intro(s, "Tous tes logiciels d'un coup, avec winget, l'outil de Microsoft. Il contacte ses serveurs seulement quand tu cliques.");
       if (!MisesAJour.Possible) { s.Children.Add(UI.Carte(UI.Ligne(null, "winget manque sur ce PC", "Il arrive avec « Programme d'installation d'application », gratuit dans le Microsoft Store.", UI.Bouton("Ouvrir le Store", () => Applis.Lancer("ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1"), "Principal")))); return; }
       var dit = UI.Texte("", 15, "Texte", true); var liste = new StackPanel { Margin = new Thickness(0, 14, 0, 0) }; Button chercher = null, tout = null; var etats = new Dictionary<MiseAJour, ContentControl>();
@@ -255,7 +275,6 @@ namespace Limpide {
       var d = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; d.Children.Add(chercher); d.Children.Add(tout); DockPanel.SetDock(d, Dock.Right); var h = new DockPanel(); h.Children.Add(d); h.Children.Add(dit); s.Children.Add(UI.Carte(h)); s.Children.Add(liste);
       Lister(); Libre(!installe); if (installe) dit.Text = "Mise à jour en cours…";
       var aide = UI.Texte("Enregistre ton travail et ferme les logiciels concernés avant. Windows peut demander ton accord pour certains.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide);
-      Rubrique(s, "Windows"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Mises à jour de Windows", "Elles restent dans les Paramètres.", UI.Bouton("Ouvrir", () => Applis.Lancer("ms-settings:windowsupdate"), "Second")) }));
     }
 
     // ---- Pilotes ----
@@ -312,8 +331,8 @@ namespace Limpide {
         var carte = UI.Carte(c, 12); if (t == Theme.Actuel) { carte.BorderThickness = new Thickness(2); carte.Padding = new Thickness(11); carte.SetResourceReference(Border.BorderBrushProperty, "Accent"); }
         var b = UI.Bouton(carte, () => { Config.I.Theme = t.Id; Config.I.Ecrire(); Theme.Appliquer(t.Id); if (Config.I.FondAssorti) Fonds.Poser(t); Encore(); }); b.Padding = new Thickness(0); b.Margin = new Thickness(5); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, "Thème " + t.Nom); g.Children.Add(b);
       }
+      s.Children.Add(g);
       Rubrique(s, "Tes touches, avec « " + Theme.Actuel.Nom + " »"); s.Children.Add(Teinte.Reglages(Encore));
-      Rubrique(s, "Les thèmes"); s.Children.Add(g);
       Rubrique(s, "Fond d'écran"); Fonds.Page(s, Encore);
     }
 

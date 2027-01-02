@@ -50,9 +50,11 @@ namespace Limpide {
     static object Session() { var s = Com.Creer("Microsoft.Update.Session"); s.Poser("ClientApplicationID", "Limpide"); return s; }
     /// <summary>Les pilotes « facultatifs » sont rangés à part, et c'est là que Windows cache presque tout.</summary>
     static readonly string[] Ou = { "IsInstalled=0 and Type='Driver'", "IsInstalled=0 and Type='Driver' and DeploymentAction='OptionalInstallation'" };
-    static List<object> Proposes(object session) {
+    /// <summary>Et les mises à jour de Windows lui-même, par le même chemin.</summary>
+    static readonly string[] OuWindows = { "IsInstalled=0 and Type='Software' and IsHidden=0" };
+    static List<object> Proposes(object session, bool windows = false) {
       var l = new List<object>(); var vus = new HashSet<string>(); Exception rate = null; int ok = 0;
-      foreach (var q in Ou) try { foreach (var u in Suite(session.Appel("CreateUpdateSearcher").Appel("Search", q).Lire("Updates"))) if (vus.Add(Numero(u))) l.Add(u); ok++; } catch (Exception e) { rate = e.InnerException ?? e; }
+      foreach (var q in windows ? OuWindows : Ou) try { foreach (var u in Suite(session.Appel("CreateUpdateSearcher").Appel("Search", q).Lire("Updates"))) if (vus.Add(Numero(u))) l.Add(u); ok++; } catch (Exception e) { rate = e.InnerException ?? e; }
       if (ok == 0) throw rate; return l;
     }
     static string Numero(object u) => (string)u.Lire("Identity").Lire("UpdateID");
@@ -60,6 +62,12 @@ namespace Limpide {
       var ici = Presents(); return Proposes(Session()).Select(u => { object d = null, t = null; try { d = u.Lire("DriverVerDate"); } catch { } try { t = u.Lire("MaxDownloadSize"); } catch { }
         return Comparer(new Pilote { Id = Numero(u), Nom = Texte(u, "DriverModel"), Genre = Texte(u, "DriverClass"), Version = Version(Texte(u, "Title")), Materiel = Texte(u, "DriverHardwareID"), Date = d is DateTime q ? q : DateTime.MinValue, Taille = t == null ? 0 : (long)Convert.ToDecimal(t) }, Texte(u, "Title"), ici); }).OrderBy(p => p.Ancien).ThenBy(p => p.Interne).ThenBy(p => p.Nom).ToList();
     });
+    public static Task<List<Pilote>> ChercherWindows() => Task.Run(() => Proposes(Session(), true).Select(u => { object t = null; try { t = u.Lire("MaxDownloadSize"); } catch { } var (nom, genre) = Simple(Texte(u, "Title")); return new Pilote { Id = Numero(u), Nom = nom, Genre = genre, Version = "", Taille = t == null ? 0 : (long)Convert.ToDecimal(t) }; }).ToList());
+    /// <summary>« 2027-01 Mise à jour cumulative pour Windows 11… (KB5050000) » : ce que c'est, en clair.</summary>
+    internal static (string nom, string genre) Simple(string titre) {
+      titre = titre ?? ""; bool A(string m) => Regex.IsMatch(titre, m, RegexOptions.IgnoreCase); var net = Regex.Replace(titre, @"\s*\((KB\d+|\d+(\.\d+)+)\)|^\d{4}-\d{2}\s+", "").Trim();
+      return (net == "" ? "Mise à jour" : net, A("Defender|Security Intelligence|veille de sécurité") ? "Antivirus" : A("suppression de logiciels malveillants|Malicious Software Removal") ? "Nettoyage des virus" : A(@"\.NET") ? "Pour les logiciels" : A("cumulative") ? "Sécurité et corrections" : "");
+    }
     /// <summary>« Intel - net - 22.1.2.3 » ou « Realtek Audio Driver (6.0.1.2) » : le numéro est toujours le dernier.</summary>
     internal static string Version(string titre) { var m = Regex.Matches(titre ?? "", @"\d+(\.\d+){1,3}"); return m.Count == 0 ? "" : m[m.Count - 1].Value; }
     internal static Pilote Comparer(Pilote p, string titre, List<Composant> ici) {
@@ -81,19 +89,19 @@ namespace Limpide {
     public class Bilan { public HashSet<string> Faits = new HashSet<string>(); public bool Refuse, Redemarrer, Photo; }
     const int REDEMARRER = 1 << MAX, PHOTO = 1 << MAX + 1, FINI = 1 << MAX + 2;
     /// <summary>Un seul accord de Windows pour tous.</summary>
-    public static async Task<Bilan> Installer(List<Pilote> l) {
+    public static async Task<Bilan> Installer(List<Pilote> l, bool windows = false) {
       var b = new Bilan(); l = l.Take(MAX).ToList(); if (l.Count == 0) return b;
-      try { using (var p = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--admin pilotes:" + string.Join(",", l.Select(x => x.Id))) { Verb = "runas", UseShellExecute = true })) { await Task.Run(() => p.WaitForExit()); Lire(p.ExitCode, l, b); } } catch (System.ComponentModel.Win32Exception) { b.Refuse = true; } return b;
+      try { using (var p = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--admin " + (windows ? "majwindows:" : "pilotes:") + string.Join(",", l.Select(x => x.Id))) { Verb = "runas", UseShellExecute = true })) { await Task.Run(() => p.WaitForExit()); Lire(p.ExitCode, l, b); } } catch (System.ComponentModel.Win32Exception) { b.Refuse = true; } return b;
     }
     internal static void Lire(int code, List<Pilote> l, Bilan b) { if (code < 0 || (code & FINI) == 0) return; b.Redemarrer = (code & REDEMARRER) != 0; b.Photo = (code & PHOTO) != 0; for (int i = 0; i < l.Count; i++) if ((code & 1 << i) != 0) b.Faits.Add(l[i].Id); }
 
     // ---- Installer, côté administrateur ----
     /// <summary>Seulement des numéros de Windows Update ; tout le reste est refusé.</summary>
     internal static List<string> Numeros(string quoi) { var l = quoi.Split(','); return l.Length <= MAX && l.All(x => Regex.IsMatch(x, @"\A[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\z")) ? l.ToList() : null; }
-    public static int Poser(string quoi) {
+    public static int Poser(string quoi, bool windows = false) {
       var l = Numeros(quoi); if (l == null) return 0; int r = Photo() ? PHOTO : 0;
       try {
-        var s = Session(); var offerts = Proposes(s); for (int i = 0; i < l.Count; i++) try {
+        var s = Session(); var offerts = Proposes(s, windows); for (int i = 0; i < l.Count; i++) try {
           var u = offerts.FirstOrDefault(x => Numero(x).Equals(l[i], StringComparison.OrdinalIgnoreCase)); if (u == null) continue; if (!(bool)u.Lire("EulaAccepted")) u.Appel("AcceptEula");
           var c = Com.Creer("Microsoft.Update.UpdateColl"); c.Appel("Add", u); var t = s.Appel("CreateUpdateDownloader"); t.Poser("Updates", c); if (Convert.ToInt32(t.Appel("Download").Lire("ResultCode")) > 3) continue;
           var p = s.Appel("CreateUpdateInstaller"); p.Poser("Updates", c); p.Poser("AllowSourcePrompts", false); var b = p.Appel("Install"); int code = Convert.ToInt32(b.Lire("ResultCode")); if (code == 2 || code == 3) r |= 1 << i; if ((bool)b.Lire("RebootRequired")) r |= REDEMARRER;
@@ -105,7 +113,7 @@ namespace Limpide {
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct ETAT { public int code; public long suite; }
     [DllImport("srclient.dll", CharSet = CharSet.Unicode)] static extern bool SRSetRestorePointW(ref POINT p, out ETAT e);
     /// <summary>Un point de restauration, si la protection du système est allumée.</summary>
-    static bool Photo() { try { var p = new POINT { evenement = 100, genre = 10, nom = "Limpide, avant les pilotes" }; if (!SRSetRestorePointW(ref p, out var e) || e.code != 0) return false; p.evenement = 101; p.suite = e.suite; SRSetRestorePointW(ref p, out e); return true; } catch { return false; } }
+    static bool Photo() { try { var p = new POINT { evenement = 100, genre = 10, nom = "Limpide, avant une mise à jour" }; if (!SRSetRestorePointW(ref p, out var e) || e.code != 0) return false; p.evenement = 101; p.suite = e.suite; SRSetRestorePointW(ref p, out e); return true; } catch { return false; } }
 
     // ---- Les fabricants ----
     /// <summary>Pour les jeux, le fabricant de la carte graphique a souvent plusieurs mois d'avance sur Windows Update.</summary>
