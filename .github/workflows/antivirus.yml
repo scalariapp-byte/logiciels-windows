@@ -1,35 +1,33 @@
-# Temporaire : demande à l'antivirus de Windows ce qu'il pense de chaque version
+# Temporaire : demande à l'antivirus de Windows ce qu'il pense de Limpide
 name: Antivirus
 on:
   push:
     branches: ['claude/vibrant-fermat-vbk6zf']
     paths: ['.github/workflows/antivirus.yml']
 permissions: { contents: read }
+concurrency: { group: antivirus, cancel-in-progress: true }
 jobs:
   scan:
+    strategy: { fail-fast: false, matrix: { version: [43488ac, a01549e], sorte: [analyse, direct] } }
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
       - shell: pwsh
+        env: { V: "${{ matrix.version }}", K: "${{ matrix.sorte }}" }
         run: |
-          $ErrorActionPreference = 'Continue'
-          Set-Service WinDefend -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service WinDefend -ErrorAction SilentlyContinue
-          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName; if (-not $mp) { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
-          "outil $mp"; & $mp -SignatureUpdate | Select-Object -Last 3
-          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, AMEngineVersion
-          Get-MpPreference | Format-List MAPSReporting, PUAProtection, CloudBlockLevel, ExclusionPath, DisableRealtimeMonitoring
-          Set-MpPreference -PUAProtection Enabled -ErrorAction SilentlyContinue
-          Get-MpPreference | Select-Object -ExpandProperty ExclusionPath -ErrorAction SilentlyContinue | ForEach-Object { Remove-MpPreference -ExclusionPath $_ -ErrorAction SilentlyContinue }
-          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -CloudBlockLevel High -CloudExtendedTimeout 50 -ErrorAction Continue
-          Get-MpPreference | Format-List MAPSReporting, PUAProtection, CloudBlockLevel, ExclusionPath
-          & $mp -ValidateMapsConnection | Select-Object -Last 2
           $d = "$env:USERPROFILE\scan"; New-Item -ItemType Directory -Force $d | Out-Null
-          $t = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'; [IO.File]::WriteAllText("$d\temoin.com", $t)
-          "=== temoin"; & $mp -Scan -ScanType 3 -File "$d\temoin.com" -DisableRemediation
-          Expand-Archive limpide/Limpide.zip "$d\x"; "=== exe"; & $mp -Scan -ScanType 3 -File "$d\x\Limpide.exe" -DisableRemediation
-          "=== temps reel"; Set-MpPreference -DisableRealtimeMonitoring $false; Start-Sleep 8; "actif : $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
-          Expand-Archive limpide/Limpide.zip "$d\y"; Set-Content "$d\y\Limpide.exe" -Stream Zone.Identifier "[ZoneTransfer]`nZoneId=3"; $env:LIMPIDE_ESSAI = '1'; try { $p = Start-Process "$d\y\Limpide.exe" '--portable --discret' -PassThru; Start-Sleep 25; "lance : $(-not $p.HasExited)" } catch { "REFUS : $_" }
-          "present : $(Test-Path "$d\y\Limpide.exe")"
-          Get-MpThreat -ErrorAction SilentlyContinue | Format-List ThreatName, SeverityID, Resources
+          Invoke-WebRequest "https://raw.githubusercontent.com/${{ github.repository }}/$env:V/limpide/Limpide.zip" -OutFile "$d\l.zip"
+          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+          foreach ($x in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $x }
+          Set-MpPreference -PUAProtection Enabled -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -CloudBlockLevel High
+          "V exclusions : $((Get-MpPreference).ExclusionPath) ; nuage $((Get-MpPreference).MAPSReporting)"
+          [IO.File]::WriteAllText("$d\temoin.com", 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+          if ($env:K -eq 'analyse') {
+            Expand-Archive "$d\l.zip" "$d\x"; foreach ($f in 'temoin.com', 'x\Limpide.exe') { & $mp -Scan -ScanType 3 -File "$d\$f" -DisableRemediation | ForEach-Object { "V $f : $_" } }
+          } else {
+            Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false; Start-Sleep 8; "V direct actif : $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+            try { "V temoin lisible : $([IO.File]::ReadAllText("$d\temoin.com").Length)" } catch { "V temoin BLOQUE" }
+            Expand-Archive "$d\l.zip" "$d\x"; Set-Content "$d\x\Limpide.exe" -Stream Zone.Identifier "[ZoneTransfer]`nZoneId=3"; $env:LIMPIDE_ESSAI = '1'
+            $i = New-Object Diagnostics.ProcessStartInfo "$d\x\Limpide.exe", '--portable --discret'; $i.UseShellExecute = $true; try { $p = [Diagnostics.Process]::Start($i); "V parti"; Start-Sleep 40; "V encore en route : $(-not $p.HasExited)" } catch { "V REFUS : $($_.Exception.Message)" }; "V fichier present : $(Test-Path "$d\x\Limpide.exe")"; Get-Process Limpide -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          Get-MpThreat | ForEach-Object { "V menace : $($_.ThreatName) $($_.Resources)" }; exit 0
