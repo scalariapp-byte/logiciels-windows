@@ -43,7 +43,7 @@ namespace Limpide {
   /// <summary>Le centre de contrôle, en haut à droite.</summary>
   class Centre {
     readonly Window F = UI.Calque(false); DateTime ferme;
-    public Centre() { F.Title = "Centre de contrôle"; F.Deactivated += (s, e) => Cacher(); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
+    public Centre() { F.Title = "Centre de contrôle"; UI.Ailleurs(F, Cacher); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
     void Cacher() { ferme = DateTime.Now; F.Hide(); F.Content = null; Memoire.Alleger(); }
     public void Fermer() => F.Close();
 

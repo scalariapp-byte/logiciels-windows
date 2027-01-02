@@ -41,7 +41,7 @@ namespace Limpide {
   class Volet {
     readonly Window F = UI.Calque(false); DateTime ferme, mois; readonly StackPanel avis = new StackPanel(), jours = new StackPanel(); readonly DockPanel tete = new DockPanel(); Border fond; Moniteur ou;
     static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR"); const string CALME = "Ne pas déranger";
-    public Volet() { F.Title = "Notifications"; F.Deactivated += (s, e) => Cacher(); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
+    public Volet() { F.Title = "Notifications"; UI.Ailleurs(F, Cacher); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
     void Cacher() { if (!F.IsVisible) return; ferme = DateTime.Now; Notifs.Change -= Dessiner; F.Hide(); F.Content = null; avis.Children.Clear(); jours.Children.Clear(); Memoire.Alleger(); }
     public void Fermer() { Cacher(); F.Close(); }
     public static Border Fond(UIElement c) {

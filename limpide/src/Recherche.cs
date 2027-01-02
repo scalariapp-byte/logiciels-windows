@@ -63,7 +63,7 @@ namespace Limpide {
       F.Content = fond;
       champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };
       attente.Tick += (o, e) => { attente.Stop(); Fichiers(); };
-      F.PreviewKeyDown += Touche; F.Deactivated += (o, e) => Fermer();
+      F.PreviewKeyDown += Touche; UI.Ailleurs(F, Fermer);
       liste.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(liste, (DependencyObject)e.OriginalSource) is ListBoxItem i) { i.IsSelected = true; Ouvrir(); } };
     }
     public void Fermer() { if (fini) return; fini = true; attente.Stop(); tour++; F.Hide(); ferme(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // rien ne reste en mémoire ; différé car on peut venir de Deactivated
@@ -165,7 +165,7 @@ namespace Limpide {
       var tt = new Grid(); tt.Children.Add(t); tt.Children.Add(ok); F.Content = Toile.Derriere(tt, Toile.Fondue(1, 0, .6, 1.7, .55));
       champ.TextChanged += (s, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Filtrer(); };
       F.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { if (croix) Croix(false); else if (champ.Text != "") champ.Text = ""; else Fermer(); e.Handled = true; } else if (e.Key == Key.Enter && !croix && champ.IsKeyboardFocused && champ.Text != "" && premier != null) { premier.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); e.Handled = true; } };
-      F.Deactivated += (s, e) => { if (!occupe) Fermer(); };
+      UI.Ailleurs(F, () => { if (!occupe) Fermer(); });
     }
     public void Fermer() { if (fini) return; fini = true; F.Hide(); ferme(); Applis.Recharger(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // les applis du Store ne passent pas par le menu Démarrer : on relit pour la prochaine fois. Rien ne reste en mémoire ; différé car on peut venir de Deactivated
     public void Montrer() {

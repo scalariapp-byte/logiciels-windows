@@ -191,6 +191,9 @@ namespace Limpide {
 
     public static MenuItem Entree(string t, Action a, string touche = null, bool actif = true) { var m = new MenuItem { Header = new TextBlock { Text = t, MaxWidth = 340, TextTrimming = TextTrimming.CharacterEllipsis }, InputGestureText = touche ?? "", IsEnabled = actif }; m.Click += (s, e) => a(); return m; }
 
+    /// <summary>Un clic ailleurs la fait partir. Un instant après seulement : se cacher pendant que Windows livre encore ce clic le fait perdre au bouton visé.</summary>
+    public static void Ailleurs(Window f, Action a) => f.Deactivated += (s, e) => f.Dispatcher.BeginInvoke(new Action(() => { if (!f.IsActive) a(); }));
+
     /// <summary>Fenêtre sans cadre, transparente, absente d'Alt+Tab. inerte : elle ne prend jamais le focus au clic.</summary>
     public static Window Calque(bool inerte) {
       var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 };

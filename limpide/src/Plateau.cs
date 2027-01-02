@@ -149,7 +149,7 @@ namespace Limpide {
   /// <summary>Ce qui s'ouvre sous la flèche de la barre du haut.</summary>
   class Fleche {
     readonly Window F = UI.Calque(false); DateTime ferme;
-    public Fleche() { F.Title = "Petites icônes"; F.Deactivated += (s, e) => Cacher(); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
+    public Fleche() { F.Title = "Petites icônes"; UI.Ailleurs(F, Cacher); F.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Escape) Cacher(); }; }
     void Cacher() { if (!F.IsVisible) return; ferme = DateTime.Now; F.Hide(); F.Content = null; }
     public void Fermer() => F.Close();
     public void Basculer(FrameworkElement sous) {

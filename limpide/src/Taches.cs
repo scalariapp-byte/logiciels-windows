@@ -61,7 +61,7 @@ namespace Limpide {
     [DllImport("user32.dll")] static extern bool KillTimer(IntPtr h, IntPtr id);
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint m, uint v);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
-    [DllImport("user32.dll")] static extern IntPtr SetWindowsHookExW(int id, Crochet f, IntPtr m, uint t);
+    [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetWindowsHookExW(int id, Crochet f, IntPtr m, uint t);
     [DllImport("user32.dll")] static extern bool UnhookWindowsHookEx(IntPtr h);
     [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int n, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int v);
@@ -281,25 +281,31 @@ namespace Limpide {
     // ---- Ctrl + Maj + Échap ----
     // Windows le garde pour lui : on le prend juste avant, dans un fil à part qui passe devant tout. Trop lent à répondre, Windows nous saute puis nous oublie sans le dire :
     // un second chemin, qui ne se perd jamais, compte les touches et remet le premier en place.
-    [DllImport("user32.dll")] static extern bool RegisterRawInputDevices(ref SOURCE s, uint n, uint taille); [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, uint quoi, IntPtr ou, ref uint n, uint entete); [DllImport("user32.dll")] static extern bool PostThreadMessageW(uint t, uint m, IntPtr w, IntPtr l); [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(ref SOURCE s, uint n, uint taille); [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, uint quoi, IntPtr ou, ref uint n, uint entete); [DllImport("user32.dll")] static extern bool PostThreadMessageW(uint t, uint m, IntPtr w, IntPtr l); [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [StructLayout(LayoutKind.Sequential)] struct SOURCE { public ushort page, usage; public uint drapeaux; public IntPtr h; }
     static volatile int prises, ratees; static uint filCrochet; static long prisA; static bool ctrl, maj; static readonly IntPtr brut = Marshal.AllocHGlobal(64);
     static void Raccourci(bool oui) {
       if (oui == raccourci) return; raccourci = oui; for (int i = 1; i < 6; i++) UnregisterHotKey(F, i); var s = new SOURCE { page = 1, usage = 6, drapeaux = oui ? 0x100u : 1u, h = oui ? F : IntPtr.Zero }; if (!oui) { RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); if (filCrochet != 0) PostThreadMessageW(filCrochet, 0x12, IntPtr.Zero, IntPtr.Zero); filCrochet = 0; return; }
-      if (RegisterHotKey(F, 1, 0x4006, 0x1B)) return; for (uint i = 0; i < 4; i++) RegisterHotKey(F, (int)i + 2, 0x4000 | i << 1, 0xE8);       // cette touche n'existe sur aucun clavier : elle nous donne le droit de passer devant, même si Ctrl et Maj sont déjà relâchées
-      RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); using (var pret = new ManualResetEvent(false)) { var t = new Thread(() => Guetter(pret), 1 << 18) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "raccourci" }; t.Start(); pret.WaitOne(2000); }       // on sait alors qui arrêter, même si on coupe aussitôt
+      if (RegisterHotKey(F, 1, 0x4006, 0x1B)) { Suivre("raccourci libre, pris"); return; } for (uint i = 0; i < 4; i++) RegisterHotKey(F, (int)i + 2, 0x4000 | i << 1, 0xE8);       // cette touche n'existe sur aucun clavier : elle nous donne le droit de passer devant, même si Ctrl et Maj sont déjà relâchées
+      bool br = RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); Suivre("second chemin : " + br + " " + Marshal.GetLastWin32Error()); using (var pret = new ManualResetEvent(false)) { var t = new Thread(() => Guetter(pret), 1 << 18) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "raccourci" }; t.Start(); pret.WaitOne(2000); }       // on sait alors qui arrêter, même si on coupe aussitôt
     }
     static void Guetter(ManualResetEvent pret) {
-      SetThreadPriority(GetCurrentThread(), 15); filCrochet = GetCurrentThreadId(); var ici = GetModuleHandleW(null); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); try { pret.Set(); } catch (ObjectDisposedException) { }
+      SetThreadPriority(GetCurrentThread(), 15); filCrochet = GetCurrentThreadId(); var ici = GetModuleHandleW(null); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); Suivre("crochet : " + (crochet != IntPtr.Zero) + " " + Marshal.GetLastWin32Error()); try { pret.Set(); } catch (ObjectDisposedException) { }
       while (GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0) if (m.m == REMETTRE) { UnhookWindowsHookEx(crochet); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); } UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
     }
     static IntPtr Touche(int n, IntPtr w, IntPtr l) {
-      prises++; if (n == 0 && Marshal.ReadInt32(l) == 0x1B && ((int)w == 0x100 || (int)w == 0x104) && GetAsyncKeyState(0x11) < 0 && GetAsyncKeyState(0x10) < 0 && GetAsyncKeyState(0x12) >= 0) { Appeler(); return (IntPtr)1; }
+      prises++; if (essai && n == 0) { int z = Marshal.ReadInt32(l); if (z == 0x1B || z == 0x11 || z == 0xA2 || z == 0x10 || z == 0xA0) Suivre("crochet, touche " + z.ToString("X") + " " + ((int)w).ToString("X") + " ctrl " + GetAsyncKeyState(0x11) + " maj " + GetAsyncKeyState(0x10)); }
+      if (n == 0 && Marshal.ReadInt32(l) == 0x1B && ((int)w == 0x100 || (int)w == 0x104) && GetAsyncKeyState(0x11) < 0 && GetAsyncKeyState(0x10) < 0 && GetAsyncKeyState(0x12) >= 0) { Appeler(); return (IntPtr)1; }
       return CallNextHookEx(crochet, n, w, l);
     }
-    static void Appeler() { prisA = System.Diagnostics.Stopwatch.GetTimestamp(); if (debut == 0) debut = prisA; PostMessageW(F, OUVRIR, IntPtr.Zero, IntPtr.Zero); keybd_event(0xE8, 0, 0, UIntPtr.Zero); keybd_event(0xE8, 0, 2, UIntPtr.Zero); }
+    static readonly bool essai = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") != null; static System.Text.StringBuilder suivi;
+    /// <summary>Pour les essais seulement : qui a reçu quoi, et quand.</summary>
+    static void Suivre(string t) {
+      if (!essai) return; lock (laFonction) { if (suivi == null) { suivi = new System.Text.StringBuilder(); new Thread(() => { while (true) { Thread.Sleep(700); string x; lock (laFonction) { x = suivi.ToString(); suivi.Clear(); } if (x != "") try { File.AppendAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide", "taches-suivi.txt"), x); } catch { } } }) { IsBackground = true }.Start(); } suivi.Append(DateTime.Now.ToString("HH:mm:ss.fff ")).Append(t).Append("\r\n"); }
+    }
+    static void Appeler() { Suivre("appelé"); prisA = System.Diagnostics.Stopwatch.GetTimestamp(); if (debut == 0) debut = prisA; PostMessageW(F, OUVRIR, IntPtr.Zero, IntPtr.Zero); keybd_event(0xE8, 0, 0, UIntPtr.Zero); keybd_event(0xE8, 0, 2, UIntPtr.Zero); }
     static void Brut(IntPtr h) {
-      uint n = 64; if (GetRawInputData(h, 0x10000003, brut, ref n, 24) < 32 || Marshal.ReadInt32(brut) != 1) return; bool bas = (Marshal.ReadInt16(brut, 26) & 1) == 0; int v = Marshal.ReadInt16(brut, 30) & 0xFF; if (v == 0x11 || v == 0xA2 || v == 0xA3) ctrl = bas; else if (v == 0x10 || v == 0xA0 || v == 0xA1) maj = bas; if (!bas || v == 0xE8) return;
+      uint n = 64; if (GetRawInputData(h, 0x10000003, brut, ref n, 24) < 32 || Marshal.ReadInt32(brut) != 1) return; bool bas = (Marshal.ReadInt16(brut, 26) & 1) == 0; int v = Marshal.ReadInt16(brut, 30) & 0xFF; if (essai && v != 0xE8) Suivre("brut, touche " + v.ToString("X") + (bas ? " bas" : " haut") + " " + ctrl + maj); if (v == 0x11 || v == 0xA2 || v == 0xA3) ctrl = bas; else if (v == 0x10 || v == 0xA0 || v == 0xA1) maj = bas; if (!bas || v == 0xE8) return;
       if (prises > 0) { prises = 0; ratees = 0; } else if (++ratees >= 6) { ratees = 0; PostThreadMessageW(filCrochet, REMETTRE, IntPtr.Zero, IntPtr.Zero); }
       if (v == 0x1B && ctrl && maj && GetAsyncKeyState(0x12) >= 0 && System.Diagnostics.Stopwatch.GetTimestamp() - prisA > 2 * System.Diagnostics.Stopwatch.Frequency) { lock (aLire) trace = (trace ?? "") + "raccourci : par le second chemin\r\n"; PostThreadMessageW(filCrochet, REMETTRE, IntPtr.Zero, IntPtr.Zero); Appeler(); }
     }
@@ -384,7 +390,7 @@ namespace Limpide {
       int x = (short)((long)l & 0xFFFF), y = (short)((long)l >> 16 & 0xFFFF);
       switch (m) {
         case 0x312: Montrer(); return IntPtr.Zero;
-        case OUVRIR: Montrer(); return IntPtr.Zero;
+        case OUVRIR: Suivre("à ouvrir"); Montrer(); Suivre("montrée"); return IntPtr.Zero;
         case 0xFF: Brut(l); break;       // à rendre ensuite à Windows
         case REGLER: Raccourci(w != IntPtr.Zero); return IntPtr.Zero;
         case REDESSINER: if (montre) { foreach (var g in Tous) lock (connus) { if (connus.TryGetValue(g.Cle, out var v)) g.Nom = v.Nom; if (avis.TryGetValue(g.Cle, out g.Avis)) g.Nom = g.Image; } Trier(false); Refaire(); } return IntPtr.Zero;

@@ -51,8 +51,10 @@ namespace Limpide {
       }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
       var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(tout, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
-      F.Content = fond; F.PreviewMouseLeftButtonDown += (s, e) => Aspiration.Noter("barre : appui"); F.PreviewMouseLeftButtonUp += (s, e) => Aspiration.Noter("barre : relâché, prise par " + System.Windows.Input.Mouse.Captured?.GetType().Name);
-      F.Show();
+      F.Content = fond; // Windows a promis un appui et seul le relâché est arrivé : on fait le clic quand même
+      bool promis = false; F.PreviewMouseLeftButtonDown += (s, e) => { promis = false; Aspiration.Noter("barre : appui"); };
+      F.PreviewMouseLeftButtonUp += (s, e) => { if (!promis) return; promis = false; var b = e.OriginalSource as DependencyObject; while (b != null && !(b is Button)) b = b is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(b) : LogicalTreeHelper.GetParent(b); Aspiration.Noter("barre : appui perdu, rattrapé"); (b as Button)?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); };
+      F.Show(); System.Windows.Interop.HwndSource.FromHwnd(UI.Poignee(F)).AddHook((IntPtr x, int m, IntPtr w, IntPtr l, ref bool fait) => { if (m == 0x21 && (int)((long)l >> 16 & 0xFFFF) == 0x201) promis = true; return IntPtr.Zero; });
       place = new Place(F, true, () => E); Placer();
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
       Fenetres.Change += Suivre; Suivre();
