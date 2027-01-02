@@ -91,8 +91,7 @@ namespace Limpide {
     }
     /// <summary>Chaque programme remet son icône quand une barre des tâches arrive. On le demande à chacun, sauf à l'Explorateur et à nous.</summary>
     static void Redemander(uint explorateur, bool manquees = false) {
-      var connus = new HashSet<uint>(); if (manquees) lock (toutes) foreach (var i in toutes) connus.Add(i.Pid);       // ceux qu'on montre déjà n'ont rien perdu
-      var vus = new Dictionary<uint, bool>(); int combien = 0; Natif.EnumWindows((h, l) => { Natif.GetWindowThreadProcessId(h, out var p); if (!vus.TryGetValue(p, out var non)) { var n = System.IO.Path.GetFileName(Natif.CheminProcessus(p)); vus[p] = non = p == explorateur || n.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase) || p == (uint)Process.GetCurrentProcess().Id || manquees && (connus.Contains(p) || !relances.Add(p)); if (!non) combien++; } if (!non) Natif.PostMessage(h, creee, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero);
+      var vus = new Dictionary<uint, bool>(); int combien = 0; Natif.EnumWindows((h, l) => { Natif.GetWindowThreadProcessId(h, out var p); if (!vus.TryGetValue(p, out var non)) { var n = System.IO.Path.GetFileName(Natif.CheminProcessus(p)); vus[p] = non = p == explorateur || n.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase) || p == (uint)Process.GetCurrentProcess().Id || manquees && !relances.Add(p); if (!non) combien++; } if (!non) Natif.PostMessage(h, creee, IntPtr.Zero, IntPtr.Zero); return true; }, IntPtr.Zero);
       if (manquees && combien > 0) Aspiration.Noter("petites icônes : redemandées à " + combien + " programmes");
     }
     static readonly HashSet<uint> relances = new HashSet<uint>();       // une fois par programme, pas plus
@@ -107,7 +106,7 @@ namespace Limpide {
         var c = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); int quoi = (int)c.Quoi; var o = new byte[c.Taille > 0 && c.Taille < 4096 && quoi != 0 ? c.Taille : 0]; if (o.Length > 0) Marshal.Copy(c.Ou, o, 0, o.Length);
         if (quoi == 3 && Place(o) is int ou) return (IntPtr)ou;
         bool dit = Transmettre(m, w, l, out var r, quoi == 0); if (quoi != 1) return r; var a = Avis.Lire(o); if (a == null) return r;
-        bool change, muette; lock (toutes) { change = Noter(toutes, a, Image); muette = a.Quoi == 1 && toutes.Any(i => i.H == a.H && i.Id == a.Id && i.Message == 0); } if (change) Prevenir();
+        bool change, muette; lock (toutes) { change = Noter(toutes, a, Image); muette = a.Quoi == 1 && toutes.Any(i => i.H == a.H && i.Id == a.Id && i.Message == 0); } if (change) Prevenir(); if (a.Quoi == 0) Aspiration.Noter("petites icônes : arrivée, " + (change ? "" : "déjà là, ") + "image " + (a.Icone != IntPtr.Zero) + ", Windows " + dit + " " + r);
         if (muette && redemandees.Add(a.H)) Natif.PostMessage(a.H, creee, IntPtr.Zero, IntPtr.Zero);       // son arrivée nous a échappé, on ne saurait pas lui rendre les clics : qu'il la refasse, une seule fois
         return a.Quoi == 0 || !dit ? (IntPtr)1 : r;       // déjà connue de Windows, qui répond non : pour le programme, c'est oui
       } catch (Exception e) { Journal.Note("petite icône", e); return IntPtr.Zero; }
