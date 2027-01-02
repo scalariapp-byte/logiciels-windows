@@ -14,7 +14,7 @@ static class Tests {
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
     var tous = new Action[] { LesTouches, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
-    foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -319,6 +319,16 @@ static class Tests {
     var r = Conso.Relever(); long moi = System.Diagnostics.Process.GetCurrentProcess().Id; Ok(IntPtr.Size != 8 || r[moi].Presente > 5 << 20 && r.ContainsKey(r[moi].Parent), "repos : mémoire présente et parent lus"); Ok(Sons.Actifs() != null, "repos : sons en cours lus");
   }
   static void LesCibles() { Ok(!Deguise.EstAirPlay("\"C:\\x\" | <a>*?") && !Deguise.EstAirPlay("https://x.fr/?a=1|2") && !Deguise.EstAirPlay(null) && Deguise.EstAirPlay(@"C:\y\uxplay.exe"), "applis : une cible illisible ne gêne rien"); }
+  // Variantes, pour trouver ce qui fait planter Windows à la fermeture
+  static string UnPdf() { var p = Neuf() + @"\a.pdf"; PageTournees(p); return p; }
+  static async System.Threading.Tasks.Task<bool> Rendus(string p, bool ferme) { var x = await PagesPdf.Ouvrir(p); for (int i = 0; i < x.Nombre; i++) await x.Page(i, 400); if (ferme) x.Dispose(); return true; }
+  static void PdfA() => AuSec(() => { var p = UnPdf(); Assembleur.Ecrire(Enumerable.Range(0, 5).Select(i => new Assembleur.Page { Source = p, Num = i }).ToList(), p + "b.pdf"); });
+  static void PdfB() => AuSec(() => Attendre(Rendus(UnPdf(), true)));
+  static void PdfC() => AuSec(() => Attendre(Rendus(UnPdf(), false)));
+  static void PdfD() { PdfB(); System.Threading.Thread.Sleep(3000); }
+  static void PdfE() => AuSec(() => { Attendre(Rendus(UnPdf(), true)); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); } });
+  static void PdfF() => AuSec(() => { for (int i = 0; i < 3; i++) using (var x = Attendre(PagesPdf.Ouvrir(UnPdf()))) { } });
+  static void PdfG() { var p = UnPdf(); System.Threading.Tasks.Task.Run(() => Rendus(p, true)).Wait(); }
   static void SeulLeTexte() => AuSec(() => Attendre(Lecture.Lire(Ecran.Photo(new System.Windows.Int32Rect(0, 0, 320, 200)))));
   static void SeulLeFilm() => AuSec(() => { var d = Neuf(); var f = new Film(new System.Windows.Int32Rect(0, 0, 320, 240), d + @"\v.mp4"); System.Threading.Thread.Sleep(1500); f.Arreter().Wait(20000); });
   static void SeulLePdf() => AuSec(() => { var p = Neuf() + @"\a.pdf"; PageTournees(p); using (var x = Attendre(PagesPdf.Ouvrir(p))) Attendre(x.Page(0, 200)); });

@@ -33,6 +33,7 @@ jobs:
         run: |
           limpide\tests\bin\Release\net48\LimpideTests.exe; $c = $LASTEXITCODE; "code de sortie : $c"
           $e = 'limpide\tests\bin\Release\net48\LimpideTests.exe'
+          if ($c -lt 0) { foreach ($s in 'SeulLePdf', 'PdfA', 'PdfB', 'PdfC', 'PdfD', 'PdfE', 'PdfF', 'PdfG') { "variante $s : " + ((1..4 | ForEach-Object { & $e $s | Out-Null; $LASTEXITCODE }) -join ' ') } }
           if ($c -lt 0) { $l = (& $e --liste) -split ' '; foreach ($s in $l) { & $e $s | Out-Null; if ($LASTEXITCODE -lt 0) { "seul, $s : code $LASTEXITCODE" } }; $a = 0; $b = $l.Count; while ($b - $a -gt 1) { $m = [int][math]::Floor(($a + $b) / 2); & $e @($l[0..($m - 1)]) | Out-Null; "les $m premiers, jusqu'à $($l[$m - 1]) : code $LASTEXITCODE"; if ($LASTEXITCODE -lt 0) { $b = $m } else { $a = $m } }; "plantage à partir de $($l[$b - 1])" }
           if ($c) { Start-Sleep 3; Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue | Where-Object Message -like '*LimpideTests*' | Select-Object -First 4 | Format-List TimeCreated, ProviderName, Message }
           exit $c

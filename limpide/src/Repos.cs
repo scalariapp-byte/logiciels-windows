@@ -91,7 +91,7 @@ namespace Limpide {
       var h = Natif.OpenProcess(0x1300, false, pid); if (h == IntPtr.Zero) return null;       // demander sa mémoire, ses réglages ; refusé pour un programme lancé en administrateur
       try {
         if (!GetProcessTimes(h, out var n, out _, out _, out _) || n != ne) return null; var r = new Ralenti { Pid = pid, Ne = ne, Memoire = 5 }; GetProcessInformation(h, 0, ref r.Memoire, 4);
-        var f = new FREIN { Version = 1 }; if (GetProcessInformation(h, 4, ref f, 12) && f.Masque == 0) { f = new FREIN { Version = 1, Masque = 5, Etat = 5 }; r.Frein = SetProcessInformation(h, 4, ref f, 12); if (!r.Frein) { f = new FREIN { Version = 1, Masque = 1, Etat = 1 }; r.Frein = SetProcessInformation(h, 4, ref f, 12); } }       // s'il gère déjà ses économies, on ne s'en mêle pas
+        var f = new FREIN { Version = 1 }; if (!GetProcessInformation(h, 4, ref f, 12) || f.Masque == 0) { f = new FREIN { Version = 1, Masque = 5, Etat = 5 }; r.Frein = SetProcessInformation(h, 4, ref f, 12); if (!r.Frein) { f = new FREIN { Version = 1, Masque = 1, Etat = 1 }; r.Frein = SetProcessInformation(h, 4, ref f, 12); } }       // s'il gère déjà ses économies, on ne s'en mêle pas ; Windows 10 sait les régler mais pas les lire
         uint bas = 1; SetProcessInformation(h, 0, ref bas, 4); SetProcessWorkingSetSize(h, (IntPtr)(-1), (IntPtr)(-1)); return r;
       } finally { Natif.CloseHandle(h); }
     }
