@@ -2,7 +2,7 @@ name: Essai ciblé
 on:
   push:
     branches: ["claude/**"]
-    paths: ["limpide/tests/cible.*", ".github/workflows/cible.yml"]
+    paths: [".github/cible/**", ".github/workflows/cible.yml"]
 permissions:
   contents: read
 concurrency:
@@ -20,4 +20,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: dotnet build limpide/Limpide.csproj -c Release; if ($LASTEXITCODE) { exit 1 }
       - shell: powershell
-        run: limpide\tests\cible.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
+        run: .github\cible\cible.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
