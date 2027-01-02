@@ -105,7 +105,7 @@ namespace Limpide {
   class PanneauReseau {
     const double LARGE = 348; readonly Window F = UI.Calque(false); DateTime ferme; readonly DispatcherTimer t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
     StackPanel wifi, bleu; Border fond; Moniteur ou; double gauche; string choisi, dit, avant; bool saisie, occupe; int tour;
-    static bool? wifiOui, bleuOui; static List<(string nom, bool relie)> appareils;
+    static bool? wifiOui; internal static bool? bleuOui; static List<(string nom, bool relie)> appareils;
     public PanneauReseau() { F.Title = "Panneau réseau"; UI.Ailleurs(F, Cacher); F.KeyDown += (s, e) => { if (e.Key == Key.Escape) Cacher(); }; t.Tick += async (s, e) => { await Task.Run(() => Wifi.Lire(false)); if (!saisie && !occupe) Reseaux(); }; }
     void Cacher() { if (!F.IsVisible) return; tour++; t.Stop(); Liaison.Change -= Bouge; ferme = DateTime.Now; F.Hide(); F.Content = null; choisi = dit = avant = null; saisie = false; Memoire.Alleger(); }
     public void Fermer() { Cacher(); F.Close(); }
@@ -120,7 +120,8 @@ namespace Limpide {
       await Task.Run(() => Wifi.Lire(true)); if (ce != tour) return; if (!saisie) Reseaux(); Aspiration.Noter("réseau : " + Wifi.Liste.Count + " Wi-Fi en " + q.ElapsedMilliseconds + " ms"); t.Start();
       try { var o = await Ondes.Lister(); wifiOui = o.Any(x => x.genre == "Wi-Fi") ? o.First(x => x.genre == "Wi-Fi").oui : (bool?)null; bleuOui = o.Any(x => x.genre == "Bluetooth") ? o.First(x => x.genre == "Bluetooth").oui : (bool?)null; if (ce != tour) return; avant = null; if (!saisie) Reseaux(); Appareils(); if (bleuOui == true) { var a = await Bleu.Lister(); appareils = a; if (ce == tour) Appareils(); } } catch (Exception e) { Journal.Note("panneau réseau", e); }
     }
-    void Taille() { if (fond == null || F.Content == null) return; fond.Measure(new Size(LARGE, double.PositiveInfinity)); UI.Placer(F, ou, gauche, Barre.Hauteur + 2, LARGE, Math.Min(ou.Taille.Height - Barre.Hauteur - 8, fond.DesiredSize.Height + 6)); }
+    void Taille() { Mesurer(); F.Dispatcher.BeginInvoke(new Action(Mesurer), DispatcherPriority.Loaded); }       // une seconde fois quand les nouveaux champs ont pris leur vraie taille
+    void Mesurer() { if (fond == null || F.Content == null) return; fond.Measure(new Size(LARGE, double.PositiveInfinity)); UI.Placer(F, ou, gauche, Barre.Hauteur + 2, LARGE, Math.Min(ou.Taille.Height - Barre.Hauteur - 8, fond.DesiredSize.Height + 6)); }
 
     // ---- Wi-Fi ----
     FrameworkElement Tete(string ic, string nom, string detail, bool? oui) {

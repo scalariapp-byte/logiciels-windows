@@ -71,6 +71,20 @@
     </ControlTemplate></Setter.Value></Setter>
   </Style>
 
+  <!-- Une colonne qui se remplit : le son et la lumière du centre de contrôle. -->
+  <Style x:Key="Colonne" TargetType="Slider">
+    <Setter Property="Orientation" Value="Vertical"/><Setter Property="FocusVisualStyle" Value="{DynamicResource Anneau}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+      <Grid Background="{DynamicResource Champ}">
+        <Track x:Name="PART_Track">
+          <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="{DynamicResource Texte}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+          <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+          <Track.Thumb><Thumb Height="0"><Thumb.Template><ControlTemplate><Border/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track>
+      </Grid>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
   <Style TargetType="ScrollBar">
     <Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">

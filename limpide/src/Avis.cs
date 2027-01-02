@@ -46,8 +46,8 @@ namespace Limpide {
     void Cacher() { if (!F.IsVisible) return; ferme = DateTime.Now; Notifs.Change -= Dessiner; F.Hide(); F.Content = null; avis.Children.Clear(); jours.Children.Clear(); Memoire.Alleger(); }
     public void Fermer() { Cacher(); F.Close(); }
     public static Border Fond(UIElement c) {
-      var f = new Plaque { Ombre = 0, Padding = new Thickness(8), Child = c, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
-      f.Arrondir(13); f.SetResourceReference(Border.BackgroundProperty, "Menu"); f.SetResourceReference(Border.BorderBrushProperty, "Bord"); return f;
+      var f = new Plaque { Padding = new Thickness(Config.I.Relief ? 8 : 12), Child = c, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20) }.Porter();
+      f.Arrondir(13); if (!Config.I.Relief) f.CornerRadius = new CornerRadius(24 * Math.Max(.35, Theme.Actuel.Arrondi)); f.SetResourceReference(Border.BackgroundProperty, "Menu"); f.SetResourceReference(Border.BorderBrushProperty, "Bord"); return f;
     }
 
     public void Basculer() {

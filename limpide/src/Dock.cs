@@ -216,7 +216,7 @@ namespace Limpide {
     // ---- Dessin : ne tourne que pendant une animation ----
     double Cote(Case c) => T * c.Ech;
     void Animer() { if (anime) return; anime = true; derniere = TimeSpan.Zero; CompositionTarget.Rendering += Image; }
-    double descente;
+    double descente, arrondi = -1;
     void Image(object s, EventArgs e) {
       var t = ((RenderingEventArgs)e).RenderingTime;
       if (t == derniere) return;
@@ -253,7 +253,7 @@ namespace Limpide {
         if (loupe && m.X >= x - Ecart / 2 && m.X < x + k + Ecart / 2) survol = c;
         x += k + Ecart;
       }
-      fond.Width = Math.Max(0, total + 2 * Marge + 8); fond.Height = HauteurFond; Canvas.SetLeft(fond, x0 - Marge - 4); Canvas.SetTop(fond, sol - HauteurFond + plus);
+      fond.Width = Math.Max(0, total + 2 * Marge + 8); fond.Height = HauteurFond; double rond = Config.I.Relief ? -1 : Math.Round(HauteurFond * .36 * Math.Max(.3, Theme.Actuel.Arrondi)); if (rond != arrondi) { arrondi = rond; if (rond < 0) fond.Arrondir(13); else fond.CornerRadius = new CornerRadius(rond); } Canvas.SetLeft(fond, x0 - Marge - 4); Canvas.SetTop(fond, sol - HauteurFond + plus);
       if (!loupe && dedans && !menuOuvert && glisse == 0) survol = cases.FirstOrDefault(c => m.X >= c.X && m.X < c.X + Cote(c) && m.Y > sol - HauteurFond);
       foreach (var c in cases) { bool vu = c == (bouge ? tenue : survol) || c.Appel != default(DateTime); if (vu == c.Vu) continue; c.Vu = c.Touche.Survolee = vu; if (c.Eclat != null) UI.Eclairer(c.Eclat, vu); }
       if (survol != null) {

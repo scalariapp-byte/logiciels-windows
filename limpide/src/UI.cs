@@ -97,6 +97,7 @@ namespace Limpide {
       ["piles"] = "M5,13 L19,13 L19,20 L5,20 Z M6.5,10 L17.5,10 M8,7 L16,7 M9.5,4 L14.5,4",
       ["concentration"] = "M12,4 A8,8 0 1 1 11.99,4 M12,8.5 A3.5,3.5 0 1 1 11.99,8.5",
       ["raccourcis"] = "M5,4.5 L10,4.5 L10,9.5 L5,9.5 Z M14,14.5 L19,14.5 L19,19.5 L14,19.5 Z M10,7 L16.5,7 L16.5,14.5",
+      ["pouvoir"] = "M12,3 L12,11 M7,5.8 A8,8 0 1 0 17,5.8",
       ["goutte"] = "M12,3 C15.5,7.5 18.5,10.8 18.5,14.5 A6.5,6.5 0 0 1 5.5,14.5 C5.5,10.8 8.5,7.5 12,3 Z",
     };
 
@@ -196,10 +197,14 @@ namespace Limpide {
 
     /// <summary>Fenêtre sans cadre, transparente, absente d'Alt+Tab. inerte : elle ne prend jamais le focus au clic.</summary>
     public static Window Calque(bool inerte) {
-      var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 };
+      var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 }; w.SetValue(Touche.VerreProperty, !Config.I.Relief);
       w.SourceInitialized += (s, e) => { var h = Poignee(w); Natif.SetWindowLong(h, -20, Natif.GetWindowLong(h, -20) | 0x80 | (inerte ? 0x08000000 : 0)); };
       return w;
     }
+    /// <summary>Passe tout le bureau du verre aux touches de clavier, sans rien rouvrir.</summary>
+    public static void Habiller() { foreach (Window w in Application.Current.Windows) if (w.AllowsTransparency) w.SetValue(Touche.VerreProperty, !Config.I.Relief); Programme.ChaqueDock(d => d.Placer()); }
+    /// <summary>L'ombre d'un panneau : dessinée autour pour le verre, qu'une ombre dessous salirait.</summary>
+    public static Plaque Porter(this Plaque p) { if (Config.I.Relief) { p.Ombre = 0; p.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 }; } else p.Ombre = 9; return p; }
     /// <summary>Coins arrondis. Windows 11 les fait lui-même, bien lisses ; avant lui, ou sans carte graphique, on découpe la fenêtre.</summary>
     public static void Coins(Window w) {
       bool seul = Reglage.Windows11 && RenderCapability.Tier >> 16 > 0; int dl = 0, dh = 0;

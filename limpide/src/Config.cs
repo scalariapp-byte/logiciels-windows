@@ -12,6 +12,7 @@ namespace Limpide {
     [DataMember] public bool DockAuto = true;      // masque le Dock tant que la souris n'est pas en bas
     [DataMember] public bool DockAutoPose = true;  // déjà masqué une fois depuis la 1.1.1 : ensuite, le choix de l'utilisateur compte
     [DataMember] public bool IconesVives;          // petites icônes en couleur même sans la souris
+    [DataMember] public bool Relief;               // touches de clavier sur le bureau ; sinon, du verre
     [DataMember] public bool Loupe = true;
     [DataMember] public bool Aspirer = true;       // la fenêtre réduite est aspirée par le Dock
     [DataMember] public bool Miniatures = true;    // les fenêtres réduites restent visibles dans le Dock

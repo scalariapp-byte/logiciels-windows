@@ -58,7 +58,7 @@ namespace Limpide {
       var g = new Grid(); g.Children.Add(vide); g.Children.Add(champ); haut.Children.Add(ic); haut.Children.Add(g);
       liste.ItemContainerStyle = (Style)Application.Current.Resources["Liste"]; ScrollViewer.SetHorizontalScrollBarVisibility(liste, ScrollBarVisibility.Disabled); ScrollViewer.SetVerticalScrollBarVisibility(liste, ScrollBarVisibility.Hidden);
       var s = new StackPanel(); s.Children.Add(haut); s.Children.Add(liste);
-      var fond = new Plaque { Ombre = 0, BorderThickness = new Thickness(1), Child = Toile.Derriere(s, Toile.Fondue(1, 0, .55, 1, .62, 12)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .35 } };
+      var fond = new Plaque { BorderThickness = new Thickness(1), Child = Toile.Derriere(s, Toile.Fondue(1, 0, .55, 1, .62, 12)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(22, 10, 22, 30) }.Porter();
       fond.Arrondir(13); fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       champ.TextChanged += (o, e) => { vide.Visibility = champ.Text == "" ? Visibility.Visible : Visibility.Hidden; Chercher(); };

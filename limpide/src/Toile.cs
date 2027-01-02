@@ -116,21 +116,46 @@ namespace Limpide {
     public static readonly DependencyProperty DiscreteProperty = DependencyProperty.Register("Discrete", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
     public bool Discrete { get => (bool)GetValue(DiscreteProperty); set => SetValue(DiscreteProperty, value); }
 
+    /// <summary>Le style verre, pour tout ce qu'une fenêtre contient : une tuile translucide à la place de la touche de clavier.</summary>
+    public static readonly DependencyProperty VerreProperty = DependencyProperty.RegisterAttached("Verre", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure));
+    public static bool EnVerre(DependencyObject o) => (bool)o.GetValue(VerreProperty);
+    bool Vitre => EnVerre(this) && Habit == null && Fil > 0; bool Nue => Vitre && Retrait > 0 && Child is System.Windows.Controls.Image;       // l'icône d'une appli se suffit
+    Thickness Cotes(double h, double bas) { if (!Vitre) return Flancs(h, bas); double y = h * .03 * bas; return Nue ? new Thickness(h * .015, h * .015 + y, h * .015, Math.Max(0, h * .015 - y)) : new Thickness(h * .07, h * .095 + y, h * .07, h * .095 - y); }
+    void Vitrer(DrawingContext d, double l, double h) {
+      var th = Theme.Actuel; double bas = (double)GetValue(PressionProperty), sur = (double)GetValue(LueurProperty); var z = new Rect(.5, .5, l - 1, h - 1); double coin = Math.Min(17, h * .3) * Math.Max(.45, th.Arrondi);
+      d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, l, h)); double vu = Nue || Discrete ? Math.Max(sur * .8, bas) : 1; if (vu > 0) {
+        d.PushOpacity(vu); d.DrawRoundedRectangle(Claire || th.Encres != th.Normale ? th.Apparence(Claire).Dessus : th.Clair ? vitreClaire : vitre, Claire ? null : th.Clair ? areteClaire : arete, z, coin, coin); d.Pop(); }
+      if (sur > 0) { d.PushOpacity(sur); d.DrawRoundedRectangle(th.Clair && !Claire ? eclatClair : eclat, null, z, coin, coin); d.Pop(); } if (bas > 0) { d.PushOpacity(bas); d.DrawRoundedRectangle(joint, null, z, coin, coin); d.Pop(); }
+    }
+    static readonly Brush vitre = Degrade(new Point(0, 0), new Point(0, 1), (0, "#30FFFFFF"), (1, "#1EFFFFFF")), vitreClaire = Theme.Uni("#12000000"), eclat = Theme.Uni("#1EFFFFFF"), eclatClair = Theme.Uni("#10000000");
+    static Pen Arete(string haut, string bas) { var p = new Pen(Degrade(new Point(0, 0), new Point(0, 1), (0, haut), (.5, bas), (1, haut)), 1); p.Freeze(); return p; }
+    static readonly Pen arete = Arete("#40FFFFFF", "#1CFFFFFF"), areteClaire = Arete("#16000000", "#0C000000"), dehors = Arete("#90FFFFFF", "#38FFFFFF"), dehorsClair = Arete("#50FFFFFF", "#28000000"), dedans = Arete("#2CFFFFFF", "#0CFFFFFF"), dedansClair = Arete("#18000000", "#0C000000");
+    static Pen Tranche(string haut, string milieu) { var p = new Pen(Degrade(new Point(0, 0), new Point(0, 1), (0, haut), (.45, milieu), (1, haut)), 4); p.Freeze(); return p; }
+    static readonly Pen tranche = Tranche("#2EFFFFFF", "#12FFFFFF"), trancheClaire = Tranche("#B0FFFFFF", "#70FFFFFF");
+    /// <summary>Une plaque de verre : on voit un peu à travers, et la tranche prend la lumière en haut et en bas.</summary>
+    internal static void Plaquer(DrawingContext d, Size t, double coin, Brush couleur, int ombrage, bool epais) {
+      if (t.Width < 12 || t.Height < 12) return; var tout = new Rect(t); coin = Math.Min(coin, t.Height / 2); bool clair = Theme.Actuel.Clair;
+      if (ombrage > 0) { var g = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(Rect.Inflate(tout, 60, 60)), new RectangleGeometry(tout, coin, coin)); g.Freeze(); d.PushClip(g); Ombrer(d, t, coin, ombrage); d.Pop(); }       // l'ombre reste dehors : dessous, elle salirait le verre
+      if (couleur is SolidColorBrush u) { var c = u.Color; if (c.A > 0xD0) { c.A = clair ? (byte)0xDE : (byte)0xD0; var v = new SolidColorBrush(c); v.Freeze(); couleur = v; } } d.DrawRoundedRectangle(couleur, null, tout, coin, coin);
+      if (epais) { d.DrawRoundedRectangle(null, clair ? trancheClaire : tranche, Rect.Inflate(tout, -2.5, -2.5), Math.Max(1, coin - 2.5), Math.Max(1, coin - 2.5)); d.DrawRoundedRectangle(null, clair ? dedansClair : dedans, Rect.Inflate(tout, -5, -5), Math.Max(1, coin - 5), Math.Max(1, coin - 5)); }
+      d.DrawRoundedRectangle(null, clair ? dehorsClair : dehors, Rect.Inflate(tout, -.5, -.5), coin, coin);
+    }
+
     static Thickness Flancs(double h, double bas) => new Thickness(h * .07, h * (.04 + .07 * bas), h * .07, h * (.15 - .07 * bas));      // 0 = relevée, 1 = enfoncée ; le dessus descend sans changer de taille
     protected override Size MeasureOverride(Size c) {
       if (Child == null) return new Size();
-      bool libre = double.IsInfinity(c.Height); double h = libre ? 0 : c.Height; var f = Flancs(h, 0); double r = h * Retrait * 2;
+      bool libre = double.IsInfinity(c.Height); double h = libre ? 0 : c.Height; var f = Cotes(h, 0); double r = h * Retrait * 2;
       Child.Measure(new Size(Math.Max(0, c.Width - f.Left - f.Right - r), libre ? c.Height : Math.Max(0, h - f.Top - f.Bottom - r)));
-      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .81 - 2 * Retrait); f = Flancs(h, 0); r = h * Retrait * 2; }
+      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .81 - 2 * Retrait); f = Cotes(h, 0); r = h * Retrait * 2; }
       return new Size(d.Width + f.Left + f.Right + r, d.Height + f.Top + f.Bottom + r);
     }
     protected override Size ArrangeOverride(Size t) {
-      var f = Flancs(t.Height, (double)GetValue(PressionProperty)); double r = t.Height * Retrait;
+      var f = Cotes(t.Height, (double)GetValue(PressionProperty)); double r = t.Height * Retrait;
       Child?.Arrange(new Rect(f.Left + r, f.Top + r, Math.Max(0, t.Width - f.Left - f.Right - 2 * r), Math.Max(0, t.Height - f.Top - f.Bottom - 2 * r)));
       return t;
     }
     protected override void OnRender(DrawingContext d) {
-      double l = RenderSize.Width, h = RenderSize.Height; if (l < 6 || h < 6) return;
+      double l = RenderSize.Width, h = RenderSize.Height; if (l < 6 || h < 6) return; if (Vitre) { Vitrer(d, l, h); return; }
       var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), sur = (double)GetValue(LueurProperty), lueur = Math.Max(th.Lumiere.Veille, sur), vu = Discrete ? Math.Max(sur, bas) : 1; if (vu <= 0) { d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, l, h)); return; }       // invisible, mais toujours cliquable
       var f = Flancs(h, bas); double coin = Math.Min(13, h * .22) * th.Arrondi, ch = Math.Max(1, coin - f.Left * .55);
       var tout = new Rect(.5, .5, l - 1, h - 1); var haut = new Rect(f.Left, f.Top, Math.Max(1, l - f.Left - f.Right), Math.Max(1, h - f.Top - f.Bottom));
@@ -185,7 +210,7 @@ namespace Limpide {
   /// <summary>Un panneau en relief.</summary>
   public class Plaque : Border {
     public int Ombre { get; set; } = 5;
-    protected override void OnRender(DrawingContext d) { double c = CornerRadius.TopLeft; Touche.Ombrer(d, RenderSize, c, Ombre); base.OnRender(d); Touche.Biseauter(d, RenderSize, c); }
+    protected override void OnRender(DrawingContext d) { double c = CornerRadius.TopLeft; if (c > 0 && Touche.EnVerre(this)) { Touche.Plaquer(d, RenderSize, c, Background, Ombre, Ombre >= 4); return; } Touche.Ombrer(d, RenderSize, c, Ombre); base.OnRender(d); Touche.Biseauter(d, RenderSize, c); }
   }
 
   /// <summary>Une rainure creusée : fond des jauges, des curseurs et des interrupteurs.</summary>

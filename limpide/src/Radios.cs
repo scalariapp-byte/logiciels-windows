@@ -12,6 +12,13 @@ namespace Limpide {
     public static async Task<List<(string genre, bool oui)>> Lister() { var l = new List<(string, bool)>(); foreach (var r in await Radio.GetRadiosAsync()) { var g = r.Kind == RadioKind.WiFi ? "Wi-Fi" : r.Kind == RadioKind.Bluetooth ? "Bluetooth" : null; if (g != null && l.All(x => x.Item1 != g)) l.Add((g, r.State == RadioState.On)); } return l; }
     public static async Task<bool> Mettre(string genre, bool oui) { if (await Radio.RequestAccessAsync() != RadioAccessStatus.Allowed) return false; bool ok = false; foreach (var r in await Radio.GetRadiosAsync()) if (r.Kind == (genre == "Wi-Fi" ? RadioKind.WiFi : RadioKind.Bluetooth)) ok |= await r.SetStateAsync(oui ? RadioState.On : RadioState.Off) == RadioAccessStatus.Allowed; return ok; }
   }
+  /// <summary>Ce qui joue en ce moment, dans n'importe quelle appli.</summary>
+  static class Morceau {
+    public static async Task<(string titre, string artiste, bool joue)?> Lire() {
+      var s = (await Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync())?.GetCurrentSession(); if (s == null) return null; var m = await s.TryGetMediaPropertiesAsync();
+      return string.IsNullOrWhiteSpace(m?.Title) ? null : ((string, string, bool)?)(m.Title, m.Artist ?? "", s.GetPlaybackInfo()?.PlaybackStatus == Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+    }
+  }
   /// <summary>Les appareils Bluetooth déjà jumelés, ceux qui sont reliés d'abord.</summary>
   static class Bleu {
     public static async Task<List<(string nom, bool relie)>> Lister() {

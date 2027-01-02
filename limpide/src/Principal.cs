@@ -138,6 +138,7 @@ namespace Limpide {
       var taille = UI.Curseur(44, 88, c.TailleDock, v => { c.TailleDock = Math.Round(v); Programme.ChaqueDock(d => d.Placer()); }, "Taille du Dock"); taille.Width = 200; taille.PreviewMouseLeftButtonUp += (o, e) => c.Ecrire(); taille.LostFocus += (o, e) => c.Ecrire();
       s.Children.Add(UI.Groupe(new UIElement[] {
         UI.Ligne(null, "Taille", null, taille),
+        UI.Ligne(null, "Touches de clavier", "Coupé, le Dock, la barre et les panneaux sont en verre.", UI.Inter(c.Relief, v => { c.Relief = v; c.Ecrire(); UI.Habiller(); }, "Touches de clavier")),
         UI.Ligne(null, "Effet de loupe", "Les icônes grossissent sous la souris.", UI.Inter(c.Loupe, v => { c.Loupe = v; c.Ecrire(); }, "Effet de loupe")),
         UI.Ligne(null, "Aspirer les fenêtres réduites", "La fenêtre plonge dans sa touche, et en ressort quand tu la rappelles.", UI.Inter(c.Aspirer, v => { c.Aspirer = v; c.Ecrire(); Fenetres.Relire(); }, "Aspirer les fenêtres réduites")),
         UI.Ligne(null, "Miniatures des fenêtres réduites", "Chaque fenêtre réduite reste visible en petit, à droite du Dock.", UI.Inter(c.Miniatures, v => { c.Miniatures = v; c.Ecrire(); Programme.ChaqueDock(d => d.Relire()); }, "Miniatures des fenêtres réduites")),
