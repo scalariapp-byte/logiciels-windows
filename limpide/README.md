@@ -129,6 +129,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Les icônes et les couleurs des applis de Windows changent seulement à l'affichage : aucun fichier de Windows n'est modifié.
 - Supprimer dans **Fichiers** passe par la corbeille de Windows.
 - La touche Windows ouvre toujours le menu Démarrer.
+- Un clic retire ce que Windows impose : Bing et « Recommandations » dans Démarrer, Copilot et les boutons IA, « Terminons la configuration », les astuces de l'écran de verrouillage, la fenêtre des touches rémanentes, « Essayez cette fonction ». Chaque réglage se remet comme avant.
 - Chaque écran a sa barre et son Dock, et se dégage seul pendant un jeu ou une vidéo en plein écran. Dans Réglages, Bureau, les autres écrans peuvent garder la barre de Windows.
 - La luminosité ne se règle que sur un écran de PC portable.
 - Limpide réserve environ 50 Mo de mémoire au démarrage et 100 à 170 après usage, plus 25 Mo pour le petit programme qui rend la barre des tâches en cas de plantage. Presque rien en processeur au repos.

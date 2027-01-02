@@ -27,12 +27,12 @@ namespace Limpide {
     static string Dit(string nom) => Programme.Seul != null && nom == "Accueil" ? "Vue d'ensemble" : nom;
 
     public Principal() {
-      Title = Programme.Seul ?? "Limpide"; Width = 940; Height = 720; MinWidth = 760; MinHeight = 560; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
+      Title = Programme.Seul ?? "Limpide"; Width = 980; Height = 740; MinWidth = 760; MinHeight = 560; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
       WindowStyle = WindowStyle.None;
       WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
       SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } };
-      var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(218) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+      var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(226) }); g.ColumnDefinitions.Add(new ColumnDefinition());
       UI.Borner(this); StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
       var flanc = new Border(); flanc.SetResourceReference(Border.BackgroundProperty, "Flanc");
       var f = new DockPanel { LastChildFill = false }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 15, 0, 0) };
@@ -42,7 +42,7 @@ namespace Limpide {
         var (nom, ic, pages) = Groupes[i]; var siennes = pages.Select(Rang).Where(Montre).ToArray(); if (siennes.Length == 0) continue; var l = new StackPanel { Orientation = Orientation.Horizontal }; l.Children.Add(UI.Icone(ic, 19, "Herite")); var t = UI.Texte(Dit(nom), 13.5, "Herite"); t.Margin = new Thickness(10, 0, 0, 0); l.Children.Add(t);
         var b = UI.Bouton(l, () => Aller(siennes[0])); b.Height = 41; Touche.SetOrigine(b, new Point(Toile.Coeur.X - 150, Toile.Coeur.Y - 142 + i * 43)); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(8, 0, 8, 0); b.Margin = new Thickness(0, 0, 0, 2); System.Windows.Automation.AutomationProperties.SetName(b, nom); onglets.Add((b, siennes)); menu.Children.Add(b);
       }
-      var toile = Toile.Fondue(1, 0, .5, 1.25, .75); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
+      var toile = Toile.Fondue(1, 0, .5, 1.25, .5); Grid.SetColumn(toile, 1); g.Children.Add(toile); Grid.SetColumn(vue, 1); g.Children.Add(vue); Content = g;
       Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 24));
       Aller(Enumerable.Range(0, Pages.Length).First(Montre)); Places.Suivre(this);
     }
@@ -55,16 +55,16 @@ namespace Limpide {
 
     public void Aller(int n) {
       page = n;
-      int[] voisines = { n }; foreach (var (b, pages) in onglets) { bool ici = pages.Contains(n); if (ici) voisines = pages; b.SetResourceReference(StyleProperty, ici ? "ToucheClaire" : "Touche"); }
-      var s = new StackPanel { Margin = new Thickness(30, 26, 30, 30), MaxWidth = 720 };
-      var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 25, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 14); s.Children.Add(t);
-      if (voisines.Length > 1) { var h = new WrapPanel { Margin = new Thickness(0, 0, 0, 18) }; foreach (var v in voisines) { var k = UI.Bouton(Pages[v].nom == "Windows" ? "Réglages" : Pages[v].nom == "Fenêtres" ? "Applis" : Pages[v].nom == "Disposition" ? "Boutons" : Pages[v].nom, () => Aller(v), v == n ? "Principal" : "Second"); k.Height = 33; k.Margin = new Thickness(0, 0, 6, 0); System.Windows.Automation.AutomationProperties.SetName(k, Pages[v].nom); h.Children.Add(k); } s.Children.Add(h); }
+      int[] voisines = { n }; foreach (var (b, pages) in onglets) { bool ici = pages.Contains(n); if (ici) voisines = pages; b.SetResourceReference(StyleProperty, ici ? "ToucheClaire" : "Nav"); }
+      var s = new StackPanel { Margin = new Thickness(36, 30, 36, 36), MaxWidth = 740 };
+      var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 30, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 18); s.Children.Add(t);
+      if (voisines.Length > 1) { var h = UI.Choix(voisines.Select(v => (Pages[v].nom, Pages[v].nom == "Windows" ? "Réglages" : Pages[v].nom == "Fenêtres" ? "Applis" : Pages[v].nom == "Disposition" ? "Boutons" : Pages[v].nom, v == n, new Action(() => Aller(v))))); h.Margin = new Thickness(0, 0, 0, 20); s.Children.Add(h); }
       new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour, x => Masquees.Page(x, Rafraichir) }[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
     public void Rafraichir() { var y = vue.VerticalOffset; Aller(page); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
     static void Intro(StackPanel s, string t) { var x = UI.Texte(t, 13.5, "Gris"); x.Margin = new Thickness(0, -6, 0, 16); x.LineHeight = 20; s.Children.Add(x); }
-    static void Rubrique(StackPanel s, string t) { var x = UI.Texte(t, 14, "Texte", true); x.Margin = new Thickness(2, 22, 0, 9); s.Children.Add(x); }
+    static void Rubrique(StackPanel s, string t) { var x = UI.Texte(t, 15, "Texte", true); x.FontFamily = UI.Titres; x.Margin = new Thickness(2, 30, 0, 11); s.Children.Add(x); }
 
     // ---- Accueil ----
     void Accueil(StackPanel s) {
@@ -90,7 +90,7 @@ namespace Limpide {
 
       var entete = new DockPanel { Margin = new Thickness(2, 22, 0, 9) }; var choix = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(choix, Dock.Right); entete.Children.Add(choix); entete.Children.Add(UI.Texte("Ce qui consomme le plus", 14, "Texte", true)); s.Children.Add(entete);
       var place = new ContentControl { Focusable = false, MinHeight = 340 }; s.Children.Add(place);
-      var tri = new List<Button>(); bool enCours = false;
+      bool enCours = false;
       async Task Relever() {
         if (enCours) return; enCours = true;
         try { bool cpu = parCpu; bool tout = toutVoir; var l = await Task.Run(() => conso.Lire(cpu, tout ? 1000 : 7)); if (vue.Content != s || cpu != parCpu || tout != toutVoir) return;
@@ -101,10 +101,7 @@ namespace Limpide {
           place.Content = p; }
         catch (Exception e) { Journal.Note("conso", e); } finally { enCours = false; }
       }
-      foreach (var x in new[] { ("Mémoire", false), ("Processeur", true) }) {
-        var b2 = UI.Bouton(x.Item1, () => { parCpu = x.Item2; Trier(); _ = Relever(); }, "Second"); b2.Height = 30; b2.Padding = new Thickness(13, 0, 13, 0); b2.Margin = new Thickness(6, 0, 0, 0); tri.Add(b2); choix.Children.Add(b2);
-      }
-      void Trier() { for (int i = 0; i < 2; i++) { tri[i].SetResourceReference(StyleProperty, (i == 1) == parCpu ? "Principal" : "Second"); } }
+      void Trier() { choix.Children.Clear(); choix.Children.Add(UI.Choix(new[] { ("Mémoire", false), ("Processeur", true) }.Select(x => (x.Item1, x.Item1, parCpu == x.Item2, new Action(() => { parCpu = x.Item2; Trier(); _ = Relever(); }))), 28)); }
       Button voir = null; voir = UI.Bouton("", () => { toutVoir = !toutVoir; Nommer(); _ = Relever(); }, "Second"); voir.HorizontalAlignment = HorizontalAlignment.Left; voir.Margin = new Thickness(0, 12, 0, 0);
       void Nommer() => voir.Content = toutVoir ? "Voir seulement les plus gourmands" : "Voir tous les programmes, même cachés"; Nommer(); s.Children.Insert(s.Children.Count - 1, voir); voir.Margin = new Thickness(0, 0, 0, 10);
       Trier(); _ = Relever();
@@ -153,8 +150,7 @@ namespace Limpide {
           UI.Ligne(null, "Chaque Dock montre les applis de son écran", "Coupé, tous les Docks montrent tout ce qui est ouvert.", UI.Inter(c.DockParEcran, v => { c.DockParEcran = v; c.Ecrire(); Programme.ChaqueDock(d => d.Relire()); }, "Chaque Dock montre les applis de son écran")) }));
       }
       Rubrique(s, "Recherche");
-      var choix = new StackPanel { Orientation = Orientation.Horizontal };
-      foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }
+      var choix = UI.Choix(new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }.Select(r => (r.Item2, r.Item2, c.Raccourci == r.Item1, new Action(() => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }))), 30);
       s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Raccourci clavier", c.BureauActif && !Programme.RaccourciPose ? "Déjà pris par un autre programme : choisis l'autre." : "Applis, fichiers, réglages, calculs.", choix) }));
       Rubrique(s, "Mémoire");
       var combien = UI.Texte("…", 13.5, "Texte", true); combien.Margin = new Thickness(0, 0, 14, 0);
@@ -311,7 +307,9 @@ namespace Limpide {
     internal static void Options(StackPanel s) {
       Intro(s, "Chaque interrupteur garde la valeur d'origine et la remet quand tu le coupes. Aucun droit administrateur n'est nécessaire.");
       var note = new StackPanel { Visibility = Visibility.Collapsed };
-      s.Children.Add(UI.Groupe(Reglage.Tous.Select(r => (UIElement)UI.Ligne(null, r.Titre, r.Detail, Essayer(r, note)))));
+      UIElement L(Reglage r) => UI.Ligne(null, r.Titre, r.Detail, Essayer(r, note));
+      Rubrique(s, "Ce que Windows t'impose"); s.Children.Add(UI.Groupe(Reglage.Tous.Where(r => r.Agacant).Select(L))); var bis = UI.Texte("« Tout optimiser » retire aussi Bing, Copilot et les boutons IA, avec ton accord d'administrateur.", 12.5, "Gris"); bis.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(bis);
+      Rubrique(s, "Vitesse et confort"); s.Children.Add(UI.Groupe(Reglage.Tous.Where(r => !r.Agacant).Select(L)));
       var b = UI.Bouton("Relancer l'Explorateur", () => { foreach (var p in Process.GetProcessesByName("explorer")) try { if (p.SessionId == Process.GetCurrentProcess().SessionId) p.Kill(); } catch { } note.Visibility = Visibility.Collapsed; }, "Second");
       note.Children.Add(UI.Carte(UI.Ligne(null, "Un réglage attend l'Explorateur", "Il s'appliquera à la prochaine ouverture de session, ou tout de suite si tu le relances (tes dossiers ouverts se fermeront).", b), 12)); note.Margin = new Thickness(0, 12, 0, 0); s.Children.Add(note);
     }

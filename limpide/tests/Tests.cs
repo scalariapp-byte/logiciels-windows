@@ -73,6 +73,10 @@ static class Tests {
       }
       Avance.Mettre(r, true); Avance.Mettre(r, true); Ok(Avance.Executer("rendre") && r.Valeurs.Select(Etat).SequenceEqual(avant), r.Titre + " : « tout remettre » rend l'origine, même activé deux fois");
     }
+    string moi = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value; var bing = Avance.Tous.First(r => r.Id == "bing"); var la = bing.Valeurs.Select(Etat).ToList();
+    Ok(!Avance.Executer("bing=1;S-1-5-18") && !Avance.Executer("bing=1;" + moi + @"\Software") && !Avance.Executer("bing=1;S-1-5-21-1-2-3-4") && !Avance.Executer("bing=1;") && bing.Valeurs.Select(Etat).SequenceEqual(la), "avancé : un autre utilisateur est refusé");
+    if (System.Text.RegularExpressions.Regex.IsMatch(moi, "^S-1-5-21-")) Ok(Avance.Executer("bing=1;" + moi) && bing.Actif && Avance.Executer("rendre;" + moi) && bing.Valeurs.Select(Etat).SequenceEqual(la), "avancé : réglage posé pour celui qui le demande, puis rendu");
+    var vus = Reglage.Tous.SelectMany(r => r.Valeurs).Concat(Avance.Tous.SelectMany(r => r.Valeurs)).GroupBy(v => v.Repere.ToLowerInvariant()).Where(g => g.Count() > 1).Select(g => g.Key).ToList(); Ok(vus.Count == 0, "réglages : jamais la même valeur dans deux réglages " + string.Join(", ", vus));
     Ok(!Avance.Touche, "avancé : aucune valeur d'origine oubliée");
   }
 

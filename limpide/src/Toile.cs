@@ -77,7 +77,7 @@ namespace Limpide {
     public static Toile Fondue(double x, double y, double opacite, double echelle, double portee, double coin = 0) {
       var m = new RadialGradientBrush { Center = new Point(x, y), GradientOrigin = new Point(x, y), RadiusX = portee, RadiusY = portee * 1.6 };
       m.GradientStops.Add(new GradientStop(Colors.White, 0)); m.GradientStops.Add(new GradientStop(Color.FromArgb(0x70, 255, 255, 255), .5)); m.GradientStops.Add(new GradientStop(Colors.Transparent, 1)); m.Freeze();
-      return new Toile { Centre = new Point(x, y), Force = opacite, Echelle = echelle, Coin = coin, OpacityMask = m };
+      return new Toile { Centre = new Point(x, y), Force = opacite * (Theme.Actuel.Image ? 1 : .6), Echelle = echelle, Coin = coin, OpacityMask = m };
     }
     /// <summary>Pose la toile derrière un contenu.</summary>
     public static Grid Derriere(UIElement contenu, Toile t) { var g = new Grid(); g.Children.Add(t); g.Children.Add(contenu); return g; }
@@ -112,12 +112,16 @@ namespace Limpide {
     public Theme Habit;
     public Touche() { Resources.MergedDictionaries.Add(Theme.SurTouche); }
 
-    static Thickness Flancs(double h, double bas) => new Thickness(h * .12, h * (.05 + .09 * bas), h * .12, h * (.2 - .09 * bas));      // 0 = relevée, 1 = enfoncée ; le dessus descend sans changer de taille
+    /// <summary>Sans relief au repos : la touche n'apparaît que sous la souris. Pour les menus, où une seule touche doit ressortir.</summary>
+    public static readonly DependencyProperty DiscreteProperty = DependencyProperty.Register("Discrete", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+    public bool Discrete { get => (bool)GetValue(DiscreteProperty); set => SetValue(DiscreteProperty, value); }
+
+    static Thickness Flancs(double h, double bas) => new Thickness(h * .07, h * (.04 + .07 * bas), h * .07, h * (.15 - .07 * bas));      // 0 = relevée, 1 = enfoncée ; le dessus descend sans changer de taille
     protected override Size MeasureOverride(Size c) {
       if (Child == null) return new Size();
       bool libre = double.IsInfinity(c.Height); double h = libre ? 0 : c.Height; var f = Flancs(h, 0); double r = h * Retrait * 2;
       Child.Measure(new Size(Math.Max(0, c.Width - f.Left - f.Right - r), libre ? c.Height : Math.Max(0, h - f.Top - f.Bottom - r)));
-      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .75 - 2 * Retrait); f = Flancs(h, 0); r = h * Retrait * 2; }
+      var d = Child.DesiredSize; if (libre) { h = d.Height / Math.Max(.2, .81 - 2 * Retrait); f = Flancs(h, 0); r = h * Retrait * 2; }
       return new Size(d.Width + f.Left + f.Right + r, d.Height + f.Top + f.Bottom + r);
     }
     protected override Size ArrangeOverride(Size t) {
@@ -127,54 +131,55 @@ namespace Limpide {
     }
     protected override void OnRender(DrawingContext d) {
       double l = RenderSize.Width, h = RenderSize.Height; if (l < 6 || h < 6) return;
-      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), lueur = Math.Max(th.Lumiere.Veille, (double)GetValue(LueurProperty)); var f = Flancs(h, bas); double coin = Math.Min(9, h * .15) * th.Arrondi;
+      var th = Habit ?? Theme.Actuel; var a = th.Apparence(Claire); double bas = (double)GetValue(PressionProperty), sur = (double)GetValue(LueurProperty), lueur = Math.Max(th.Lumiere.Veille, sur), vu = Discrete ? Math.Max(sur, bas) : 1; if (vu <= 0) { d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, l, h)); return; }       // invisible, mais toujours cliquable
+      var f = Flancs(h, bas); double coin = Math.Min(13, h * .22) * th.Arrondi, ch = Math.Max(1, coin - f.Left * .55);
       var tout = new Rect(.5, .5, l - 1, h - 1); var haut = new Rect(f.Left, f.Top, Math.Max(1, l - f.Left - f.Right), Math.Max(1, h - f.Top - f.Bottom));
+      if (vu < 1) d.PushOpacity(vu);
       bool decor = h >= 30; ImageBrush motif = null;                      // trop petit : un bout de motif ressemblerait à une rayure
       if (decor) { var o = GetOrigine(this); motif = Toile.Morceau(th.Touches(), new Rect(o.X, o.Y, l, h)); }
-      void Motif(Rect zone, double rayon, double force) {
+      void Motif(Rect zone, double rayon, double force, Brush fondu = null) {
         if (!decor || force <= 0) return;
-        d.PushClip(new RectangleGeometry(zone, rayon, rayon)); d.PushOpacity(Math.Min(1, force)); var r = new Rect(0, 0, l, h);
-        if (!Claire && !th.Image) { d.PushTransform(new TranslateTransform(.9, 1.7)); d.PushOpacityMask(motif); d.DrawRectangle(creux, null, r); d.Pop(); d.Pop(); }      // fils en relief
+        d.PushClip(new RectangleGeometry(zone, rayon, rayon)); d.PushOpacity(Math.Min(1, force)); var r = new Rect(0, 0, l, h); if (fondu != null) d.PushOpacityMask(fondu);
+        if (!Claire && !th.Image) { d.PushTransform(new TranslateTransform(.7, 1.3)); d.PushOpacityMask(motif); d.DrawRectangle(creux, null, r); d.Pop(); d.Pop(); }      // fils en relief
         if (Claire && !th.Image) { d.PushOpacityMask(motif); d.DrawRectangle(a.Texte, null, r); d.Pop(); } else d.DrawRectangle(motif, null, r);
-        d.Pop(); d.Pop();
+        if (fondu != null) d.Pop(); d.Pop(); d.Pop();
       }
-      // Fil va de .16 (sous un texte) à .8 (sous une icône) : chaque thème a ses propres bornes.
-      double t = (Fil - .16) / .64, force0 = th.Lisible + (th.Vif - th.Lisible) * t; if (Fil <= 0) force0 = 0; if (Claire) force0 = th.Image ? force0 * .45 : Fil;
-      if (lueur > 0) { d.PushOpacity(lueur); for (int i = 1; i <= 4; i++) d.DrawRoundedRectangle(th.Lumiere.Halo, null, Rect.Inflate(tout, i * 1.1, i * 1.1), coin + i, coin + i); d.Pop(); }
-      if (bas < 1 && decor) { d.PushOpacity(1 - bas); for (int i = 1; i <= 3; i++) d.DrawRoundedRectangle(portee, null, new Rect(tout.X - i * .6, tout.Y + h * .03 + i, tout.Width + i * 1.2, tout.Height), coin + i, coin + i); d.Pop(); }
-      d.DrawRoundedRectangle(a.Flanc, a.Bord, tout, coin, coin);
-      Motif(tout, coin, Claire ? .5 : th.Image ? 1 : .85);
-      // Quatre facettes, éclairées d'en haut à gauche
-      d.PushClip(new RectangleGeometry(tout, coin, coin));
-      void Facette(Brush b, Point p, Point q, Point r, Point s) { var g = new StreamGeometry(); using (var c = g.Open()) { c.BeginFigure(p, true, true); c.LineTo(q, false, false); c.LineTo(r, false, false); c.LineTo(s, false, false); } g.Freeze(); d.DrawGeometry(b, null, g); }
-      Facette(facetteHaut, tout.TopLeft, tout.TopRight, haut.TopRight, haut.TopLeft); Facette(facetteGauche, tout.TopLeft, haut.TopLeft, haut.BottomLeft, tout.BottomLeft);
-      Facette(facetteDroite, tout.TopRight, haut.TopRight, haut.BottomRight, tout.BottomRight); Facette(facetteBas, tout.BottomLeft, haut.BottomLeft, haut.BottomRight, tout.BottomRight);
-      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRectangle(th.Lumiere.Flancs, null, tout); d.Pop(); }
-      d.Pop();
-      double ch = coin * .8; d.DrawRoundedRectangle(pourtour, null, Rect.Inflate(haut, 1.2, 1.2), ch + 1, ch + 1);
+      // Sous une icône, le décor se voit en entier. Sous un texte, il reste au bord : on lit d'abord.
+      double t = (Fil - .16) / .64, force0 = th.Lisible + (th.Vif - th.Lisible) * t; bool texte = Retrait <= 0 && Fil < .5; if (a.EncreSombre) force0 *= th.Image ? .5 : .7; if (Fil <= 0) force0 = 0; if (Claire) force0 = 0;
+      // Lumière autour, puis ombre portée : plusieurs couches qui s'éteignent doucement
+      if (lueur > 0) { d.PushOpacity(lueur); for (int i = 1; i <= 8; i++) { double e = i * Math.Min(.9, h * .02); d.DrawRoundedRectangle(th.Lumiere.Halo, null, Rect.Inflate(tout, e, e), coin + e, coin + e); } d.Pop(); }
+      if (bas < 1 && decor) { d.PushOpacity(1 - bas * .8); for (int i = 1; i <= 4; i++) d.DrawRoundedRectangle(ombre, null, new Rect(tout.X - i * .4 + 1, tout.Y + i * .9 + 1, tout.Width + i * .8 - 2, tout.Height + i * .2), coin + i * .5, coin + i * .5); d.Pop(); }
+      // Le corps, arrondi et sans arête : la lumière glisse de gauche à droite et meurt vers le bas
+      d.DrawRoundedRectangle(a.Flanc, a.Bord, tout, coin, coin); Motif(tout, coin, texte || Claire ? th.Image && !Claire ? .55 : 0 : th.Image ? .9 : .55);
+      d.DrawRoundedRectangle(rondeur, null, tout, coin, coin); d.DrawRoundedRectangle(pied, null, tout, coin, coin);
+      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRoundedRectangle(th.Lumiere.Flancs, null, tout, coin, coin); d.Pop(); }
+      // Le dessus, posé dans le corps
+      d.DrawRoundedRectangle(joint, null, new Rect(haut.X - .6, haut.Y, haut.Width + 1.2, haut.Height + 1.4), ch + .6, ch + .6);
       d.DrawRoundedRectangle(a.Dessus, null, haut, ch, ch);
-      Motif(haut, ch, force0);
-      d.DrawRoundedRectangle(cuvette, null, haut, ch, ch);                // le dessus est creusé comme une vraie touche
-      if (Retrait > 0) d.DrawEllipse(sousIcone, null, new Point(haut.X + haut.Width / 2, haut.Y + haut.Height * .62), haut.Width * .5, haut.Height * .42);
-      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRoundedRectangle(th.Lumiere.Dessus, th.Lumiere.Trait, haut, ch, ch); d.Pop(); }
-      if (bas > 0) { d.PushOpacity(bas); d.DrawRoundedRectangle(pourtour, null, haut, ch, ch); d.Pop(); }
-      d.DrawRoundedRectangle(null, a.Arete, haut, ch, ch); d.DrawRoundedRectangle(null, lisere, Rect.Inflate(haut, -.5, -.5), ch, ch);
+      Motif(haut, ch, texte ? th.Image ? force0 * (l > h * 2.6 ? 1 : .3) : 0 : force0, texte && l > h * 2.6 ? auBord : null);
+      d.DrawRoundedRectangle(galbe, null, haut, ch, ch); d.DrawRoundedRectangle(reflet, null, haut, ch, ch);
+      bool sombre = a.EncreSombre; if (Retrait > 0 && !Claire && !sombre) d.DrawEllipse(sousIcone, null, new Point(haut.X + haut.Width / 2, haut.Y + haut.Height * .56), haut.Width * .5, haut.Height * .46);
+      if (lueur > 0) { d.PushOpacity(lueur); d.DrawRoundedRectangle(th.Lumiere.Dessus, th.Lumiere.Trait, Rect.Inflate(haut, -.5, -.5), ch, ch); d.Pop(); }
+      if (bas > 0) { d.PushOpacity(bas); d.DrawRoundedRectangle(appui, null, haut, ch, ch); d.Pop(); }
+      d.DrawRoundedRectangle(null, lisere, Rect.Inflate(haut, -.5, -.5), ch, ch);
+      if (vu < 1) d.Pop();
     }
     static Brush Degrade(Point de, Point a, params (double, string)[] c) { var b = new LinearGradientBrush { StartPoint = de, EndPoint = a }; foreach (var x in c) b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(x.Item2), x.Item1)); b.Freeze(); return b; }
-    static readonly Point O = new Point(0, 0), X = new Point(1, 0), Y = new Point(0, 1), XY = new Point(1, 1);
-    static readonly Brush creux = Theme.Uni("#B0000000"), portee = Theme.Uni("#30000000"), douce = Theme.Uni("#12000000"), pourtour = Theme.Uni("#50000000"), facetteHaut = Theme.Uni("#4CFFFFFF"),
-      facetteGauche = Degrade(O, Y, (0, "#34FFFFFF"), (1, "#10000000")), facetteDroite = Degrade(O, Y, (0, "#38000000"), (1, "#70000000")), facetteBas = Degrade(O, Y, (0, "#70000000"), (1, "#B0000000")),
-      cuvette = Degrade(O, X, (0, "#34000000"), (.22, "#08000000"), (.6, "#12FFFFFF"), (.9, "#1CFFFFFF"), (1, "#06000000")), sousIcone = SousIcone();
+    static Brush Rond(Point centre, double rx, double ry, params (double, string)[] c) { var b = new RadialGradientBrush { Center = centre, GradientOrigin = centre, RadiusX = rx, RadiusY = ry }; foreach (var x in c) b.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(x.Item2), x.Item1)); b.Freeze(); return b; }
+    static readonly Point O = new Point(0, 0), X = new Point(1, 0), Y = new Point(0, 1);
+    static readonly Brush creux = Theme.Uni("#90000000"), portee = Theme.Uni("#1E000000"), douce = Theme.Uni("#0C000000"), ombre = Theme.Uni("#20000000"), joint = Theme.Uni("#3C000000"),
+      rondeur = Degrade(O, X, (0, "#30FFFFFF"), (.1, "#0CFFFFFF"), (.5, "#00FFFFFF"), (.9, "#14000000"), (1, "#38000000")), pied = Degrade(O, Y, (0, "#1CFFFFFF"), (.2, "#00FFFFFF"), (.84, "#00000000"), (1, "#48000000")),
+      galbe = Degrade(O, Y, (0, "#16FFFFFF"), (.45, "#00FFFFFF"), (.6, "#00000000"), (1, "#16000000")), reflet = Rond(new Point(.3, 0), .8, .7, (0, "#20FFFFFF"), (1, "#00FFFFFF")),
+      appui = Degrade(O, Y, (0, "#50000000"), (.5, "#18000000"), (1, "#10000000")), auBord = Degrade(O, X, (0, "#00FFFFFF"), (.6, "#00FFFFFF"), (1, "#FFFFFFFF")), sousIcone = Rond(new Point(.5, .5), .5, .5, (0, "#58000000"), (1, "#00000000"));
     static readonly Pen lisere = Lisere();
-    static Brush SousIcone() { var b = new RadialGradientBrush(Color.FromArgb(0x78, 0, 0, 0), Colors.Transparent); b.Freeze(); return b; }
-    static Pen Lisere() { var p = new Pen(Degrade(O, XY, (0, "#70FFFFFF"), (.45, "#10FFFFFF"), (1, "#50000000")), 1); p.Freeze(); return p; }
+    static Pen Lisere() { var p = new Pen(Degrade(O, Y, (0, "#70FFFFFF"), (.18, "#22FFFFFF"), (.7, "#0CFFFFFF"), (1, "#16FFFFFF")), 1); p.Freeze(); return p; }
 
     /// <summary>Relief d'un panneau : ombre dessous, lumière sur l'arête du haut. Dessiné à la main, car un effet WPF rendrait le texte flou.</summary>
     internal static void Ombrer(DrawingContext d, Size t, double coin, int force) { for (int i = 1; i <= force; i++) d.DrawRoundedRectangle(Theme.Actuel.Clair ? douce : portee, null, new Rect(-i * .5, i * .9, t.Width + i, t.Height + i * .35), coin + i, coin + i); }
     internal static void Biseauter(DrawingContext d, Size t, double coin) { if (t.Width > 4 && t.Height > 4) { d.DrawRoundedRectangle(voileHaut, Theme.Actuel.Clair ? biseauDoux : biseau, new Rect(.75, .75, t.Width - 1.5, t.Height - 1.5), coin, coin); } }
-    static readonly Brush voileHaut = Degrade(O, Y, (0, "#14FFFFFF"), (.35, "#00FFFFFF"), (.8, "#00000000"), (1, "#1E000000"));
-    static readonly Pen biseau = Biseau("#90000000"), biseauDoux = Biseau("#40000000");
-    static Pen Biseau(string bas) { var p = new Pen(Degrade(O, Y, (0, "#66FFFFFF"), (.12, "#1CFFFFFF"), (.85, "#10000000"), (1, bas)), 1.5); p.Freeze(); return p; }
+    static readonly Brush voileHaut = Degrade(O, Y, (0, "#0CFFFFFF"), (.4, "#00FFFFFF"), (1, "#00FFFFFF"));
+    static readonly Pen biseau = Biseau("#08FFFFFF"), biseauDoux = Biseau("#0C000000");
+    static Pen Biseau(string bas) { var p = new Pen(Degrade(O, Y, (0, "#3CFFFFFF"), (.25, "#14FFFFFF"), (1, bas)), 1); p.Freeze(); return p; }
   }
 
   /// <summary>Un panneau en relief.</summary>
@@ -185,10 +190,11 @@ namespace Limpide {
 
   /// <summary>Une rainure creusée : fond des jauges, des curseurs et des interrupteurs.</summary>
   public class Rainure : Border {
-    static readonly Brush dedans = Dedans(); static readonly Pen bord = Bord();
-    static Brush Dedans() { var b = new LinearGradientBrush(Color.FromArgb(0x90, 0, 0, 0), Color.FromArgb(0x10, 0, 0, 0), 90); b.Freeze(); return b; }
-    static Pen Bord() { var g = new LinearGradientBrush(Color.FromArgb(0xA0, 0, 0, 0), Color.FromArgb(0x50, 255, 255, 255), 90); g.Freeze(); var p = new Pen(g, 1); p.Freeze(); return p; }
-    protected override void OnRender(DrawingContext d) { base.OnRender(d); double c = CornerRadius.TopLeft; if (RenderSize.Width > 2 && RenderSize.Height > 2) d.DrawRoundedRectangle(dedans, bord, new Rect(.5, .5, RenderSize.Width - 1, RenderSize.Height - 1), c, c); }
+    static readonly Brush dedans = Dedans(0x70, 0x10), doux = Dedans(0x1C, 0x04); static readonly Pen bord = Bord(0xA0, 0x38), bordDoux = Bord(0x40, 0x70);
+    /// <summary>L'ombre du bord, sur douze points seulement : un grand champ de texte reste clair.</summary>
+    static Brush Dedans(byte haut, byte bas) { var b = new LinearGradientBrush(Color.FromArgb(haut, 0, 0, 0), Color.FromArgb(bas, 0, 0, 0), new Point(0, 0), new Point(0, 12)) { MappingMode = BrushMappingMode.Absolute }; b.Freeze(); return b; }
+    static Pen Bord(byte haut, byte bas) { var g = new LinearGradientBrush(Color.FromArgb(haut, 0, 0, 0), Color.FromArgb(bas, 255, 255, 255), 90); g.Freeze(); var p = new Pen(g, 1); p.Freeze(); return p; }
+    protected override void OnRender(DrawingContext d) { base.OnRender(d); double c = CornerRadius.TopLeft; if (RenderSize.Width > 2 && RenderSize.Height > 2) d.DrawRoundedRectangle(Theme.Actuel.Clair ? doux : dedans, Theme.Actuel.Clair ? bordDoux : bord, new Rect(.5, .5, RenderSize.Width - 1, RenderSize.Height - 1), c, c); }
   }
 
   /// <summary>Un jonc bombé : la partie remplie d'une jauge.</summary>

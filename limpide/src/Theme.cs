@@ -79,13 +79,13 @@ namespace Limpide {
       var t = ParId(id); Actuel = t; fond = null; foreach (var x in Tous) x.Oublier(); var r = Application.Current.Resources;
       foreach (var c in t.Couleurs) r[c.Key] = Uni(c.Value);
       var g = (Color)ColorConverter.ConvertFromString(t.Couleurs["Goutte"]); byte l = (byte)((g.R * .3 + g.G * .59 + g.B * .11) * .66); var gris = new SolidColorBrush(Color.FromRgb(l, l, (byte)Math.Min(255, l * 1.04))); gris.Freeze(); r["GoutteGrise"] = gris;
-      foreach (var c in Coins) r["Coin" + c] = new CornerRadius(c * t.Arrondi);
+      foreach (var c in Coins) r["Coin" + c] = new CornerRadius((c < 10 ? c * 1.15 : c * 1.4) * t.Arrondi);
       Repeindre(); Memoire.Alleger();
     }
     /// <summary>Les couleurs choisies pour les touches viennent de changer.</summary>
     public static void Repeindre() {
       foreach (var x in Tous) x.Oublier(); var t = Actuel; var encre = t.Peinte == null ? null : t.Peinte[5];
-      if (encre == null || encre == t.Normale[5]) SurTouche.Clear(); else { var c = Teinte.C(encre); SurTouche["Texte"] = Uni(encre); SurTouche["Gris"] = Uni(Teinte.S(Color.FromArgb(0xB8, c.R, c.G, c.B))); }
+      if (encre == null || encre == t.Normale[5]) SurTouche.Clear(); else { var c = Teinte.C(encre); SurTouche["Texte"] = Uni(encre); SurTouche["Gris"] = Uni(Teinte.S(Color.FromArgb(0xDC, c.R, c.G, c.B))); }
       foreach (Window w in Application.Current.Windows) Redessiner(w);
     }
     /// <summary>L'encre des touches quand leur couleur a été changée. Posée sur chaque touche, à la place de celle du thème.</summary>
@@ -116,13 +116,13 @@ namespace Limpide {
       public readonly double Veille;
       public Eclairage(Color c, Clavier r) {
         double f = r?.Force ?? 1; Veille = r != null && r.Toujours ? .5 : 0; Color A(int a) => Color.FromArgb((byte)Math.Min(255, a * f), c.R, c.G, c.B);
-        Halo = new SolidColorBrush(A(0x30)); Flancs = new LinearGradientBrush(A(0x38), A(0xC8), 90); Dessus = new LinearGradientBrush(A(0x0C), A(0x48), 90); Trait = new Pen(new SolidColorBrush(A(0xD0)), 1.2);
+        Halo = new SolidColorBrush(A(0x12)); Flancs = new LinearGradientBrush(A(0x18), A(0x78), 90); Dessus = new LinearGradientBrush(A(0x08), A(0x3C), 90); Trait = new Pen(new LinearGradientBrush(A(0x50), A(0xC0), 90), 1);
         foreach (var x in new Freezable[] { Halo, Flancs, Dessus, Trait }) x.Freeze();
       }
     }
     internal class Aspect {
-      public readonly Brush Flanc, Dessus, Texte; public readonly Pen Bord, Arete;
-      public Aspect(string[] c) { Flanc = Degrade(c[0], c[1]); Dessus = Degrade(c[2], c[3]); Texte = Uni(c[5]); Arete = new Pen(Uni(c[4]), 1); Arete.Freeze(); Bord = new Pen(Uni("#A0000000"), 1); Bord.Freeze(); }
+      public readonly Brush Flanc, Dessus, Texte; public readonly Pen Bord; public readonly bool EncreSombre;
+      public Aspect(string[] c) { Flanc = Degrade(c[0], c[1]); Dessus = Degrade(c[3], c[2]); Texte = Uni(c[5]); var e = Teinte.C(c[5]); EncreSombre = e.R + e.G + e.B < 384; Bord = new Pen(Uni("#70000000"), 1); Bord.Freeze(); }
     }
 
     // ---- Images : seul le thème utilisé reste en mémoire, à la taille utile pour l'écran ----

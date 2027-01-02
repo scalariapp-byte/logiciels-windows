@@ -123,7 +123,7 @@ namespace Limpide {
     public void Rehabiller() { foreach (var c in cases) { toile.Children.Remove(c.Vue); c.Mini?.Fermer(); } cases.Clear(); Relire(); }
 
     Case Creer(string id, Fenetre mini = null) {
-      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" || id == ":navigateur" || id.StartsWith(":b:") || Deguise.Dessin(id) != null ? .35 : .8 },
+      var c = new Case { Id = id, Vue = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Arrow }, Touche = new Touche { Retrait = .035, Fil = id == ":applis" || id == ":corbeille" || id == ":fichiers" || id == ":navigateur" || id.StartsWith(":b:") || Deguise.Dessin(id) != null ? .35 : .5 },
         Point = new Jonc { Width = 14, Height = 2.5, CornerRadius = new CornerRadius(1.25), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -6) } };
       c.Point.SetResourceReference(Border.BackgroundProperty, "Texte");
       FrameworkElement dessin;

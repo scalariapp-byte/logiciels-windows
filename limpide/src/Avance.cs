@@ -24,13 +24,19 @@ namespace Limpide {
   /// Les valeurs d'origine sont gardées dans HKLM, où seul un administrateur peut les modifier.
   /// </summary>
   static class Avance {
-    const string ORIGINES = @"SOFTWARE\Limpide", POL = @"SOFTWARE\Policies\Microsoft\", CTL = @"SYSTEM\CurrentControlSet\Control\";
+    const string ORIGINES = @"SOFTWARE\Limpide", PAINT = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint", POL = @"SOFTWARE\Policies\Microsoft\", CTL = @"SYSTEM\CurrentControlSet\Control\";
     static Valeur V(string cle, string nom, int active, int? defaut = null) => new Valeur(cle, nom, active, defaut) { Machine = true };
+    static Valeur P(string cle, string nom, int active) => new Valeur(cle, nom, active, null) { Protegee = true };
     static string Systeme(string exe) => Path.Combine(Environment.SystemDirectory, exe);
 
     public static readonly List<ReglagePC> Tous = Creer();
     static List<ReglagePC> Creer() {
       var l = new List<ReglagePC> {
+        new ReglagePC { Id = "bing", Titre = "Retirer Bing du menu Démarrer", Detail = "La recherche ne montre plus que tes applis, tes fichiers et tes réglages. Ce que tu tapes ne part plus sur internet.",
+          Valeurs = new[] { P(@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1), P(@"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0) } },
+        new ReglagePC { Id = "ia", Titre = "Retirer Copilot et les boutons IA", Detail = "Dans Windows, Edge, le Bloc-notes et Paint. L'appli Copilot, si tu l'as, se désinstalle comme les autres. Edge affichera « géré par votre organisation ».",
+          Valeurs = new[] { P(@"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1), P(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotButton", 0), V(POL + @"Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1), V(POL + @"Windows\WindowsAI", "DisableClickToDo", 1),
+            V(@"SOFTWARE\Policies\WindowsNotepad", "DisableAIFeatures", 1), V(PAINT, "DisableCocreator", 1), V(PAINT, "DisableGenerativeFill", 1), V(PAINT, "DisableImageCreator", 1), V(PAINT, "DisableGenerativeErase", 1), V(PAINT, "DisableRemoveBackground", 1), V(POL + "Edge", "HubsSidebarEnabled", 0) } },
         new ReglagePC { Id = "edge", Titre = "Empêcher Edge de rester ouvert", Detail = "Edge se précharge au démarrage et continue après sa fermeture. Libère de la mémoire si tu utilises un autre navigateur. Edge affichera « géré par votre organisation ».",
           Valeurs = new[] { V(POL + "Edge", "StartupBoostEnabled", 0), V(POL + "Edge", "BackgroundModeEnabled", 0) } },
         new ReglagePC { Id = "fond", Titre = "Endormir les applis du Store fermées", Detail = "Elles ne tournent plus en arrière-plan. Leurs notifications (courrier, messages, réveils) peuvent ne plus arriver quand elles sont fermées.",
@@ -104,6 +110,7 @@ namespace Limpide {
     /// <summary>« rendre », ou « edge=1,widgets=0 ». Rien d'autre n'est accepté : ce code tourne en administrateur.</summary>
     public static bool Executer(string quoi) {
       try {
+        int q = quoi.LastIndexOf(';'); if (q >= 0) { var sid = quoi.Substring(q + 1); if (!System.Text.RegularExpressions.Regex.IsMatch(sid, @"\AS-1-(5-21|12-1)(-\d{1,10}){4}\z")) return false; using (var k = Registry.Users.OpenSubKey(sid)) if (k == null) return false; Valeur.Qui = sid; quoi = quoi.Substring(0, q); }
         if (quoi.StartsWith("reparer:")) return Problemes.Executer(quoi.Substring(8));
         if (quoi == "rendre") { ToutRendre(); return true; }
         var l = quoi.Split(',').Select(x => x.Split('=')).Select(x => (r: Tous.Single(r => r.Id == x[0]), oui: x[1] == "1")).ToList();
@@ -119,7 +126,7 @@ namespace Limpide {
     /// <summary>Demande l'autorisation une seule fois pour tous les changements. Faux si elle est refusée ou si un réglage n'a pas pris.</summary>
     public static async Task<bool> Demander(string quoi) {
       try {
-        using (var p = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--admin " + quoi) { Verb = "runas", UseShellExecute = true })) { await Task.Run(() => p.WaitForExit()).ConfigureAwait(false); return p.ExitCode == 0; }
+        using (var p = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--admin " + quoi + (quoi.StartsWith("reparer:") ? "" : ";" + System.Security.Principal.WindowsIdentity.GetCurrent().User.Value)) { Verb = "runas", UseShellExecute = true })) { await Task.Run(() => p.WaitForExit()).ConfigureAwait(false); return p.ExitCode == 0; }
       } catch (System.ComponentModel.Win32Exception) { return false; }        // « Non » à la demande de Windows
     }
     public static void Ouvrir(Outil o) {

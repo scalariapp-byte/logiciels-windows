@@ -104,7 +104,7 @@ namespace Limpide {
       else p.SetResourceReference(Shape.StrokeProperty, couleur);
       if (plein) p.SetBinding(Shape.FillProperty, new System.Windows.Data.Binding("Stroke") { Source = p });
       var c = new Canvas { Width = 24, Height = 24 };
-      if (double.IsNaN(taille)) c.Children.Add(new Path { Data = p.Data, Stroke = Brushes.Black, Fill = plein ? Brushes.Black : null, StrokeThickness = trait, StrokeLineJoin = PenLineJoin.Round, Opacity = .45, RenderTransform = new TranslateTransform(.5, 1.2) });
+      if (double.IsNaN(taille)) c.Children.Add(new Path { Data = p.Data, Stroke = Brushes.Black, Fill = plein ? Brushes.Black : null, StrokeThickness = trait, StrokeLineJoin = PenLineJoin.Round, Opacity = .22, RenderTransform = new TranslateTransform(.5, 1.2) });
       c.Children.Add(p);
       return new Viewbox { Width = taille, Height = taille, Child = c };
     }
@@ -155,12 +155,12 @@ namespace Limpide {
     }
     /// <summary>Ligne : image, titre et détail à gauche, commande à droite.</summary>
     public static Grid Ligne(UIElement image, string titre, string detail, UIElement droite) {
-      var g = new Grid { MinHeight = 40 };
+      var g = new Grid { MinHeight = 44 };
       g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
       if (image != null) { if (image is FrameworkElement f) f.Margin = new Thickness(0, 0, 12, 0); g.Children.Add(image); }
       var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 18, 4) };
-      s.Children.Add(Texte(titre, 13.5));
-      if (!string.IsNullOrEmpty(detail)) { var d = Texte(detail, 12, "Gris"); d.Margin = new Thickness(0, 2, 0, 0); s.Children.Add(d); }
+      s.Children.Add(Texte(titre, 14));
+      if (!string.IsNullOrEmpty(detail)) { var d = Texte(detail, 12.5, "Gris"); d.Margin = new Thickness(0, 3, 0, 0); d.LineHeight = 17; s.Children.Add(d); }
       Grid.SetColumn(s, 1); g.Children.Add(s);
       if (droite != null) { Grid.SetColumn(droite, 2); if (droite is FrameworkElement f) f.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(droite); }
       return g;
@@ -169,10 +169,15 @@ namespace Limpide {
     public static Border Groupe(IEnumerable<UIElement> lignes) {
       var s = new StackPanel(); bool premier = true;
       foreach (var l in lignes) {
-        if (!premier) { var t = new Border { Height = 1, Margin = new Thickness(0, 7, 0, 7) }; t.SetResourceReference(Border.BackgroundProperty, "Bord"); s.Children.Add(t); }
+        if (!premier) { var t = new Border { Height = 1, Margin = new Thickness(0, 6, 0, 6), Opacity = .7 }; t.SetResourceReference(Border.BackgroundProperty, "Bord"); s.Children.Add(t); }
         s.Children.Add(l); premier = false;
       }
-      return Carte(s, 12);
+      var c = Carte(s, 0); c.Padding = new Thickness(18, 10, 16, 10); return c;
+    }
+    /// <summary>Un choix parmi quelques-uns : des touches rangées dans une même rainure, une seule relevée.</summary>
+    public static Border Choix(IEnumerable<(string nom, string dit, bool ici, Action clic)> l, double haut = 34) {
+      var p = new WrapPanel(); foreach (var x in l) { var b = Bouton(x.dit, x.clic, x.ici ? "Principal" : "Nav"); b.Height = haut; b.Padding = new Thickness(14, 0, 14, 0); b.FontWeight = x.ici ? FontWeights.SemiBold : FontWeights.Normal; System.Windows.Automation.AutomationProperties.SetName(b, x.nom); p.Children.Add(b); }
+      var c = new Rainure { Child = p, Padding = new Thickness(3), HorizontalAlignment = HorizontalAlignment.Left }.Arrondir(10); c.SetResourceReference(Border.BackgroundProperty, "Creux"); return c;
     }
 
     public static void Animer(UIElement e, DependencyProperty p, double vers, int ms, Action fin = null) {

@@ -33,12 +33,34 @@ namespace Limpide {
     static double Lineaire(byte v) { double x = v / 255.0; return x <= .04045 ? x / 12.92 : Math.Pow((x + .055) / 1.055, 2.4); }
     public static double Contraste(Color a, Color b) { double L(Color c) => .2126 * Lineaire(c.R) + .7152 * Lineaire(c.G) + .0722 * Lineaire(c.B); double x = L(a), y = L(b); return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05); }
 
-    /// <summary>Les six couleurs d'une touche (flancs, dessus, arête, texte), repeintes. L'encre passe au clair ou au foncé s'il le faut pour rester lisible.</summary>
+    // ---- OKLab : des écarts de clarté que l'œil juge égaux. Un jaune foncé reste doré et un bleu clair reste bleu, là où mêler du noir ou du blanc les salit. ----
+    public static (double l, double c, double h) Oklch(Color x) {
+      double r = Lineaire(x.R), g = Lineaire(x.G), b = Lineaire(x.B); double Q(double v) => Math.Pow(Math.Max(0, v), 1 / 3.0);
+      double l = Q(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Q(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Q(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+      double A = 1.9779984951 * l - 2.4285922050 * m + .4505937099 * s, B2 = .0259040371 * l + .7827717662 * m - .8086757660 * s; return (.2104542553 * l + .7936177850 * m - .0040720468 * s, Math.Sqrt(A * A + B2 * B2), Math.Atan2(B2, A));
+    }
+    public static Color Oklch(double L, double c, double h) {
+      L = Math.Max(0, Math.Min(1, L));
+      for (int n = 0; ; n++, c *= .92) {       // une couleur que l'écran ne sait pas montrer perd un peu d'intensité, jamais sa teinte
+        double a = c * Math.Cos(h), b = c * Math.Sin(h), l = Math.Pow(L + .3963377774 * a + .2158037573 * b, 3), m = Math.Pow(L - .1055613458 * a - .0638541728 * b, 3), s = Math.Pow(L - .0894841775 * a - 1.2914855480 * b, 3);
+        double r = 4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, g = -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, u = -.0041960863 * l - .7034186147 * m + 1.7076147010 * s;
+        if (n < 60 && (Math.Min(r, Math.Min(g, u)) < -.002 || Math.Max(r, Math.Max(g, u)) > 1.002)) continue;
+        double V(double x) { x = Math.Max(0, Math.Min(1, x)); return 255 * (x <= .0031308 ? 12.92 * x : 1.055 * Math.Pow(x, 1 / 2.4) - .055); } return Color.FromRgb(B(V(r)), B(V(g)), B(V(u)));
+      }
+    }
+
+    /// <summary>Les six couleurs d'une touche (flancs, dessus, arête, texte), tirées d'une seule. L'encre garde un soupçon de la teinte et reste toujours lisible.</summary>
     public static string[] Peindre(string[] n, Clavier r) {
       if (r == null || r.Couleur == null && Math.Abs(r.Clarte) < .01) return null;
-      var l = n.Select(C).ToArray(); double milieu = Math.Max(.02, (Clair(l[2]) + Clair(l[3])) / 2);
-      for (int i = 0; i < 4; i++) { var c = r.Couleur == null ? l[i] : Ombrer(C(r.Couleur), Clair(l[i]) / milieu); l[i] = Regler(c, r.Clarte); }
-      Color dessus = Mele(l[2], l[3], .5), blanc = Color.FromRgb(255, 255, 255), noir = Color.FromRgb(0x14, 0x14, 0x17); if (Contraste(l[5], dessus) < 4.5) l[5] = Contraste(blanc, dessus) >= Contraste(noir, dessus) ? blanc : noir;
+      var l = n.Select(C).ToArray();
+      if (r.Couleur == null) for (int i = 0; i < 4; i++) l[i] = Regler(l[i], r.Clarte);
+      else {
+        var (L, c, h) = Oklch(C(r.Couleur)); L = Math.Max(.2, Math.Min(.97, L + r.Clarte * (r.Clarte > 0 ? (.97 - L) * .7 : (L - .2) * .8)));
+        double creux = .09 + .09 * L;       // les touches claires ont des flancs plus marqués, sinon elles paraissent plates
+        l[3] = Oklch(Math.Min(.995, L + .03), c * .97, h); l[2] = Oklch(L - .025, c, h); l[0] = Oklch(Math.Max(.1, L - creux), c * .98, h); l[1] = Oklch(Math.Max(.07, L - creux * 2), c * .9, h);
+      }
+      Color dessus = Mele(l[2], l[3], .5);
+      if (Contraste(l[5], dessus) < 4.5) { var (_, c, h) = Oklch(dessus); Color clair = Oklch(.985, Math.Min(.02, c), h), sombre = Oklch(.2, Math.Min(.045, c), h); l[5] = Contraste(clair, dessus) >= Math.Min(4.5, Contraste(sombre, dessus)) ? clair : sombre; }
       return l.Select(S).ToArray();
     }
     /// <summary>La lumière : celle choisie, sinon celle de la couleur des touches, sinon celle du thème.</summary>

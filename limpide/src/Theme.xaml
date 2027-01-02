@@ -22,6 +22,13 @@
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Fil" Value=".3"/><Setter TargetName="T" Property="Survolee" Value="True"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <!-- Une ligne de menu : du texte au repos, une touche qui se lève sous la souris. -->
+  <Style x:Key="Nav" TargetType="Button" BasedOn="{StaticResource Plat}">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <l:Touche x:Name="T" Discrete="True" Fil=".16"><ContentPresenter x:Name="C" Opacity=".78" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></l:Touche>
+      <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Survolee" Value="True"/><Setter TargetName="C" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="T" Property="Enfoncee" Value="True"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style x:Key="ToucheClaire" TargetType="Button" BasedOn="{StaticResource Plat}">
     <Setter Property="Foreground" Value="{DynamicResource SurAccent}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
@@ -35,14 +42,14 @@
   <Style x:Key="Inter" TargetType="CheckBox">
     <Setter Property="FocusVisualStyle" Value="{DynamicResource Anneau}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-      <Grid Width="42" Height="25" Background="Transparent">
+      <Grid Width="46" Height="26" Background="Transparent">
         <l:Rainure CornerRadius="{DynamicResource Coin7}" Background="{DynamicResource Creux}"/>
         <l:Rainure x:Name="V" CornerRadius="{DynamicResource Coin7}" Background="{DynamicResource Accent}" Opacity="0"/>
-        <l:Touche Width="21" Height="21" Fil="0" HorizontalAlignment="Left" Margin="2,0"><l:Touche.RenderTransform><TranslateTransform x:Name="T"/></l:Touche.RenderTransform></l:Touche>
+        <l:Touche Width="22" Height="22" Fil="0" HorizontalAlignment="Left" Margin="2,0"><l:Touche.RenderTransform><TranslateTransform x:Name="T"/></l:Touche.RenderTransform></l:Touche>
       </Grid>
       <ControlTemplate.Triggers>
         <Trigger Property="IsChecked" Value="True">
-          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="X" To="17" Duration="0:0:0.15"/><DoubleAnimation Storyboard.TargetName="V" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="X" To="20" Duration="0:0:0.15"/><DoubleAnimation Storyboard.TargetName="V" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
           <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.15"/><DoubleAnimation Storyboard.TargetName="V" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
         </Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
@@ -54,9 +61,9 @@
     <Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Height" Value="24"/><Setter Property="FocusVisualStyle" Value="{DynamicResource Anneau}"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
       <Grid Background="Transparent">
-        <l:Rainure Height="8" CornerRadius="4" Background="{DynamicResource Eteint}"/>
+        <l:Rainure Height="6" CornerRadius="3" Background="{DynamicResource Eteint}"/>
         <Track x:Name="PART_Track">
-          <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><l:Jonc Height="6" CornerRadius="3" Background="{DynamicResource Accent}" Margin="1,0,-4,0"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+          <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><l:Jonc Height="4" CornerRadius="2" Background="{DynamicResource Accent}" Margin="1,0,-4,0"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
           <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
           <Track.Thumb><Thumb><Thumb.Template><ControlTemplate><l:Touche Width="20" Height="22" Claire="True" Fil="0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
         </Track>
@@ -67,7 +74,7 @@
   <Style TargetType="ScrollBar">
     <Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-      <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Border CornerRadius="3" Margin="2" Background="{DynamicResource Gris}" Opacity="0.5"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>
+      <Grid Background="Transparent"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Border CornerRadius="2" Margin="4,3,2,3" Background="{DynamicResource Gris}" Opacity="0.4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
 

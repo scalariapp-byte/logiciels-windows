@@ -132,8 +132,8 @@ namespace Limpide {
 
   /// <summary>Les réglages conseillés, d'un coup. Chacun garde sa valeur d'origine et se remet.</summary>
   static class Optimiser {
-    static readonly string[] Sur = { "edge", "widgets", "partage", "donnees", "inventaire", "services" };
-    static bool Utile(Reglage r) => r.Titre.Contains("publici") || r.Titre.Contains("jeux") || r.Titre.Contains("Menus instantanés");
+    static readonly string[] Sur = { "bing", "ia", "edge", "widgets", "partage", "donnees", "inventaire", "services" };
+    static bool Utile(Reglage r) => r.Agacant || r.Titre.Contains("publici") || r.Titre.Contains("jeux") || r.Titre.Contains("Menus instantanés");
     public static (List<Reglage> ici, List<ReglagePC> pc) Reste() => (Reglage.Tous.Where(r => Utile(r) && !r.Actif).ToList(), Avance.Tous.Where(r => Sur.Contains(r.Id) && !r.Actif).ToList());
     public static UIElement Carte(Func<Window> fen, Action refaire) {
       var (ici, pc) = Reste(); int n = ici.Count + pc.Count; Button b = null; b = UI.Bouton("Tout optimiser", async () => {

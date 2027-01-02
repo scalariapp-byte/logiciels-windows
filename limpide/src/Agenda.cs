@@ -95,7 +95,7 @@ namespace Limpide {
     }
     public override void Recevoir(string q) { if (string.IsNullOrWhiteSpace(q)) return; if (q == "neuve") { Aller("Notes"); Nouvelle(); } else if (onglets.ContainsKey(q)) Aller(q); else if (File.Exists(q) && q.EndsWith(".ics", StringComparison.OrdinalIgnoreCase)) Prendre(q); }
     void Garder() { garde.Stop(); if (!salie) return; salie = false; if (note != null && note.Texte.Trim() == "") Memo.D.Notes.Remove(note); Memo.Ecrire(); }
-    public void Aller(string n) { Garder(); page = n; foreach (var o in onglets) o.Value.SetResourceReference(StyleProperty, o.Key == n ? "ToucheClaire" : "Touche"); if (n == "Calendrier") Calendrier(); else if (n == "Rappels") Rappels(); else Notes(); }
+    public void Aller(string n) { Garder(); page = n; foreach (var o in onglets) o.Value.SetResourceReference(StyleProperty, o.Key == n ? "ToucheClaire" : "Nav"); if (n == "Calendrier") Calendrier(); else if (n == "Rappels") Rappels(); else Notes(); }
 
     // ---- Calendrier ----
     void Calendrier() {
