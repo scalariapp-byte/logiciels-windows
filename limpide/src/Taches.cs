@@ -141,36 +141,42 @@ namespace Limpide {
     static uint Texte => c[0]; static uint Gris => c[1]; static uint Accent => c[2]; const uint ROUGE = 0xFFE5484D;
     static uint Voile(uint x, double a) => x & 0xFFFFFF | (uint)(Math.Max(0, Math.Min(1, a)) * 255) << 24;
 
-    // ---- Les mesures : un seul appel à Windows pour tous les programmes, sans en ouvrir aucun ----
-    public class Groupe { public string Cle, Nom, Exe; public List<KeyValuePair<uint, long>> Pids = new List<KeyValuePair<uint, long>>(); public double Cpu; public long Memoire, Echange; public bool Fige, Protege; public IntPtr Fenetre; }
+    // ---- Les mesures : un seul appel à Windows pour tous les programmes ----
+    public class Groupe { public string Cle, Image, Nom, Exe; public Suspects.Avis Avis; public List<KeyValuePair<uint, long>> Pids = new List<KeyValuePair<uint, long>>(); public double Cpu; public long Memoire, Echange; public bool Fige, Protege; public IntPtr Fenetre; }
     static readonly HashSet<string> Intouchables = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "", "System", "Registry", "Memory Compression", "MemCompression", "Secure System", "Interrupts", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe", "lsaiso.exe", "svchost.exe", "fontdrvhost.exe", "dwm.exe", "LogonUI.exe", "sihost.exe", "conhost.exe" };
-    static IntPtr tampon; static int place = 1 << 20; static Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>> avant = new Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>>(); static long avantQuand; static readonly uint moi = GetCurrentProcessId();
+    static IntPtr tampon; static int place = 1 << 20; static Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>> avant = new Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>>(); static long avantQuand; static Dictionary<KeyValuePair<uint, long>, string> chemins = new Dictionary<KeyValuePair<uint, long>, string>(); static readonly System.Text.StringBuilder large = new System.Text.StringBuilder(1024); static readonly uint moi = GetCurrentProcessId();
     public static List<Groupe> Tous = new List<Groupe>(); public static double Cpu, Ram; static ulong ramTotale; static readonly Dictionary<uint, long> enPause = new Dictionary<uint, long>();
     static readonly Dictionary<uint, KeyValuePair<IntPtr, bool>> fenetres = new Dictionary<uint, KeyValuePair<IntPtr, bool>>(); static readonly Chaque relever = Relever;
     static bool Relever(IntPtr h, IntPtr l) {
       if (!IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero || (GetWindowLongW(h, -20) & 0x80) != 0 || GetWindowTextLengthW(h) == 0) return true;
       GetWindowThreadProcessId(h, out var p); bool fige = IsHungAppWindow(h); if (!fenetres.TryGetValue(p, out var v) || fige && !v.Value) fenetres[p] = new KeyValuePair<IntPtr, bool>(h, fige); return true;
     }
+    /// <summary>Demandé une fois par programme, et Windows le sait sans lire le disque. Deux programmes du même nom à deux endroits restent séparés : c'est la ruse la plus courante.</summary>
+    static string Chemin(KeyValuePair<uint, long> id, Dictionary<KeyValuePair<uint, long>, string> neufs) {
+      if (!chemins.TryGetValue(id, out var c)) { var h = OpenProcess(0x1000, false, id.Key); if (h != IntPtr.Zero) { int n = large.Capacity; large.Length = 0; if (QueryFullProcessImageNameW(h, 0, large, ref n)) c = large.ToString(); CloseHandle(h); } } neufs[id] = c; return c;
+    }
+    static readonly string Windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\') + "\\"; static bool Systeme(string nom, string exe) => Intouchables.Contains(nom) && (exe == null || exe.StartsWith(Windows, StringComparison.OrdinalIgnoreCase) || exe.IndexOf(':') < 0);
     public static void Mesurer() {
       if (IntPtr.Size != 8) return; if (tampon == IntPtr.Zero) tampon = Marshal.AllocHGlobal(place);
       int besoin; while (NtQuerySystemInformation(5, tampon, place, out besoin) == unchecked((int)0xC0000004)) { place = Math.Max(besoin, place) + (1 << 18); Marshal.FreeHGlobal(tampon); tampon = Marshal.AllocHGlobal(place); }
       fenetres.Clear(); EnumWindows(relever, IntPtr.Zero);
       long quand = System.Diagnostics.Stopwatch.GetTimestamp(); double duree = avantQuand == 0 ? 0 : (quand - avantQuand) / (double)System.Diagnostics.Stopwatch.Frequency; avantQuand = quand; double coeurs = duree * 1e7 * Environment.ProcessorCount;
-      var apres = new Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>>(avant.Count + 16); var g = new Dictionary<string, Groupe>(StringComparer.OrdinalIgnoreCase); double repos = -1;
+      var apres = new Dictionary<KeyValuePair<uint, long>, KeyValuePair<long, long>>(avant.Count + 16); var neufs = new Dictionary<KeyValuePair<uint, long>, string>(avant.Count + 16); var g = new Dictionary<string, Groupe>(StringComparer.OrdinalIgnoreCase); double repos = -1;
       for (var p = tampon; ; p += Marshal.ReadInt32(p)) {
         uint pid = (uint)Marshal.ReadInt64(p, 80); long ne = Marshal.ReadInt64(p, 32), temps = Marshal.ReadInt64(p, 40) + Marshal.ReadInt64(p, 48), echange = Marshal.ReadInt64(p, 232) + Marshal.ReadInt64(p, 240); int n = Marshal.ReadInt16(p, 56); var q = Marshal.ReadIntPtr(p, 64);
         var id = new KeyValuePair<uint, long>(pid, ne); apres[id] = new KeyValuePair<long, long>(temps, echange); double part = 0; long debit = 0; if (coeurs > 0 && avant.TryGetValue(id, out var a)) { part = Math.Max(0, (temps - a.Key) / coeurs); debit = Math.Max(0, (long)((echange - a.Value) / duree)); }
         if (pid == 0) repos = part;
         else if (pid != moi) {
-          var nom = n > 0 && q != IntPtr.Zero ? Marshal.PtrToStringUni(q, n / 2) : "System"; if (!g.TryGetValue(nom, out var x)) g[nom] = x = new Groupe { Cle = nom, Nom = Propre(nom), Protege = true };
-          x.Pids.Add(id); x.Cpu += part; x.Memoire += Math.Max(0, Marshal.ReadInt64(p, 8)) is var m && m > 0 ? m : Marshal.ReadInt64(p, 144); x.Echange += debit; if (Marshal.ReadInt32(p, 100) != 0 && !Intouchables.Contains(nom)) x.Protege = false;
+          var nom = n > 0 && q != IntPtr.Zero ? Marshal.PtrToStringUni(q, n / 2) : "System"; var ou = pid == 4 ? null : Chemin(id, neufs); var cle = ou == null ? nom : nom + "|" + ou.ToLowerInvariant(); if (!g.TryGetValue(cle, out var x)) g[cle] = x = new Groupe { Cle = cle, Image = nom, Exe = ou, Nom = Propre(nom), Protege = true };
+          x.Pids.Add(id); x.Cpu += part; x.Memoire += Math.Max(0, Marshal.ReadInt64(p, 8)) is var m && m > 0 ? m : Marshal.ReadInt64(p, 144); x.Echange += debit; if (Marshal.ReadInt32(p, 100) != 0 && !Systeme(nom, ou)) x.Protege = false;
           if (fenetres.TryGetValue(pid, out var f)) { if (x.Fenetre == IntPtr.Zero || f.Value) x.Fenetre = f.Key; x.Fige |= f.Value; }
         }
         if (Marshal.ReadInt32(p) == 0) break;
       }
-      avant = apres; foreach (var k in enPause.Keys.Where(k => !apres.ContainsKey(new KeyValuePair<uint, long>(k, enPause[k]))).ToList()) enPause.Remove(k);
+      avant = apres; chemins = neufs; foreach (var k in enPause.Keys.Where(k => !apres.ContainsKey(new KeyValuePair<uint, long>(k, enPause[k]))).ToList()) enPause.Remove(k);
       Cpu = coeurs <= 0 ? 0 : repos >= 0 ? Math.Max(0, Math.Min(1, 1 - repos)) : Math.Min(1, g.Values.Sum(x => x.Cpu)); var e = new MEM { taille = (uint)Marshal.SizeOf(typeof(MEM)) }; if (GlobalMemoryStatusEx(ref e)) { Ram = e.charge / 100.0; ramTotale = e.total; }
-      foreach (var x in g.Values) lock (connus) if (connus.TryGetValue(x.Cle, out var v)) { x.Nom = v.Nom; x.Exe = v.Exe; }
+      foreach (var x in g.Values) lock (connus) { if (connus.TryGetValue(x.Cle, out var v)) x.Nom = v.Nom; if (avis.TryGetValue(x.Cle, out var s)) { x.Avis = s; x.Nom = x.Image; } }       // un suspect garde son vrai nom de fichier : l'autre, il l'a choisi
+      foreach (var x in g.Values) if (x.Cpu > .2 && x.Fenetre == IntPtr.Zero && !x.Protege) { chauds.TryGetValue(x.Cle, out int n); chauds[x.Cle] = n + 1; } else chauds.Remove(x.Cle);
       Tous = g.Values.ToList();
     }
     static string Propre(string n) => n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n.Substring(0, n.Length - 4) : n;
@@ -178,7 +184,7 @@ namespace Limpide {
 
     /// <summary>Ce qui gêne le plus, en une phrase.</summary>
     public static string Diagnostic(IList<Groupe> l, double cpu, double ram, out Groupe qui) {
-      qui = l.FirstOrDefault(x => x.Fige); if (qui != null) return qui.Nom + " ne répond pas."; var s = l.Where(x => !x.Protege).ToList();
+      qui = l.Where(x => x.Avis?.Louche == true).OrderByDescending(x => x.Avis.Points).FirstOrDefault(); if (qui != null) return (qui.Avis.Suspect ? "Suspect : " : "À vérifier : ") + qui.Nom + " " + qui.Avis.Pourquoi + "."; qui = l.FirstOrDefault(x => x.Fige); if (qui != null) return qui.Nom + " ne répond pas."; var s = l.Where(x => !x.Protege).ToList();
       qui = s.OrderByDescending(x => x.Cpu).FirstOrDefault(); if (qui != null && cpu > .7 && qui.Cpu > .25) return qui.Nom + " prend " + Pct(qui.Cpu) + " du processeur.";
       qui = s.OrderByDescending(x => x.Memoire).FirstOrDefault(); if (qui != null && ram > .88) return "La mémoire est presque pleine : " + qui.Nom + " en prend " + Poids(qui.Memoire) + ".";
       qui = null; return cpu > .85 ? "Le processeur est très occupé." : "Rien ne bloque le PC.";
@@ -187,18 +193,37 @@ namespace Limpide {
     public static string Poids(long o) => o >= 1L << 30 ? (o / 1073741824.0).ToString("0.0", Fr) + " Go" : o >= 10L << 20 ? (o >> 20) + " Mo" : o >= 1 << 20 ? (o / 1048576.0).ToString("0.0", Fr) + " Mo" : (o >> 10) + " Ko";
 
     // ---- Noms et icônes : lus sur le disque, donc à part, et jamais attendus ----
-    class Connu { public string Nom, Exe; public IntPtr Icone; } static readonly Dictionary<string, Connu> connus = new Dictionary<string, Connu>(StringComparer.OrdinalIgnoreCase); static readonly Queue<KeyValuePair<string, uint>> aLire = new Queue<KeyValuePair<string, uint>>(); static readonly HashSet<string> demandes = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static Thread lecteur; static string trace;
-    static void Demander() { lock (aLire) { foreach (var g in Tous) if (!Intouchables.Contains(g.Cle) && demandes.Add(g.Cle)) aLire.Enqueue(new KeyValuePair<string, uint>(g.Cle, g.Pids[0].Key)); if (lecteur == null) { lecteur = new Thread(Renseigner) { IsBackground = true, Name = "noms" }; lecteur.Start(); } Monitor.Pulse(aLire); } }
+    class Connu { public string Nom; public IntPtr Icone; } static readonly Dictionary<string, Connu> connus = new Dictionary<string, Connu>(StringComparer.OrdinalIgnoreCase); static readonly Queue<KeyValuePair<string, string>> aLire = new Queue<KeyValuePair<string, string>>(); static readonly HashSet<string> demandes = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static Thread lecteur; static string trace;
+    static void Demander() { lock (aLire) { foreach (var g in Tous) { if (g.Exe == null) continue; if (!Systeme(g.Image, g.Exe) && demandes.Add(g.Cle)) aLire.Enqueue(new KeyValuePair<string, string>(g.Cle, g.Exe)); bool chaud = chauds.TryGetValue(g.Cle, out int n) && n >= 6; if (!Systeme(g.Image, g.Exe) && juges.Add(g.Cle + (chaud ? "+" : ""))) lock (aJuger) { aJuger.Enqueue(() => Examiner(g.Cle, g.Exe, chaud)); Monitor.Pulse(aJuger); } } if (juge == null) { juge = new Thread(Juger) { IsBackground = true, Name = "suspects" }; juge.SetApartmentState(ApartmentState.STA); juge.Start(); } if (lecteur == null) { lecteur = new Thread(Renseigner) { IsBackground = true, Name = "noms" }; lecteur.Start(); } Monitor.Pulse(aLire); } }
     static void Renseigner() {
       while (true) {
-        KeyValuePair<string, uint> x; string t; lock (aLire) { while (aLire.Count == 0 && trace == null) Monitor.Wait(aLire); t = trace; trace = null; x = aLire.Count > 0 ? aLire.Dequeue() : default; }
+        KeyValuePair<string, string> x; string t; lock (aLire) { while (aLire.Count == 0 && trace == null) Monitor.Wait(aLire); t = trace; trace = null; x = aLire.Count > 0 ? aLire.Dequeue() : default; }
         try {
-          if (t != null) File.WriteAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide", "taches.txt"), t); if (x.Key == null) continue;
-          var h = OpenProcess(0x1000, false, x.Value); if (h == IntPtr.Zero) continue; var s = new System.Text.StringBuilder(1024); int n = 1024; bool ok = QueryFullProcessImageNameW(h, 0, s, ref n); CloseHandle(h); if (!ok) continue;
-          var v = new Connu { Exe = s.ToString(), Nom = Propre(x.Key) }; if (PrivateExtractIconsW(v.Exe, 0, (int)(24 * k), (int)(24 * k), out v.Icone, out _, 1, 0) == 0) v.Icone = IntPtr.Zero;
-          var d = System.Diagnostics.FileVersionInfo.GetVersionInfo(v.Exe).FileDescription?.Trim(); if (!string.IsNullOrEmpty(d) && d.Length < 60) v.Nom = d; lock (connus) connus[x.Key] = v; PostMessageW(F, REDESSINER, IntPtr.Zero, IntPtr.Zero);
+          if (t != null) { var ft = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Limpide", "taches.txt"); if (t.Contains("ouvert en")) File.WriteAllText(ft, t); else File.AppendAllText(ft, t); } if (x.Key == null) continue;
+          var v = new Connu { Nom = Propre(Path.GetFileName(x.Value)) }; if (PrivateExtractIconsW(x.Value, 0, (int)(24 * k), (int)(24 * k), out v.Icone, out _, 1, 0) == 0) v.Icone = IntPtr.Zero;
+          var d = System.Diagnostics.FileVersionInfo.GetVersionInfo(x.Value).FileDescription?.Trim(); if (!string.IsNullOrEmpty(d) && d.Length < 60) v.Nom = d; lock (connus) connus[x.Key] = v; PostMessageW(F, REDESSINER, IntPtr.Zero, IntPtr.Zero);
         } catch { }
       }
+    }
+
+    // ---- Les suspects : dans un fil à part, qui laisse passer tout le reste ----
+    static readonly Dictionary<string, Suspects.Avis> avis = new Dictionary<string, Suspects.Avis>(StringComparer.OrdinalIgnoreCase); static readonly Dictionary<string, int> chauds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); static readonly HashSet<string> juges = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static readonly Queue<Action> aJuger = new Queue<Action>(); static Thread juge; static HashSet<string> demarrages; static volatile string occupe;
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread(); [DllImport("kernel32.dll")] static extern bool SetThreadPriority(IntPtr t, int p);
+    static void Juger() { SetThreadPriority(GetCurrentThread(), 0x10000); while (true) { Action a; lock (aJuger) { while (aJuger.Count == 0) Monitor.Wait(aJuger); a = aJuger.Dequeue(); } try { a(); } catch (Exception e) { Noter(e); } } }
+    /// <summary>Ce que l'utilisateur vient de demander passe avant les examens, et sans traîner.</summary>
+    static void Vite(Action a) { lock (aJuger) { var r = aJuger.ToArray(); aJuger.Clear(); aJuger.Enqueue(() => { SetThreadPriority(GetCurrentThread(), 0x20000); try { a(); } finally { occupe = null; SetThreadPriority(GetCurrentThread(), 0x10000); PostMessageW(F, REDESSINER, IntPtr.Zero, IntPtr.Zero); } }); foreach (var x in r) aJuger.Enqueue(x); Monitor.Pulse(aJuger); } }
+    static void Examiner(string cle, string exe, bool chaud) {
+      if (demarrages == null) demarrages = Suspects.Demarrages(); if (exe.Equals(typeof(Taches).Assembly.Location, StringComparison.OrdinalIgnoreCase)) return; var a = Suspects.Juger(Suspects.Relever(exe, chaud, demarrages)); if (!a.Louche || Suspects.Sur(exe)) return; lock (connus) avis[cle] = a; lock (aLire) { trace = (trace ?? "") + (a.Suspect ? "suspect : " : "à vérifier : ") + exe + " : " + a.Pourquoi + "\r\n"; Monitor.Pulse(aLire); } PostMessageW(F, REDESSINER, IntPtr.Zero, IntPtr.Zero);
+    }
+    static void Verifier(Groupe g) {
+      if (g?.Avis == null || occupe != null) return; occupe = "Vérification de " + g.Nom + "…"; Vite(() => { var v = Suspects.Verifier(g.Exe); lock (connus) {
+        if (v == true) { avis[g.Cle] = new Suspects.Avis { Points = 9, Pourquoi = "contient un virus, dit l'antivirus de Windows" }; Dire("Un virus : supprime-le."); } else if (v == false && !g.Avis.Suspect) { avis.Remove(g.Cle); Dire("Rien trouvé : il a l'air sain."); } else Dire(v == false ? "Rien trouvé, mais reste prudent." : "L'antivirus de Windows ne répond pas."); } });
+    }
+    static void Croire(Groupe g) { if (g?.Avis == null || occupe != null) return; lock (connus) avis.Remove(g.Cle); g.Avis = null; Dire("D'accord, je ne le signale plus."); Vite(() => Suspects.Croire(g.Exe)); }
+    static void Supprimer(Groupe g) {
+      if (g?.Avis == null || occupe != null || !Suspects.Supprimable(g.Exe)) return; var cle = "x" + g.Cle; if (confirme != cle || Environment.TickCount - confirmeFin > 0) { confirme = cle; confirmeFin = Environment.TickCount + 5000; return; } confirme = null; occupe = "Suppression…"; int refus = 0;
+      foreach (var p in g.Pids) { var h = Prendre(p, 1); if (h == IntPtr.Zero) { if (Marshal.GetLastWin32Error() == 5) refus++; continue; } if (!TerminateProcess(h, 1)) refus++; CloseHandle(h); enPause.Remove(p.Key); }
+      Vite(() => { bool ok = refus == 0 && Suspects.Jeter(g.Exe); if (ok) lock (connus) { avis.Remove(g.Cle); juges.RemoveWhere(x => x.StartsWith(g.Cle)); } Dire(ok ? "Supprimé. Il est dans la Corbeille." : "Windows a refusé : lance une analyse de l'antivirus."); });
     }
 
     // ---- Agir ----
@@ -213,7 +238,7 @@ namespace Limpide {
       if (refuses.Count == 0) { refuses = null; Dire(g.Nom + " est arrêté."); } else Dire(g.Nom + " : Windows demande un administrateur.");
     }
     static void EnAdmin() { var l = refuses; refuses = null; if (l == null) return; ShellExecuteW(F, "runas", Path.Combine(Environment.SystemDirectory, "taskkill.exe"), "/F " + string.Join(" ", l.Select(p => "/PID " + p.Key)), null, 0); }
-    static bool Pausable(Groupe g) => g != null && !g.Protege && !g.Cle.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) && !g.Cle.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase);
+    static bool Pausable(Groupe g) => g != null && !g.Protege && !g.Image.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) && !g.Image.Equals("Limpide.exe", StringComparison.OrdinalIgnoreCase);
     static void Pauser(Groupe g) {
       if (!Pausable(g)) return; bool rend = EnPause(g); int n = 0; foreach (var p in g.Pids) { if (rend != enPause.ContainsKey(p.Key)) continue; var h = Prendre(p, 0x800); if (h == IntPtr.Zero) continue; if ((rend ? NtResumeProcess(h) : NtSuspendProcess(h)) >= 0) { n++; if (rend) enPause.Remove(p.Key); else enPause[p.Key] = p.Value; } CloseHandle(h); }
       Dire(n == 0 ? "Windows a refusé." : rend ? g.Nom + " reprend." : g.Nom + " est en pause : il ne travaille plus, et reprendra où il en était.");
@@ -271,7 +296,7 @@ namespace Limpide {
       if (Environment.OSVersion.Version.Build < 22000) SetWindowRgn(F, CreateRoundRectRgn(0, 0, largeur + 1, hauteur + 1, X(20), X(20)), true);
     }
     static void Montrer() {
-      if (debut == 0) debut = System.Diagnostics.Stopwatch.GetTimestamp(); if (montre && IsWindowVisible(F)) { ShowWindow(F, 9); SetForegroundWindow(F); debut = 0; return; } montre = true; cachee.Reset(); KillTimer(F, (IntPtr)2); filtre = ""; choisi = null; defile = 0; dit = null; confirme = null; refuses = null;
+      if (debut == 0) debut = System.Diagnostics.Stopwatch.GetTimestamp(); if (montre && IsWindowVisible(F)) { ShowWindow(F, 9); SetForegroundWindow(F); debut = 0; return; } montre = true; cachee.Reset(); KillTimer(F, (IntPtr)2); filtre = ""; choisi = null; demarrages = null; defile = 0; dit = null; confirme = null; refuses = null;
       if (avantQuand != 0 && System.Diagnostics.Stopwatch.GetTimestamp() - avantQuand > 8 * System.Diagnostics.Stopwatch.Frequency) { avantQuand = 0; avant.Clear(); } Mesurer(); Trier(true); Placer(true); ShowWindow(F, 5); SetForegroundWindow(F); InvalidateRect(F, IntPtr.Zero, false); Demander(); SetTimer(F, (IntPtr)1, 300, IntPtr.Zero);       // un premier relevé tout de suite, puis un par seconde
     }
     static void Cacher() { if (seule) { PostQuitMessage(0); return; } KillTimer(F, (IntPtr)1); ShowWindow(F, 0); montre = false; cachee.Set(); }
@@ -280,9 +305,9 @@ namespace Limpide {
     /// <summary>La liste ne bouge pas sous la souris : on ne veut pas arrêter le mauvais programme.</summary>
     static void Trier(bool vraiment) {
       if (!vraiment && souris >= 0) { var r = new Dictionary<string, int>(); for (int i = 0; i < vues.Count; i++) r[vues[i].Cle] = i; vues = Filtrer().OrderBy(g => r.TryGetValue(g.Cle, out var i) ? i : int.MaxValue).ToList(); return; }
-      var l = Filtrer(); vues = (tri == 0 ? l.OrderBy(g => g.Nom, StringComparer.CurrentCultureIgnoreCase) : l.OrderByDescending(g => g.Fige).ThenByDescending(g => Math.Round(Valeur(g), 3)).ThenByDescending(g => g.Memoire)).ToList(); if (filtre != "" && vues.Count > 0 && !vues.Any(g => g.Cle == choisi)) choisi = vues[0].Cle;
+      var l = Filtrer(); vues = (tri == 0 ? l.OrderBy(g => g.Nom, StringComparer.CurrentCultureIgnoreCase) : l.OrderByDescending(g => g.Avis?.Points ?? 0).ThenByDescending(g => g.Fige).ThenByDescending(g => Math.Round(Valeur(g), 3)).ThenByDescending(g => g.Memoire)).ToList(); if (filtre != "" && vues.Count > 0 && !vues.Any(g => g.Cle == choisi)) choisi = vues[0].Cle;
     }
-    static IEnumerable<Groupe> Filtrer() => filtre == "" ? Tous : Tous.Where(g => g.Nom.IndexOf(filtre, StringComparison.CurrentCultureIgnoreCase) >= 0 || g.Cle.IndexOf(filtre, StringComparison.OrdinalIgnoreCase) >= 0);
+    static IEnumerable<Groupe> Filtrer() => filtre == "" ? Tous : Tous.Where(g => g.Nom.IndexOf(filtre, StringComparison.CurrentCultureIgnoreCase) >= 0 || g.Image.IndexOf(filtre, StringComparison.OrdinalIgnoreCase) >= 0 || g.Avis?.Louche == true && filtre.StartsWith("susp", StringComparison.OrdinalIgnoreCase));
     static Groupe Choisi => Tous.FirstOrDefault(g => g.Cle == choisi);
 
     // ---- Dessiner ----
@@ -308,24 +333,25 @@ namespace Limpide {
       for (int i = 0; i < 2; i++) { int j = i; var r = new R4(m + i * X(32), X(13), m + i * X(32) + X(27), X(39)); var h = Touche(r, false, true, () => { if (j == 0) Cacher(); else ShowWindow(F, 6); }); double x = (h.G + h.D) / 2.0, y = (h.H + h.B) / 2.0, q = 3.6 * k; if (i == 0) Trait(c[13], 1.5, x - q, y - q, x + q, y + q, x - q, y + q, x + q, y - q); else Trait(c[13], 1.5, x - q, y, x + q, y); }
       Ecrire("Tâches", new R4(m + X(78), X(10), m + X(240), X(42)), Texte, 1); var ch = new R4(dr - X(230), X(11), dr, X(41)); Pave(ch, 8, c[6], c[6], c[7]); Ecrire(filtre == "" ? "Écris un nom pour chercher" : filtre + "▏", new R4(ch.G + X(12), ch.H, ch.D - X(10), ch.B), filtre == "" ? Gris : Texte);
       int y0 = X(54), lj = (dr - m - X(12)) / 2; Jauge(new R4(m, y0, m + lj, y0 + X(54)), "Processeur", Cpu, Pct(Cpu)); Jauge(new R4(dr - lj, y0, dr, y0 + X(54)), "Mémoire", Ram, Poids((long)(ramTotale * Ram)) + " sur " + Poids((long)ramTotale));
-      var diag = Diagnostic(Tous, Cpu, Ram, out var qui); int y1 = y0 + X(62); Ecrire(diag, new R4(m + X(2), y1, dr - X(100), y1 + X(28)), qui != null ? Texte : Gris, qui != null ? 1 : 0); if (qui != null && qui.Cle != choisi) { var v = qui; Bouton(new R4(dr - X(84), y1 + X(1), dr, y1 + X(27)), "Choisir", false, true, () => { choisi = v.Cle; filtre = ""; Trier(true); int n = vues.FindIndex(g => g.Cle == v.Cle); defile = Math.Max(0, n * X(38) - X(38)); }); }
+      var diag = Diagnostic(Tous, Cpu, Ram, out var qui); if (Choisi is var lui && lui?.Avis?.Louche == true && lui != qui) { qui = lui; diag = (lui.Avis.Suspect ? "Suspect : " : "À vérifier : ") + lui.Nom + " " + lui.Avis.Pourquoi + "."; } int y1 = y0 + X(62); Ecrire(diag, new R4(m + X(2), y1, qui != null && qui.Cle != choisi ? dr - X(94) : dr, y1 + X(28)), qui?.Avis?.Suspect == true ? ROUGE : qui != null ? Texte : Gris, qui != null ? 1 : 0); if (qui != null && qui.Cle != choisi) { var v = qui; Bouton(new R4(dr - X(84), y1 + X(1), dr, y1 + X(27)), "Choisir", false, true, () => { choisi = v.Cle; filtre = ""; Trier(true); int n = vues.FindIndex(g => g.Cle == v.Cle); defile = Math.Max(0, n * X(38) - X(38)); }); }
       int y2 = y1 + X(32), c3 = dr - X(8), c2 = c3 - X(126), c1 = c2 - X(104), c0 = c1 - X(104); string[] tt = { "Nom", "Processeur", "Mémoire", "Lecture, écriture" }; var tr = new[] { new R4(m + X(12), y2, c0, y2 + X(26)), new R4(c0, y2, c1, y2 + X(26)), new R4(c1, y2, c2, y2 + X(26)), new R4(c2, y2, c3, y2 + X(26)) };
       for (int i = 0; i < 4; i++) { int j = i; if (tri == i) { double fx = i == 0 ? tr[i].G + X(38) : tr[i].G + X(i == 3 ? 12 : 22), fy = y2 + X(13); Trait(Texte, 1.4, fx - 3 * k, fy - 1.5 * k, fx, fy + 1.5 * k, fx, fy + 1.5 * k, fx + 3 * k, fy - 1.5 * k); } Ecrire(tt[i], tr[i], tri == i || SourisDans(tr[i]) ? Texte : Gris, 2, i == 0 ? 0u : 2u); zones.Add(new Zone { R = tr[i], N = zones.Count + 1, A = () => { tri = j; defile = 0; Trier(true); } }); }
       int pied = hauteur - X(58), lh = X(38); liste = new R4(m, y2 + X(28), dr, pied); Pave(liste, 10, c[5], c[5], c[7]); contenu = vues.Count * lh; defile = Math.Max(0, Math.Min(defile, contenu - liste.T + X(4))); IntersectClipRect(dessin, liste.G, liste.H + X(2), liste.D, liste.B - X(2)); GdipDeleteGraphics(graphe); GdipCreateFromHDC(dessin, out graphe); GdipSetSmoothingMode(graphe, 4);
       for (int i = defile / lh; i < vues.Count; i++) {
         int y = liste.H + X(2) + i * lh - defile; if (y > liste.B) break; var g = vues[i]; var r = new R4(liste.G + X(4), y + 1, liste.D - X(4), y + lh - 1); bool ici = g.Cle == choisi; if (ici) Pave(r, 7, Voile(Accent, .2), Voile(Accent, .2), Voile(Accent, .7)); else if (souris == i) Pave(r, 7, Voile(Texte, .07), Voile(Texte, .07));
         Connu v; lock (connus) connus.TryGetValue(g.Cle, out v); int ic = X(24), yi = y + (lh - ic) / 2; if (v != null && v.Icone != IntPtr.Zero) DrawIconEx(dessin, r.G + X(9), yi, v.Icone, ic, ic, 0, IntPtr.Zero, 3); else { var b = new R4(r.G + X(9), yi, r.G + X(9) + ic, yi + ic); Pave(b, 6, c[6], c[6], c[7]); Ecrire(g.Nom.Substring(0, 1).ToUpperInvariant(), b, Gris, 2, 1); }
-        var et = g.Fige ? "Ne répond pas" : EnPause(g) ? "En pause" : g.Protege ? "Windows" : g.Pids.Count > 1 ? g.Pids.Count + " programmes" : ""; int fin = c0 + X(20) - (et == "" ? 0 : X(108)); Ecrire(g.Nom, new R4(r.G + X(44), y, fin, y + lh), Texte, g.Fenetre != IntPtr.Zero ? 1 : 0); if (et != "") Ecrire(et, new R4(fin + X(4), y, c0 + X(20), y + lh), g.Fige ? ROUGE : Gris, 2, 2);
+        var et = g.Avis?.Louche == true ? g.Avis.Suspect ? "Suspect" : "À vérifier" : g.Fige ? "Ne répond pas" : EnPause(g) ? "En pause" : g.Protege ? "Windows" : g.Pids.Count > 1 ? g.Pids.Count + " programmes" : ""; int fin = c0 + X(20) - (et == "" ? 0 : X(108)); Ecrire(g.Nom, new R4(r.G + X(44), y, fin, y + lh), Texte, g.Fenetre != IntPtr.Zero ? 1 : 0); if (et != "") Ecrire(et, new R4(fin + X(4), y, c0 + X(20), y + lh), g.Fige || g.Avis?.Suspect == true ? ROUGE : g.Avis?.Louche == true ? Accent : Gris, 2, 2);
         void Case(int a, int b, double f, string t) { if (f > .02) Pave(new R4(a + X(30), y + X(5), b + X(6), y + lh - X(5)), 6, Voile(f > .5 ? ROUGE : Accent, .1 + f * .35), Voile(f > .5 ? ROUGE : Accent, .1 + f * .35)); Ecrire(t, new R4(a, y, b, y + lh), t == "0 %" || t == "" ? Gris : Texte, 0, 2); }
         Case(c0, c1, Math.Min(1, g.Cpu * 1.6), Pct(g.Cpu)); Case(c1, c2, ramTotale == 0 ? 0 : Math.Min(1, g.Memoire / (double)ramTotale * 2), Poids(g.Memoire)); Case(c2, c3, Math.Min(.5, g.Echange / 2e8), g.Echange < 1024 ? "" : Poids(g.Echange) + "/s");
       }
       if (vues.Count == 0) Ecrire(IntPtr.Size == 8 ? "Rien à ce nom." : "", liste, Gris, 0, 1); if (contenu > liste.T) { int t = Math.Max(X(30), (int)((long)liste.T * liste.T / contenu)), y = liste.H + X(4) + (int)((long)(liste.T - t - X(8)) * defile / Math.Max(1, contenu - liste.T + X(4))); Pave(new R4(liste.D - X(6), y, liste.D - X(3), y + t), 1.5, Voile(Gris, .6), Voile(Gris, .6)); }
       SelectClipRgn(dessin, IntPtr.Zero); GdipDeleteGraphics(graphe); GdipCreateFromHDC(dessin, out graphe); GdipSetSmoothingMode(graphe, 4);
-      var s = Choisi; int yb = hauteur - X(46), hb = X(34), x2 = dr; bool sur2 = s != null && confirme == s.Cle; if (sur2 && Environment.TickCount - confirmeFin > 0) { confirme = null; sur2 = false; }
+      var s = Choisi; int yb = hauteur - X(46), hb = X(34), x2 = dr; bool louche = s?.Avis?.Louche == true, sur2 = s != null && confirme == (louche ? "x" : "") + s.Cle; if (sur2 && Environment.TickCount - confirmeFin > 0) { confirme = null; sur2 = false; }
       void Poser(string t, int l, bool ch2, bool act, Action a) { Bouton(new R4(x2 - X(l), yb, x2, yb + hb), t, ch2, act, a); x2 -= X(l + 8); }
-      if (refuses != null) Poser("En administrateur", 168, true, true, EnAdmin); else Poser(sur2 ? "Oui, forcer" : "Forcer à quitter", 148, sur2, s != null && !s.Protege, () => Forcer(Choisi));
-      Poser(s != null && EnPause(s) ? "Reprendre" : "Pause", 104, false, Pausable(s), () => Pauser(Choisi)); Poser("Fermer", 90, false, s != null && !s.Protege && s.Fenetre != IntPtr.Zero && !s.Fige, () => Fermer(Choisi)); if (dit != null && Environment.TickCount - ditFin > 0) dit = null;
-      Ecrire(sur2 ? "Ce qui n'est pas enregistré sera perdu." : dit ?? (s == null ? "Choisis un programme." : s.Protege ? "Windows en a besoin : on n'y touche pas." : s.Nom), new R4(m + X(2), yb, x2 - X(6), yb + hb), dit != null || sur2 ? Texte : Gris, 0);
+      if (louche) { Poser(sur2 ? "Oui, supprimer" : "Supprimer", 148, sur2, occupe == null && Suspects.Supprimable(s.Exe), () => Supprimer(Choisi)); Poser("Vérifier", 104, false, occupe == null, () => Verifier(Choisi)); Poser("Confiance", 104, false, occupe == null, () => Croire(Choisi)); }
+      else if (refuses != null) Poser("En administrateur", 168, true, true, EnAdmin); else Poser(sur2 ? "Oui, forcer" : "Forcer à quitter", 148, sur2, s != null && !s.Protege, () => Forcer(Choisi));
+      if (!louche) { Poser(s != null && EnPause(s) ? "Reprendre" : "Pause", 104, false, Pausable(s), () => Pauser(Choisi)); Poser("Fermer", 90, false, s != null && !s.Protege && s.Fenetre != IntPtr.Zero && !s.Fige, () => Fermer(Choisi)); } if (dit != null && Environment.TickCount - ditFin > 0) dit = null;
+      Ecrire(sur2 ? louche ? "Il ira dans la Corbeille." : "Ce qui n'est pas enregistré sera perdu." : occupe ?? dit ?? (s == null ? "Choisis un programme." : s.Protege ? "Windows en a besoin : on n'y touche pas." : s.Nom), new R4(m + X(2), yb, x2 - X(6), yb + hb), dit != null || sur2 ? Texte : Gris, 0);
       GdipDeleteGraphics(graphe); graphe = IntPtr.Zero; BitBlt(dc, 0, 0, largeur, hauteur, dessin, 0, 0, 0xCC0020);
     }
 
@@ -338,10 +364,10 @@ namespace Limpide {
         case 0x312: Montrer(); return IntPtr.Zero;
         case OUVRIR: Montrer(); return IntPtr.Zero;
         case REGLER: Raccourci(w != IntPtr.Zero); return IntPtr.Zero;
-        case REDESSINER: if (montre) { foreach (var g in Tous) lock (connus) if (connus.TryGetValue(g.Cle, out var v)) g.Nom = v.Nom; Refaire(); } return IntPtr.Zero;
+        case REDESSINER: if (montre) { foreach (var g in Tous) lock (connus) { if (connus.TryGetValue(g.Cle, out var v)) g.Nom = v.Nom; if (avis.TryGetValue(g.Cle, out g.Avis)) g.Nom = g.Image; } Trier(false); Refaire(); } return IntPtr.Zero;
         case 0x4A: var q = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); if (q.n > 2 && q.n < 2000) { c = Lire(Marshal.PtrToStringUni(q.p, q.n / 2 - 1)); Refaire(); } return (IntPtr)1;
         case 0x113: if ((int)w == 2) { KillTimer(h, w); if (!montre) Echauffer(); } else if ((int)w == 3) { GetCursorPos(out var p); GetWindowRect(h, out var r); if (!r.Dans(p.X, p.Y)) { KillTimer(h, w); suivie = false; souris = vieux = -1; Refaire(); } } else { SetTimer(h, w, 1000, IntPtr.Zero); Mesurer(); Trier(false); Demander(); Refaire(); } return IntPtr.Zero;
-        case 0xF: { var d = BeginPaint(h, out var p); Peindre(d); EndPaint(h, ref p); if (debut != 0 && montre) { lock (aLire) { trace = "ouvert en " + (System.Diagnostics.Stopwatch.GetTimestamp() - debut) * 1000 / System.Diagnostics.Stopwatch.Frequency + " ms"; Monitor.Pulse(aLire); } debut = 0; } return IntPtr.Zero; }
+        case 0xF: { var d = BeginPaint(h, out var p); Peindre(d); EndPaint(h, ref p); if (debut != 0 && montre) { lock (aLire) { trace = (trace ?? "") + "ouvert en " + (System.Diagnostics.Stopwatch.GetTimestamp() - debut) * 1000 / System.Diagnostics.Stopwatch.Frequency + " ms\r\n"; Monitor.Pulse(aLire); } debut = 0; } return IntPtr.Zero; }
         case 0x14: return (IntPtr)1;
         case 0x83: if (w != IntPtr.Zero) return IntPtr.Zero; break;       // tout l'intérieur est à nous
         case 0x84: { var p = new P2 { X = x, Y = y }; ScreenToClient(h, ref p); int b = X(6); int v = p.Y < b ? 3 : p.Y >= hauteur - b ? 6 : 0, g = p.X < b ? 1 : p.X >= largeur - b ? 2 : 0; if (v + g > 0) return (IntPtr)(9 + v + g); foreach (var z in zones) if (z.R.Dans(p.X, p.Y)) return (IntPtr)1; return (IntPtr)(p.Y < X(50) ? 2 : 1); }
@@ -352,7 +378,7 @@ namespace Limpide {
         case 0x201: SetForegroundWindow(h); pos = new P2 { X = x, Y = y }; suivie = true; appui = 0; foreach (var z in zones) if (z.R.Dans(x, y)) appui = z.N; if (appui == 0 && souris >= 0 && souris < vues.Count && liste.Dans(x, y)) { choisi = vues[souris].Cle; confirme = null; refuses = null; } Refaire(); return IntPtr.Zero;
         case 0x202: { var z = zones.FirstOrDefault(u => u.N == appui && u.R.Dans(x, y)); appui = 0; z?.A(); Refaire(); return IntPtr.Zero; }
         case 0x20A: defile -= (short)((long)w >> 16 & 0xFFFF) * X(38) * 3 / 120; Refaire(); return IntPtr.Zero;
-        case 0x100: switch ((int)w) { case 0x26: Bouger(-1); break; case 0x28: Bouger(1); break; case 0x21: Bouger(-8); break; case 0x22: Bouger(8); break; case 0x2E: Forcer(Choisi); Refaire(); break; case 0x1B: if (filtre != "") { filtre = ""; Trier(true); Refaire(); } else Cacher(); break; } return IntPtr.Zero;
+        case 0x100: switch ((int)w) { case 0x26: Bouger(-1); break; case 0x28: Bouger(1); break; case 0x21: Bouger(-8); break; case 0x22: Bouger(8); break; case 0x2E: if (Choisi?.Avis?.Louche == true) Supprimer(Choisi); else Forcer(Choisi); Refaire(); break; case 0x1B: if (filtre != "") { filtre = ""; Trier(true); Refaire(); } else Cacher(); break; } return IntPtr.Zero;
         case 0x102: { char t = (char)(int)w; if (t == 8 && filtre != "") filtre = filtre.Substring(0, filtre.Length - 1); else if (t >= 32 && filtre.Length < 30) filtre += t; else return IntPtr.Zero; defile = 0; confirme = null; if (!vues.Any(g => g.Cle == choisi)) choisi = null; Trier(true); if (filtre != "") choisi = vues.FirstOrDefault()?.Cle; Refaire(); return IntPtr.Zero; }
         case 0x10: Cacher(); return IntPtr.Zero;
       }

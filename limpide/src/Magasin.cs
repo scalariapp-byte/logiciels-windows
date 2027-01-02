@@ -260,13 +260,7 @@ lecteur|player".Split('\n').Select(x => x.Trim('\r').Split('|')).Select(x => (x[
     }
 
     // ---- Signature ----
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct FICHIER { public int taille; public string chemin; public IntPtr h, sujet; }
-    [StructLayout(LayoutKind.Sequential)] struct CONFIANCE { public int taille; public IntPtr a, b; public int ui, revocation, genre; public IntPtr fichier; public int action; public IntPtr etat, url; public int drapeaux, contexte; public IntPtr reglages; }
-    [DllImport("wintrust.dll")] static extern int WinVerifyTrust(IntPtr h, ref Guid action, ref CONFIANCE d);
-    /// <summary>Le nom du signataire, seulement si Windows confirme la signature.</summary>
-    internal static string Signe(string c) {
-      var f = new FICHIER { chemin = c }; f.taille = Marshal.SizeOf(f); var p = Marshal.AllocHGlobal(f.taille); Marshal.StructureToPtr(f, p, false); try { var g = new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE"); var d = new CONFIANCE { ui = 2, genre = 1, fichier = p, action = 1, drapeaux = 0x10 }; d.taille = Marshal.SizeOf(d); int r = WinVerifyTrust(new IntPtr(-1), ref g, ref d); d.action = 2; WinVerifyTrust(new IntPtr(-1), ref g, ref d); if (r != 0) return null; using (var x = new X509Certificate2(X509Certificate.CreateFromSignedFile(c))) return x.GetNameInfo(X509NameType.SimpleName, false); } catch { return null; } finally { Marshal.DestroyStructure(p, typeof(FICHIER)); Marshal.FreeHGlobal(p); }
-    }
+    internal static string Signe(string c) => Suspects.Signe(c);
 
     // ---- Images : seulement depuis les deux serveurs attendus ----
     public static async void Image(string u, int taille, Action<ImageSource> recu) {
