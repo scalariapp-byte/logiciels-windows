@@ -11,4 +11,4 @@ libre='"--- PC libre"; Touches 0x11, 0x10, 0x1B; Start-Sleep 2; Ok (Visible \'T�
 out=L[:b+1]+['Start-Sleep 8; $n = Start-Process notepad -PassThru; Start-Sleep 2']+[l for l in L[g+1:g+2]]+['Get-Content "$cfg\\aspiration.txt" -Encoding UTF8 | Select-String "barre" | ForEach-Object { "suivi   $_" }; [Windows.Forms.SendKeys]::SendWait("{ESC}{ESC}")',libre,suivi,'"--- PC saturé"']+L[t+1:f+1]+[suivi,'if ($lo) { "suivi   lourd : fini $($lo.HasExited), code $($lo.ExitCode)" }; Get-Content "$cfg\\taches-erreur.txt", "$cfg\\erreurs.log" -ErrorAction SilentlyContinue',libre,suivi,'"Échecs : $script:echecs"; Stop-Process -Name Limpide -Force; if ($script:echecs) { exit 1 }']
 x='\n'.join(out)
 x=x.replace("Photo '97-taches'","\"suivi   lourd fini : $($lo.HasExited)\"; Photo '97-taches'")
-open('limpide/tests/cible.ps1','w',encoding='utf-8-sig').write(x)
+open('.github/cible/cible.ps1','w',encoding='utf-8-sig').write(x)
