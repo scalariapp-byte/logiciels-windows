@@ -80,7 +80,7 @@ namespace Limpide {
     static void Ouvrir(bool discret, string[] a) {
       Habiller(); app.SessionEnding += (s, e) => FermerBureau(); foreach (var x in Noms) Attendre("App", x);
       Ecoute(MONTRER, () => OuvrirPrincipal()); Ecoute(QUITTER, () => Quitter(null));
-      messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message);
+      messages = new HwndSource(new HwndSourceParameters("Limpide messages") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 }); messages.AddHook(Message); Keyz.Demarrer(messages.Handle);
       barreRecree = Natif.RegisterWindowMessage("TaskbarCreated");
       if (Config.I.EtatBarre >= 0 && !Config.I.BureauActif) BarreWindows.Rendre();     // un arrêt brutal est passé par là
       Applis.Demarrer();
@@ -106,7 +106,7 @@ namespace Limpide {
       var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; bool tenue = Place.HautPris; if (!tenue) Aspiration.Noter("Explorateur revenu : place non prise, essai " + fois); if (!tenue && fois < 6) Revenir(fois + 1); else if (Config.I.PetitesIcones) Plateau.Commencer(); }; t.Start();
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
-      if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
+      if (m == 0x312) { if (Keyz.Recu((int)w)) { } else if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
       else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre != null) Revenir(1); }; t.Start(); }
       else if (m == coque && barre != null && (int)((long)w & 0xFFFF) == 0x8006) Fenetres.Appeler(l);
       return IntPtr.Zero;

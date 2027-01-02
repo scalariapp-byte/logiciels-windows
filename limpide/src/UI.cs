@@ -76,6 +76,7 @@ namespace Limpide {
       ["epingle"] = "M9,3.5 L15,3.5 L14.5,9.5 L17.5,13.5 L6.5,13.5 L9.5,9.5 Z M12,13.5 L12,20.5",
       ["puce"] = "M7,7 L17,7 L17,17 L7,17 Z M10,10 L14,10 L14,14 L10,14 Z M9.5,3.5 L9.5,7 M14.5,3.5 L14.5,7 M9.5,17 L9.5,20.5 M14.5,17 L14.5,20.5 M3.5,9.5 L7,9.5 M3.5,14.5 L7,14.5 M17,9.5 L20.5,9.5 M17,14.5 L20.5,14.5",
       ["maj"] = "M19.5,12 A7.5,7.5 0 1 1 17,6.4 M17.5,2.8 L17.5,7 L13.3,7 M12,8.5 L12,15 M9.3,12.4 L12,15.1 L14.7,12.4",
+      ["clavier"] = "M4,6.5 L20,6.5 A1.5,1.5 0 0 1 21.5,8 L21.5,16 A1.5,1.5 0 0 1 20,17.5 L4,17.5 A1.5,1.5 0 0 1 2.5,16 L2.5,8 A1.5,1.5 0 0 1 4,6.5 M6,10 L6.01,10 M9.5,10 L9.51,10 M13,10 L13.01,10 M16.5,10 L16.51,10 M8,14 L16,14",
       ["main"] = "M12,3.5 A5.5,5.5 0 0 1 17.5,9 L17.5,15 A5.5,5.5 0 0 1 6.5,15 L6.5,9 A5.5,5.5 0 0 1 12,3.5 M12,7 L12,10.5",
       ["cle"] = "M14.5,9.5 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 M11,13 L4.5,19.5 M6.5,17.5 L8.5,19.5",
       ["onglets"] = "M4.5,8.5 L15.5,8.5 L15.5,19.5 L4.5,19.5 Z M8.5,8.5 L8.5,4.5 L19.5,4.5 L19.5,15.5 L15.5,15.5",
@@ -204,7 +205,7 @@ namespace Limpide {
     /// <summary>Passe tout le bureau du verre aux touches de clavier, sans rien rouvrir.</summary>
     public static void Habiller() { foreach (Window w in Application.Current.Windows) if (w.AllowsTransparency) w.SetValue(Touche.VerreProperty, !Config.I.Relief); Programme.ChaqueDock(d => d.Placer()); }
     /// <summary>L'ombre d'un panneau : dessinée autour pour le verre, qu'une ombre dessous salirait.</summary>
-    public static Plaque Porter(this Plaque p) { if (Config.I.Relief) { p.Ombre = 0; p.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 }; } else p.Ombre = 9; return p; }
+    public static Plaque Porter(this Plaque p) { if (Config.I.Relief) { p.Ombre = 0; p.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 }; } else { p.Ombre = 9; p.Epais = true; } return p; }
     /// <summary>Coins arrondis. Windows 11 les fait lui-même, bien lisses ; avant lui, ou sans carte graphique, on découpe la fenêtre.</summary>
     public static void Coins(Window w) {
       bool seul = Reglage.Windows11 && RenderCapability.Tier >> 16 > 0; int dl = 0, dh = 0;

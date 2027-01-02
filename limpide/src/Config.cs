@@ -20,6 +20,7 @@ namespace Limpide {
     [DataMember] public bool Accents = true;       // appui long sur une lettre
     [DataMember] public bool AltGlisser = true;    // déplacer une fenêtre de n'importe où
     [DataMember] public string Coins = CoinsDeDepart;      // haut gauche, haut droite, bas gauche, bas droite
+    [DataMember] public List<string> ConseilsNon = new List<string>();  // les applis qu'on ne veut plus se voir proposer
     [DataMember] public List<string> Coupees = new List<string>();      // les fonctions éteintes
     [DataMember] public bool Deguiser = true;      // les applis de Windows prennent l'allure de Limpide
     [DataMember] public List<string> Masquees = new List<string>();     // ni dans le Dock, ni dans la liste, ni dans la recherche
@@ -49,7 +50,7 @@ namespace Limpide {
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { SousFleche = new List<string>(); PetitesIcones = CentreNotifs = true; EcransTous = true; Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { ConseilsNon = new List<string>(); SousFleche = new List<string>(); PetitesIcones = CentreNotifs = true; EcransTous = true; Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
 
     const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
     public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }
@@ -63,7 +64,7 @@ namespace Limpide {
 
     public static Config Lire() {
       foreach (var f in new[] { Fichier, Fichier + ".avant" })
-        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { if (!c.DockAutoPose) c.DockAuto = c.DockAutoPose = true; c.avant = c.Theme; c.SousFleche = c.SousFleche ?? new List<string>(); c.Claviers = c.Claviers ?? new Dictionary<string, Clavier>(); c.Eveilles = c.Eveilles ?? new List<string>(); c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
+        try { using (var s = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(f)))) { var c = (Config)Json().ReadObject(s); if (c != null) { if (!c.DockAutoPose) c.DockAuto = c.DockAutoPose = true; c.ConseilsNon = c.ConseilsNon ?? new List<string>(); c.avant = c.Theme; c.SousFleche = c.SousFleche ?? new List<string>(); c.Claviers = c.Claviers ?? new Dictionary<string, Clavier>(); c.Eveilles = c.Eveilles ?? new List<string>(); c.Origines = c.Origines ?? new Dictionary<string, string>(); return c; } } } catch { }
       return new Config();
     }
     public static void Oublier() => _i = null;

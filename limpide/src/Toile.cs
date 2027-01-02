@@ -209,8 +209,8 @@ namespace Limpide {
 
   /// <summary>Un panneau en relief.</summary>
   public class Plaque : Border {
-    public int Ombre { get; set; } = 5;
-    protected override void OnRender(DrawingContext d) { double c = CornerRadius.TopLeft; if (c > 0 && Touche.EnVerre(this)) { Touche.Plaquer(d, RenderSize, c, Background, Ombre, Ombre >= 4); return; } Touche.Ombrer(d, RenderSize, c, Ombre); base.OnRender(d); Touche.Biseauter(d, RenderSize, c); }
+    public int Ombre { get; set; } = 5; public bool Epais;       // Epais : la tranche du verre se voit, pour le Dock et les panneaux
+    protected override void OnRender(DrawingContext d) { double c = CornerRadius.TopLeft; if (c > 0 && Touche.EnVerre(this)) { Touche.Plaquer(d, RenderSize, c, Background, Epais ? Ombre : Math.Min(Ombre, 2), Epais); return; } Touche.Ombrer(d, RenderSize, c, Ombre); base.OnRender(d); Touche.Biseauter(d, RenderSize, c); }
   }
 
   /// <summary>Une rainure creusée : fond des jauges, des curseurs et des interrupteurs.</summary>

@@ -88,6 +88,7 @@ namespace Limpide {
       int na = Demarrage.Lister().Count(x => x.Actif); Chiffre("Au démarrage", na.ToString(), na == 0 ? "rien ne se lance tout seul" : na == 1 ? "programme se lance tout seul" : "programmes se lancent tout seuls", -1, Rang("Démarrage"));
       s.Children.Add(g);
 
+      s.Children.Add(Conseils.Carte());
       var entete = new DockPanel { Margin = new Thickness(2, 22, 0, 9) }; var choix = new StackPanel { Orientation = Orientation.Horizontal }; DockPanel.SetDock(choix, Dock.Right); entete.Children.Add(choix); entete.Children.Add(UI.Texte("Ce qui consomme le plus", 14, "Texte", true)); s.Children.Add(entete);
       var place = new ContentControl { Focusable = false, MinHeight = 340 }; s.Children.Add(place);
       bool enCours = false;

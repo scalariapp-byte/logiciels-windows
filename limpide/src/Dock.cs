@@ -16,7 +16,7 @@ namespace Limpide {
     class Case { public string Id, Nom; public Grid Vue; public Touche Touche; public FrameworkElement Eclat; public bool Vu; public Border Point; public double Ech = 1, X = double.NaN; public bool Lance; public List<Fenetre> Fen = new List<Fenetre>(); public bool Epingle; public Aspiration.Mini Mini; public FrameworkElement Petite; public IntPtr H; public double Desc; public DateTime Appel; public Border Pastille; }
     const double Ecart = 4, Marge = 7, Bas = 7;
     public readonly Window F = UI.Calque(true); readonly Place place;
-    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4 }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
+    readonly Canvas toile = new Canvas { Background = null }; readonly Border fond = new Plaque { BorderThickness = new Thickness(1), Ombre = 4, Epais = true }.Arrondir(13), bulle = new Plaque { Ombre = 3, Padding = new Thickness(10, 4, 10, 5), BorderThickness = new Thickness(1), IsHitTestVisible = false, Visibility = Visibility.Collapsed }.Arrondir(7);
     readonly Border trait = new Border { Width = 1, IsHitTestVisible = false }; readonly TextBlock nomBulle = UI.Texte("", 13);
     readonly List<Case> cases = new List<Case>(); readonly DispatcherTimer souris = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
     double largeur, glisse; bool dedans, anime, menuOuvert, bouge; Case tenue; Point depart; DateTime horsDepuis = DateTime.Now; TimeSpan derniere;

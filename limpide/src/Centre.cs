@@ -60,7 +60,7 @@ namespace Limpide {
     void Poser(FrameworkElement e, double col, double y, double large, double haut) { e.Width = large * L + (large - 1) * E; e.Height = haut; Canvas.SetLeft(e, col * (L + E)); Canvas.SetTop(e, y); Touche.SetOrigine(e, new Point(Toile.Coeur.X - 170 + col * (L + E), Toile.Coeur.Y - 150 + y)); c.Children.Add(e); }
     static TextBlock Mot(string t, double taille, bool gras = false, double voile = 1) { var x = UI.Texte(t, taille, "Herite", gras); x.TextWrapping = TextWrapping.NoWrap; x.TextTrimming = TextTrimming.CharacterEllipsis; x.HorizontalAlignment = HorizontalAlignment.Center; x.Opacity = voile; return x; }
     Button Tuile(string ic, string nom, string detail, bool oui, Action a, double icone = 20) {
-      var s = new StackPanel(); var i = UI.Icone(ic, icone, "Herite"); i.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(i); var m = Mot(nom, 11); m.Margin = new Thickness(0, 7, 0, 0); s.Children.Add(m);
+      var s = new StackPanel(); var i = UI.Icone(ic, icone, "Herite"); i.HorizontalAlignment = HorizontalAlignment.Center; s.Children.Add(i); var m = Mot(nom, 11); m.TextWrapping = TextWrapping.Wrap; m.TextAlignment = TextAlignment.Center; m.LineHeight = 13; m.Margin = new Thickness(2, 6, 2, 0); s.Children.Add(m);
       var b = UI.Bouton(s, a, oui ? "ToucheClaire" : "Touche"); b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.ToolTip = string.IsNullOrEmpty(detail) ? nom : nom + " : " + detail; System.Windows.Automation.AutomationProperties.SetName(b, nom); return b;
     }
     Action Agir(Piece p) => async () => { if (p.Basculer == null) { Cacher(); p.Lancer?.Invoke(); return; } await p.Basculer(); if (!F.IsVisible) return; Dessiner(); Placer(); };
@@ -70,7 +70,7 @@ namespace Limpide {
       // En haut : le réseau, et ce qui joue
       var re = l.FirstOrDefault(p => p.Id == "reseau"); if (re != null) {
         l.Remove(re); var s = new StackPanel(); var d = new Grid { Width = 46, Height = 46, HorizontalAlignment = HorizontalAlignment.Center }; var o = new System.Windows.Shapes.Ellipse(); bool oui = re.Allume(); o.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, oui ? "Accent" : "Eteint"); d.Children.Add(o); d.Children.Add(UI.Icone(re.Dessin, 23, oui ? "SurAccent" : "Texte")); s.Children.Add(d);
-        var t = Mot(Wifi.Liste.FirstOrDefault(x => x.Relie)?.Nom ?? re.Nom, 13, true); t.Margin = new Thickness(6, 11, 6, 0); s.Children.Add(t); s.Children.Add(Mot(re.Detail(), 11.5, false, .7)); var b = UI.Bouton(s, Agir(re), "Touche"); b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, re.Nom); Poser(b, 0, y, 2, GRAND);
+        var t = Mot((Liaison.Type == "wifi" ? Wifi.Liste.FirstOrDefault(x => x.Relie)?.Nom : null) ?? re.Nom, 13, true); t.Margin = new Thickness(6, 11, 6, 0); s.Children.Add(t); s.Children.Add(Mot(re.Detail(), 11.5, false, .7)); var b = UI.Bouton(s, Agir(re), "Touche"); b.Padding = new Thickness(0); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, re.Nom); Poser(b, 0, y, 2, GRAND);
       }
       Musique(re == null ? 0 : 2, y, re == null ? 4 : 2, GRAND); y += GRAND + E;
       // Le son et la lumière, puis les boutons choisis autour

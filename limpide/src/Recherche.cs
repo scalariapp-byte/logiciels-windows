@@ -89,6 +89,7 @@ namespace Limpide {
       if (q != "") {
         if (Calcul.Essayer(brut, out var v)) { var r = Math.Round(v, 10).ToString("#,0.##########"); l.Add(new Trouve { Titre = r, Detail = "Entrée pour copier", Trace = "calcul", Note = 200, Ouvrir = () => { try { Clipboard.SetText(r); } catch { } } }); }
         l.AddRange(Masquees.Visibles.Select(a => (a, n: Applis.Note(a.Cle, q))).Where(x => x.n > 0).OrderByDescending(x => x.n).ThenBy(x => x.a.Nom.Length).Take(5).Select(x => new Trouve { Titre = x.a.Nom, Detail = "Application", IdIcone = x.a.Id, Note = x.n, Ouvrir = () => Applis.Lancer(x.a.Id) }));
+        if (q.Length > 2 && Fonctions.Active("Magasin")) l.AddRange(Rayons.Connus(brut).Where(p => q.Length > 3 || p.Cle == q).Where(p => !Masquees.Visibles.Any(a => Conseils.Plat(a.Nom).StartsWith(p.Cle))).Take(2).Select(p => new Trouve { Titre = p.Nom, Detail = "À installer, gratuit", Trace = "magasin", Note = p.Cle == Conseils.Plat(brut) ? 88 : 58, Ouvrir = () => Fonctions.Ouvrir("Magasin", p.Nom) }));       // l'appli qu'on cherche n'est pas là : on la propose
         if (q.Length > 1) {
           int N(string nom, string mots) => Math.Max(Applis.Note(Applis.Simplifier(nom), q) - 8, Applis.Note(mots, q) > 40 ? 60 : 0);
           l.AddRange(Ordres.Concat(Fonctions.Toutes.Where(f => f.Creer != null).Select(f => (nom: f.Nom, mots: f.Mots, ic: f.Ic, a: (Action)(() => Fonctions.Ouvrir(f.Id))))).Where(o => N(o.nom, o.mots) > 0 && !Fonctions.Toutes.Any(f => f.Groupe == "Applis" && o.nom.StartsWith(f.Nom == "Navigateur" ? "Navigat" : f.Nom) && !Fonctions.Active(f.Id))).Take(2).Select(o => new Trouve { Titre = o.nom, Detail = "Action", Trace = o.ic, Note = N(o.nom, o.mots), Ouvrir = o.a }));
@@ -173,9 +174,23 @@ namespace Limpide {
       champ.Text = ""; Filtrer(); defile.ScrollToTop();
       bool doux = !Config.I.Leger; if (doux) F.Opacity = 0; var ou = Moniteurs.Ici(); F.Show(); var e = ou.Taille; UI.Placer(F, ou, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); if (doux) UI.Animer(F, UIElement.OpacityProperty, 1, 140);
     }
+    /// <summary>Les premières tout de suite, le reste pendant que la grille apparaît : elle s'ouvre aussi vite avec cent applis.</summary>
     void Remplir() {
-      base_ = Applis.Toutes; grille.Children.Clear(); croixes.Clear();
-      foreach (var a in Masquees.Visibles) {
+      base_ = Applis.Toutes; grille.Children.Clear(); croixes.Clear(); var tous = Masquees.Visibles.ToList(); int fait = 0;
+      void Suite(int n) { if (fini) return; var l = tous.Skip(fait).Take(n).ToList(); fait += l.Count; Ajouter(l); if (champ.Text != "") Filtrer(); if (croix) { croix = false; Croix(true); } if (fait < tous.Count) F.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => Suite(8))); else Proposer(); }
+      Suite(24);
+    }
+    /// <summary>À la suite de tes applis : quelques-unes à installer, choisies pour ce PC.</summary>
+    async void Proposer() {
+      if (!Fonctions.Active("Magasin")) return; List<Conseils.Conseil> l; try { l = (await Conseils.Lire()).Where(c => !Magasin.La(c.P)).Take(4).ToList(); } catch (Exception e) { Journal.Note("conseils", e); return; } if (fini) return;
+      foreach (var co in l) { var p = co.P;
+        var s2 = new StackPanel(); var v = Magasin.Vignette(p, 78); v.Opacity = .8; s2.Children.Add(v); s2.Children.Add(new TextBlock { Text = p.Nom, Opacity = .55, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 9, 0, 0) }); var o = new TextBlock { Text = "Obtenir", FontSize = 11.5, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 0) }; o.SetResourceReference(TextBlock.ForegroundProperty, "Accent"); s2.Children.Add(o);
+        var b = UI.Bouton(s2, () => { if (croix || parti) return; Fermer(); Fonctions.Ouvrir("Magasin", p.Nom); }); b.Width = 128; b.Height = 142; b.Padding = new Thickness(8, 0, 8, 0); b.ToolTip = co.Pourquoi; b.Tag = new Appli { Id = "", Nom = p.Nom, Cle = Applis.Simplifier(p.Nom) }; System.Windows.Automation.AutomationProperties.SetName(b, "Obtenir " + p.Nom); grille.Children.Add(b);
+      }
+      if (champ.Text != "") Filtrer();
+    }
+    void Ajouter(List<Appli> l) {
+      foreach (var a in l) {
         FrameworkElement i; if (Deguise.Dessin(a.Id) is string de) i = UI.Icone(de, double.NaN, "Texte", 1.3); else { var im = new Image(); i = im; System.Windows.Media.RenderOptions.SetBitmapScalingMode(im, System.Windows.Media.BitmapScalingMode.HighQuality); Applis.Icone(a.Id, s => im.Source = s); }
         var s2 = new StackPanel(); int n = grille.Children.Count; var to = new Touche { Width = 78, Height = 78, Retrait = .02, Fil = i is Image ? .8 : .35, Child = i }; Touche.SetOrigine(to, new Point(Toile.Coeur.X - 390 + n % 10 * 78, n / 10 % 5 * 80)); s2.Children.Add(to); var nom = new TextBlock { Text = a.Nom, Opacity = .55, FontSize = 12.5, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxHeight = 34, Margin = new Thickness(0, 9, 0, 0) }; s2.Children.Add(nom);
         var b = UI.Bouton(s2, () => {            // le temps de voir la touche s'enfoncer

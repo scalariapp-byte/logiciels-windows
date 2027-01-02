@@ -56,8 +56,8 @@ namespace Limpide {
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, Margin = new Thickness(-5, 9, -5, 0) };
       foreach (var t in Theme.Tous) {
         var i = new Image { Stretch = Stretch.UniformToFill }; var c = new Border { Height = 84, CornerRadius = new CornerRadius(8), ClipToBounds = true, BorderThickness = new Thickness(EnPlace(t) ? 2 : 1), Child = i }; c.SetResourceReference(Border.BorderBrushProperty, EnPlace(t) ? "Accent" : "Bord");
-        // une à la fois, quand la page est déjà là : elle s'ouvre sans attendre les images
-        g.Dispatcher.BeginInvoke(new Action(() => { try { i.Source = Image(t, 320); } catch (Exception e) { Journal.Note("vignette", e); } }), System.Windows.Threading.DispatcherPriority.Background);
+        // une à la fois, à côté de l'interface : la page s'ouvre sans attendre les images
+        async void Peindre() { try { i.Source = await System.Threading.Tasks.Task.Run(() => { lock (Peints) return Image(t, 320); }); } catch (Exception e) { Journal.Note("vignette", e); } } Peindre();
         var b = UI.Bouton(c, () => { Config.I.FondAssorti = Config.I.FondAssorti && t == Theme.Actuel; Poser(t); refaire(); }); b.Padding = new Thickness(0); b.Margin = new Thickness(5); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.ToolTip = t.Nom; System.Windows.Automation.AutomationProperties.SetName(b, "Fond d'écran " + t.Nom); g.Children.Add(b);
       }
       s.Children.Add(g);
