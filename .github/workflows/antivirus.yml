@@ -22,9 +22,14 @@ jobs:
           Get-MpPreference | Format-List MAPSReporting, PUAProtection, CloudBlockLevel, ExclusionPath, DisableRealtimeMonitoring
           Set-MpPreference -PUAProtection Enabled -ErrorAction SilentlyContinue
           Get-MpPreference | Select-Object -ExpandProperty ExclusionPath -ErrorAction SilentlyContinue | ForEach-Object { Remove-MpPreference -ExclusionPath $_ -ErrorAction SilentlyContinue }
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -CloudBlockLevel High -CloudExtendedTimeout 50 -ErrorAction Continue
+          Get-MpPreference | Format-List MAPSReporting, PUAProtection, CloudBlockLevel, ExclusionPath
+          & $mp -ValidateMapsConnection | Select-Object -Last 2
           $d = "$env:USERPROFILE\scan"; New-Item -ItemType Directory -Force $d | Out-Null
-          foreach ($h in (git log --format=%h -14 -- limpide/Limpide.zip)) {
-            cmd /c "git show ${h}:limpide/Limpide.zip > $d\$h.zip"; "=== $h $(git log -1 --format=%s $h)"; & $mp -Scan -ScanType 3 -File "$d\$h.zip" -DisableRemediation | Where-Object { $_ -match 'Threat|found|ERR|fail' }
-          }
-          Get-MpThreatDetection -ErrorAction SilentlyContinue | Format-List ThreatID, Resources, InitialDetectionTime
+          $t = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'; [IO.File]::WriteAllText("$d\temoin.com", $t)
+          "=== temoin"; & $mp -Scan -ScanType 3 -File "$d\temoin.com" -DisableRemediation
+          Expand-Archive limpide/Limpide.zip "$d\x"; "=== exe"; & $mp -Scan -ScanType 3 -File "$d\x\Limpide.exe" -DisableRemediation
+          "=== temps reel"; Set-MpPreference -DisableRealtimeMonitoring $false; Start-Sleep 8; "actif : $((Get-MpComputerStatus).RealTimeProtectionEnabled)"
+          Expand-Archive limpide/Limpide.zip "$d\y"; Set-Content "$d\y\Limpide.exe" -Stream Zone.Identifier "[ZoneTransfer]`nZoneId=3"; $env:LIMPIDE_ESSAI = '1'; try { $p = Start-Process "$d\y\Limpide.exe" '--portable --discret' -PassThru; Start-Sleep 25; "lance : $(-not $p.HasExited)" } catch { "REFUS : $_" }
+          "present : $(Test-Path "$d\y\Limpide.exe")"
           Get-MpThreat -ErrorAction SilentlyContinue | Format-List ThreatName, SeverityID, Resources
