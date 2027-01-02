@@ -170,6 +170,7 @@ namespace Limpide {
     }
 
     // Créés à la demande et jetés après usage : cachés, ils garderaient une image de tout l'écran.
+    public static void FermerRecherche() => recherche?.Fermer();
     public static void OuvrirRecherche() { if (recherche != null) { recherche.Fermer(); return; } if (barre == null) return; recherche = new Recherche(() => { recherche = null; Memoire.Alleger(); }); recherche.Montrer(); }
     /// <summary>Sous l'heure : notre centre de notifications, ou celui de Windows si le nôtre est coupé.</summary>
     public static void OuvrirVolet() { if (Config.I.CentreNotifs) volet?.Basculer(); else Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41)); }

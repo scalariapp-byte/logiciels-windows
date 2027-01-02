@@ -67,9 +67,9 @@ namespace Limpide {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
 
     static readonly Proc garde = Ecouter; static IntPtr fenetre, vraie; static Thread fil; static uint creee; static volatile bool voulu; static ushort classe;
-    static readonly List<PetiteIcone> toutes = new List<PetiteIcone>(); static Dispatcher ici; static int prevu;
+    static readonly List<PetiteIcone> toutes = new List<PetiteIcone>(); static readonly HashSet<IntPtr> redemandees = new HashSet<IntPtr>(); static Dispatcher ici; static int prevu;
     public static event Action Change;
-    /// <summary>Celles à montrer, dans l'ordre d'arrivée. Une par programme : un programme relancé ne s'affiche pas en double.</summary>
+    /// <summary>Celles à montrer, dans l'ordre d'arrivée.</summary>
     public static List<PetiteIcone> Liste { get { lock (toutes) return toutes.Where(i => !i.Cachee && i.Image != null).ToList(); } }
     public static int Ecoute => fenetre == IntPtr.Zero ? 0 : 1;
 
@@ -103,7 +103,9 @@ namespace Limpide {
         var c = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); int quoi = (int)c.Quoi; var o = new byte[c.Taille > 0 && c.Taille < 4096 && quoi != 0 ? c.Taille : 0]; if (o.Length > 0) Marshal.Copy(c.Ou, o, 0, o.Length);
         if (quoi == 3 && Place(o) is int ou) return (IntPtr)ou;
         bool dit = Transmettre(m, w, l, out var r); if (quoi != 1) return r; var a = Avis.Lire(o); if (a == null) return r;
-        bool change; lock (toutes) change = Noter(toutes, a, Image); if (change) Prevenir(); return a.Quoi == 0 || !dit ? (IntPtr)1 : r;       // déjà connue de Windows, qui répond non : pour le programme, c'est oui
+        bool change, muette; lock (toutes) { change = Noter(toutes, a, Image); muette = a.Quoi == 1 && toutes.Any(i => i.H == a.H && i.Id == a.Id && i.Message == 0); } if (change) Prevenir();
+        if (muette && redemandees.Add(a.H)) Natif.PostMessage(a.H, creee, IntPtr.Zero, IntPtr.Zero);       // son arrivée nous a échappé, on ne saurait pas lui rendre les clics : qu'il la refasse, une seule fois
+        return a.Quoi == 0 || !dit ? (IntPtr)1 : r;       // déjà connue de Windows, qui répond non : pour le programme, c'est oui
       } catch (Exception e) { Journal.Note("petite icône", e); return IntPtr.Zero; }
     }
     static bool Transmettre(uint m, IntPtr w, IntPtr l, out IntPtr r) { r = IntPtr.Zero; if (!Natif.IsWindow(vraie)) vraie = DeWindows; return vraie != IntPtr.Zero && Envoyer(vraie, m, w, l, 2, 4000, out r) != IntPtr.Zero; }

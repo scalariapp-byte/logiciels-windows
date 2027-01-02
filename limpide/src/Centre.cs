@@ -56,7 +56,7 @@ namespace Limpide {
 
     public void Basculer() {
       if (F.IsVisible || (DateTime.Now - ferme).TotalMilliseconds < 250) { if (F.IsVisible) Cacher(); return; }
-      var s = new StackPanel { Width = 316 };
+      var s = new StackPanel { Width = 360 };
       int rang = 0;
       Button Tuile(string ic, string t, string d, bool on, Action a) {
         var i = UI.Icone(ic, 20, "Herite"); var x = new StackPanel { Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; x.Children.Add(UI.Texte(t, 13, "Herite", true)); var de = UI.Texte(d, 11.5, "Herite"); de.Opacity = .7; x.Children.Add(de);
@@ -80,7 +80,7 @@ namespace Limpide {
       var fond = new Plaque { Ombre = 0, Padding = new Thickness(8), Child = s, BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 4, 14, 20), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Direction = 270, Opacity = .3 } };
       fond.Arrondir(13); fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond; F.Show();
-      var ou = Moniteurs.Ici(); var e = ou.Taille; UI.Placer(F, ou, e.Width - 392, Barre.Hauteur + 2, 392, Math.Min(e.Height - Barre.Hauteur - 10, 180 + 64 * Math.Max(6, (g.Children.Count + 1) / 2)));
+      var ou = Moniteurs.Ici(); var e = ou.Taille; UI.Placer(F, ou, e.Width - 408, Barre.Hauteur + 2, 408, Math.Min(e.Height - Barre.Hauteur - 10, 180 + 64 * Math.Max(6, (g.Children.Count + 1) / 2)));
       F.Activate();
       Task.Run(() => Lumiere.Lire()).ContinueWith(t => { if (t.Result >= 0 && F.Content == fond) { // écriture différée : WMI est lent, on n'envoie que la dernière valeur
         int but = t.Result; var d = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; d.Tick += (x, y) => { d.Stop(); int v = but; Task.Run(() => Lumiere.Mettre(v)); };

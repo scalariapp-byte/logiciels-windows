@@ -16,7 +16,7 @@ namespace Limpide {
   /// <summary>La recherche : applis, fichiers, réglages, calculs, web.</summary>
   class Recherche {
     readonly Window F = UI.Calque(false); readonly TextBox champ = new TextBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, FontSize = 21, VerticalContentAlignment = VerticalAlignment.Center, FocusVisualStyle = null, MaxLength = 200 };
-    readonly TextBlock vide = UI.Texte("Rechercher une appli, un fichier, un réglage…", 21, "Gris"); readonly ListBox liste = new ListBox { BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(8, 0, 8, 8), Visibility = Visibility.Collapsed };
+    readonly TextBlock vide = UI.Texte("Rechercher une appli, un fichier, un réglage…", 21, "Gris"); readonly ListBox liste = new ListBox { FocusVisualStyle = null, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(8, 0, 8, 8), Visibility = Visibility.Collapsed };
     readonly DispatcherTimer attente = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) }; int tour; List<Trouve> directs = new List<Trouve>();
 
     static readonly (string nom, string mots, string uri)[] Pages = {

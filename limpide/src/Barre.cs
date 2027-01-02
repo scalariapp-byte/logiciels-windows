@@ -88,6 +88,7 @@ namespace Limpide {
     }
 
     void Derouler(Button b, ContextMenu m) {
+      Programme.FermerRecherche();       // sinon le menu s'ouvrait dessous, et se refermait avec elle
       Natif.SetForegroundWindow(UI.Poignee(F));        // sans ça, un clic ailleurs ne refermerait pas le menu
       m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
     }

@@ -77,7 +77,7 @@ namespace Limpide {
     public static Toile Fondue(double x, double y, double opacite, double echelle, double portee, double coin = 0) {
       var m = new RadialGradientBrush { Center = new Point(x, y), GradientOrigin = new Point(x, y), RadiusX = portee, RadiusY = portee * 1.6 };
       m.GradientStops.Add(new GradientStop(Colors.White, 0)); m.GradientStops.Add(new GradientStop(Color.FromArgb(0x70, 255, 255, 255), .5)); m.GradientStops.Add(new GradientStop(Colors.Transparent, 1)); m.Freeze();
-      return new Toile { Centre = new Point(x, y), Force = opacite * (Theme.Actuel.Image ? 1 : .6), Echelle = echelle, Coin = coin, OpacityMask = m };
+      return new Toile { Centre = new Point(x, y), Force = opacite * (!Theme.Actuel.Image ? .6 : Theme.Actuel.Clair ? .5 : 1), Echelle = echelle, Coin = coin, OpacityMask = m };
     }
     /// <summary>Pose la toile derrière un contenu.</summary>
     public static Grid Derriere(UIElement contenu, Toile t) { var g = new Grid(); g.Children.Add(t); g.Children.Add(contenu); return g; }

@@ -143,7 +143,7 @@ namespace Limpide {
   sealed partial class Fichiers : Window {
     public static readonly List<Fichiers> Ouvertes = new List<Fichiers>();
     string dossier; readonly List<string> passe = new List<string>(); int ou = -1; List<Element> tout = new List<Element>(), vus = new List<Element>(); int tri; bool envers, caches; CancellationTokenSource stop = new CancellationTokenSource(); bool resultats; int tour;
-    readonly ListBox liste = new ListBox { BorderThickness = new Thickness(0), Background = Brushes.Transparent, SelectionMode = SelectionMode.Extended, Margin = new Thickness(8, 0, 4, 0), AllowDrop = true };
+    readonly ListBox liste = new ListBox { FocusVisualStyle = null, BorderThickness = new Thickness(0), Background = Brushes.Transparent, SelectionMode = SelectionMode.Extended, Margin = new Thickness(8, 0, 4, 0), AllowDrop = true };
     readonly StackPanel cotes = new StackPanel { Margin = new Thickness(10, 12, 10, 10) }, fil = new StackPanel { Orientation = Orientation.Horizontal }; readonly TextBox saisie = Champ("Chemin"), cherche = Champ("Rechercher ici"); readonly TextBlock etat = UI.Texte("", 12, "Gris"), vide = UI.Texte("", 14, "Gris");
     readonly Button[] colonnes = new Button[3]; Button avant, arriere, monter; readonly Canvas dessus = new Canvas(); TextBox renomme;
     FileSystemWatcher garde; readonly DispatcherTimer bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) }, filtre = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
