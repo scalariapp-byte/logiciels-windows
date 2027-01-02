@@ -27,6 +27,7 @@ namespace Limpide {
       A("Fichiers", "Fichiers", "dossier", "L'explorateur léger de Limpide.", "", null, () => Programme.OuvrirFichiers()),
       A("Navigateur", "Navigateur", "monde", "Le navigateur qui bloque pubs et pistage.", "", null, () => Programme.OuvrirNavigateur()),
       A("Meteo", "Météo", "eclaircie", "Le temps qu'il fait et les prévisions.", "", null, () => Programme.OuvrirMeteo()),
+      A("Taches", "Tâches", "taches", "Voir ce qui ralentit et l'arrêter, même quand le PC rame. Ctrl + Maj + Échap.", "gestionnaire taches processus lent rame bloque forcer quitter processeur memoire", null, Taches.Ouvrir),
       A("Parametres", "Paramètres", "reglages", "Tous les réglages de Windows au même endroit.", "", null, () => Programme.OuvrirParametres()),
       A("Entretien", "Entretien", "sante", "Trouver et réparer les problèmes, alléger, nettoyer.", "", null, () => Programme.OuvrirPrincipal("Problèmes")),
       A("Recopie", "Recopie", "recopie", "L'écran de l'iPhone sur ce PC.", "", null, () => Programme.OuvrirPrincipal("Recopie")),

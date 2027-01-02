@@ -100,7 +100,7 @@ namespace Limpide {
       m.Items.Add(new Separator());
       A("Toutes les applications", Programme.OuvrirLanceur);
       A("Vue de toutes les fenêtres", () => Natif.Touches(0x5B, 0x09), "Win+Tab");
-      A("Forcer à quitter…", () => Systeme("taskmgr.exe", ""), "Ctrl+Maj+Échap");
+      A("Forcer à quitter…", Taches.Ouvrir, "Ctrl+Maj+Échap");
       m.Items.Add(new Separator());
       m.Items.Add(new MenuItem { Header = "Empêcher la veille", IsChecked = Eveil.Actif }); ((MenuItem)m.Items[m.Items.Count - 1]).Click += (s, e) => Eveil.Mettre(!Eveil.Actif);
       A("Verrouiller", () => Natif.LockWorkStation(), "Win+L");

@@ -17,9 +17,11 @@ namespace Limpide {
     [STAThread]
     static int Main(string[] a) {
       if (a.Length > 1 && a[0] == "--gardien") {
-        var h = OpenProcess(0x100000, false, uint.Parse(a[1])); if (h != IntPtr.Zero) { SetProcessWorkingSetSize(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); WaitForSingleObject(h, 0xFFFFFFFF); CloseHandle(h); }
-        Reparer(); return 0;
+        if (a.Length > 3) Taches.Garder(a[2] == "oui", a[3]); var h = OpenProcess(0x100000, false, uint.Parse(a[1])); if (h != IntPtr.Zero) { SetProcessWorkingSetSize(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); WaitForSingleObject(h, 0xFFFFFFFF); CloseHandle(h); }
+        Reparer(); if (a.Length > 3) Taches.Attendre(); return 0;
       }
+      if (a.Length > 0 && a[0] == "--taches") return Taches.Seule(a.Length > 1 ? a[1] : null);
+      if (typeof(Entree).Assembly.GetName().Name == "Taches") return Taches.Seule(null);
       return Fin.Sortir(Programme.Lancer(a));
     }
     [MethodImpl(MethodImplOptions.NoInlining)] static void Reparer() => BarreWindows.Reparer();

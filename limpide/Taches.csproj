@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Taches</AssemblyName>
+    <ApplicationIcon>icones/Taches.ico</ApplicationIcon>
+    <Product>Tâches</Product>
+    <Description>Tâches</Description>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="icones/Taches.png" Link="limpide.png" /></ItemGroup>
+  <Import Project="Commun.props" />
+</Project>

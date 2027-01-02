@@ -68,6 +68,8 @@
 
 <p align="center">Écris « filmer mon écran » ou « mots de passe ». <b>Magasin</b> cherche dans le Microsoft Store et sur GitHub, écarte les projets abandonnés, les copies et ce qui n'est pas fait pour Windows, puis installe en un clic.</p>
 
+<p align="center"><b>Ctrl + Maj + Échap</b> ouvre <b>Tâches</b>, même quand le PC rame : ce qui bloque est nommé, et tu le mets en pause ou tu l'arrêtes. La fenêtre est prête d'avance, dans un petit programme à part qui passe avant les autres.</p>
+
 <h3 align="center">Désinstaller, comme sur Mac</h3>
 
 <p align="center">Glisse une appli du Dock sur la corbeille, ou reste appuyé dans la liste des applis : une croix apparaît. Limpide demande ton accord, lance le désinstalleur à ta place, et vérifie que l'appli est bien partie.</p>

@@ -51,7 +51,7 @@ namespace Limpide {
 
     /// <summary>Lance un second Limpide, invisible, qui attend la fin du premier pour rendre la barre.</summary>
     public static void LancerGardien() {
-      try { Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--gardien " + Process.GetCurrentProcess().Id) { UseShellExecute = false }); }
+      try { Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, "--gardien " + Process.GetCurrentProcess().Id + " " + Taches.Ordre) { UseShellExecute = false }); }
       catch (Exception e) { Journal.Note("gardien", e); }
     }
 

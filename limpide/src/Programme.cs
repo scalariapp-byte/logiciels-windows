@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   static class Programme {
     /// <summary>Navigateur.exe, Meteo.exe et Fichiers.exe : une seule de nos applis, sans le bureau et sans rien installer. Null dans Limpide.exe.</summary>
-    public static readonly string[] Noms = { "Navigateur", "Meteo", "Fichiers", "Parametres", "Entretien", "Recopie", "Envoi", "Captures", "Agenda", "Apercu", "Sauvegarde", "Piles", "Concentration", "Raccourcis", "Magasin" };
+    public static readonly string[] Noms = { "Navigateur", "Meteo", "Fichiers", "Parametres", "Entretien", "Recopie", "Envoi", "Captures", "Agenda", "Apercu", "Sauvegarde", "Piles", "Concentration", "Raccourcis", "Magasin", "Taches" };
     public static readonly string Seul = Noms.FirstOrDefault(x => x == typeof(Programme).Assembly.GetName().Name);
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
@@ -59,7 +59,7 @@ namespace Limpide {
     public static bool DemanderSeul(string appli, string quoi) => Demander("Seul", appli, quoi);
     static readonly List<object> ecoutes = new List<object>();
     static void Attendre(string qui, string appli) { var e = new EventWaitHandle(false, EventResetMode.AutoReset, "Limpide." + qui + "." + appli); ecoutes.Add(e); ecoutes.Add(ThreadPool.RegisterWaitForSingleObject(e, (s, t) => app.Dispatcher.BeginInvoke(new Action(() => { var q = ""; try { q = System.IO.File.ReadAllText(Mot(appli)); System.IO.File.Delete(Mot(appli)); } catch { } OuvrirAppli(appli, q); })), null, -1, false)); }
-    static void OuvrirAppli(string appli, string quoi) { if (Fonctions.ParId(appli)?.Creer != null) Fonctions.Ouvrir(appli, quoi); else if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Entretien") OuvrirPrincipal(Seul == null ? "Problèmes" : null); else if (appli == "Recopie") OuvrirPrincipal("Recopie"); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
+    static void OuvrirAppli(string appli, string quoi) { if (Fonctions.ParId(appli)?.Creer != null) Fonctions.Ouvrir(appli, quoi); else if (appli == "Meteo") OuvrirMeteo(); else if (appli == "Parametres") OuvrirParametres(quoi); else if (appli == "Entretien") OuvrirPrincipal(Seul == null ? "Problèmes" : null); else if (appli == "Recopie") OuvrirPrincipal("Recopie"); else if (appli == "Taches") Taches.Ouvrir(); else if (appli == "Fichiers") OuvrirFichiers(System.IO.Directory.Exists(quoi) ? quoi : null, true); else OuvrirNavigateur(ParDefaut.Lien(quoi), Navigateurs.Count == 0 || string.IsNullOrWhiteSpace(quoi)); }
     static int LancerSeul(string[] a) {
       Installation.Portable = true; var quoi = a.FirstOrDefault(x => !x.StartsWith("--")); if (Demander("Seul", Seul, quoi) || Demander("App", Seul, quoi)) return 0;
       unique = new Mutex(true, "Limpide.Seul." + Seul + ".Instance"); Habiller(); Attendre("Seul", Seul); if (Seul == "Fichiers" || Seul == "Parametres" || Seul == "Entretien" || Seul == "Raccourcis" || Seul == "Magasin") Applis.Demarrer(false); if (Seul == "Entretien" || Seul == "Recopie") Fenetres.Suivre(); if (Seul == "Navigateur") ParDefaut.Suivre(); Maj.Veiller(); app.Startup += (s, e) => OuvrirAppli(Seul, quoi); app.Run(); GC.KeepAlive(unique); return 0;
@@ -164,7 +164,7 @@ namespace Limpide {
     /// <summary>Ce qui attend en silence : la touche de capture, les rappels. Rien ne tourne pour une fonction coupée.</summary>
     public static void Veilleurs() {
       bool b = barre != null; Memo.Veiller((b || Seul == "Agenda" || Fonctions.Ouvertes.Any(x => x.Id == "Agenda")) && Fonctions.Active("Agenda"));
-      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Repos.Veiller(b); Memoire.Veiller(b); Notifs.Veiller(b && Config.I.CentreNotifs); if (b && Config.I.PetitesIcones) Plateau.Commencer(); else Plateau.Finir(); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
+      bool V(string id) => (b || Seul == id || Fonctions.Ouvertes.Any(x => x.Id == id)) && Fonctions.Active(id); Repos.Veiller(b); Memoire.Veiller(b); Notifs.Veiller(b && Config.I.CentreNotifs); if (b && Config.I.PetitesIcones) Plateau.Commencer(); else Plateau.Finir(); Rangement.Veiller(V("Piles")); Calme.Veiller(V("Concentration")); Copies.Veiller(V("Sauvegarde")); Taches.Regler(); if (messages == null) return; Natif.UnregisterHotKey(messages.Handle, 4); ToucheCapture = null; if (!b) return; barre.Horloge();
       if (Fonctions.Active("Captures")) foreach (var r in new[] { ("Impr. écran", 0u), ("Ctrl + Impr. écran", 2u) }) if (Natif.RegisterHotKey(messages.Handle, 4, r.Item2 | 0x4000, 0x2C)) { ToucheCapture = r.Item1; break; }
       Aspiration.Noter("touche de capture : " + (ToucheCapture ?? "aucune"));
     }

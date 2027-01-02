@@ -87,11 +87,14 @@ namespace Limpide {
       foreach (var x in Tous) x.Oublier(); var t = Actuel; var encre = t.Peinte == null ? null : t.Peinte[5];
       if (encre == null || encre == t.Normale[5]) SurTouche.Clear(); else { var c = Teinte.C(encre); SurTouche["Texte"] = Uni(encre); SurTouche["Gris"] = Uni(Teinte.S(Color.FromArgb(0xDC, c.R, c.G, c.B))); }
       foreach (Window w in Application.Current.Windows) Redessiner(w);
+      if (Programme.Seul == null) Taches.Regler();
     }
     /// <summary>L'encre des touches quand leur couleur a été changée. Posée sur chaque touche, à la place de celle du thème.</summary>
     public static readonly ResourceDictionary SurTouche = new ResourceDictionary();
     /// <summary>Ce que l'utilisateur a choisi pour les touches de ce thème ; null = comme dessiné.</summary>
     internal Clavier Reglee => Config.I.Claviers.TryGetValue(Id, out var c) ? c : null;
+    /// <summary>Les couleurs de ses touches, avec le choix de l'utilisateur.</summary>
+    public string[] Encres => Peinte ?? Normale;
     string[] peinte; bool lue; string[] Peinte { get { if (!lue) { lue = true; peinte = Teinte.Peindre(Normale, Reglee); } return peinte; } }
     void Oublier() { lue = false; peinte = null; normale = choisie = null; lumiere = null; petite.SetTarget(null); if (this == Actuel || idTouches == Id) idTouches = null; }
     /// <summary>Le choix du thème, pour les applis ouvertes sans Limpide.</summary>
