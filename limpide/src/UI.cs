@@ -195,6 +195,16 @@ namespace Limpide {
       w.SourceInitialized += (s, e) => { var h = Poignee(w); Natif.SetWindowLong(h, -20, Natif.GetWindowLong(h, -20) | 0x80 | (inerte ? 0x08000000 : 0)); };
       return w;
     }
+    /// <summary>Coins arrondis. Windows 11 les fait lui-même, bien lisses ; avant lui, ou sans carte graphique, on découpe la fenêtre.</summary>
+    public static void Coins(Window w) {
+      bool seul = Reglage.Windows11 && RenderCapability.Tier >> 16 > 0; int dl = 0, dh = 0;
+      void Couper() {
+        var h = Poignee(w); if (h == IntPtr.Zero || w.WindowState == WindowState.Minimized) return; if (w.WindowState == WindowState.Maximized) { if (dl != -1) Natif.SetWindowRgn(h, IntPtr.Zero, true); dl = -1; return; }
+        Natif.GetWindowRect(h, out var r); int x = r.Right - r.Left, y = r.Bottom - r.Top; if (x == dl && y == dh) return; dl = x; dh = y; int c = (int)Math.Round(20 * VisualTreeHelper.GetDpi(w).DpiScaleX); Natif.SetWindowRgn(h, Natif.CreateRoundRectRgn(0, 0, x + 1, y + 1, c, c), true);       // Windows garde la découpe, il la libère lui-même
+      }
+      w.SourceInitialized += (s, e) => { if (seul) { int v = 2; try { Natif.DwmSetWindowAttribute(Poignee(w), 33, ref v, 4); } catch { } } else Couper(); };
+      if (!seul) { w.SizeChanged += (s, e) => Couper(); w.StateChanged += (s, e) => w.Dispatcher.BeginInvoke(new Action(Couper)); w.ContentRendered += (s, e) => { dl = 0; Couper(); }; }
+    }
     public static IntPtr Poignee(Window w) => new WindowInteropHelper(w).Handle;
 
     /// <summary>Place une fenêtre en coordonnées de l'écran principal (unités à 100 %).</summary>

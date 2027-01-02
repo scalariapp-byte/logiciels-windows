@@ -159,7 +159,7 @@ namespace Limpide {
       if (Ouvertes.Count > 0) { Left = Ouvertes.Last().Left + 28; Top = Ouvertes.Last().Top + 28; }
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
       WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 48, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
-      SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } };
+      UI.Coins(this);
       Ouvertes.Add(this); Closed += (s, e) => { Ouvertes.Remove(this); garde?.Dispose(); stop.Cancel(); bientot.Stop(); filtre.Stop(); tout = vus = null; liste.ItemsSource = null; if (Ouvertes.Count == 0) Disque.Oublier(); Programme.FichiersFermes(); Memoire.Alleger(); };
       StateChanged += (s, e) => { if (WindowState == WindowState.Minimized) Memoire.Alleger(); };
 

@@ -31,7 +31,7 @@ namespace Limpide {
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
       WindowStyle = WindowStyle.None;
       WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 44, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
-      SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } };
+      UI.Coins(this);
       var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(226) }); g.ColumnDefinitions.Add(new ColumnDefinition());
       UI.Borner(this); StateChanged += (s, e) => g.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
       var flanc = new Border(); flanc.SetResourceReference(Border.BackgroundProperty, "Flanc");

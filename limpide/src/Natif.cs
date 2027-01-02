@@ -65,6 +65,7 @@ namespace Limpide {
     [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr h, uint a);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT v, int t);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int t);
+    [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr h, IntPtr r, bool redessiner); [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int x, int y, int x2, int y2, int l, int h);
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
     [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref MEMOIRE m);
     [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out ENERGIE e);

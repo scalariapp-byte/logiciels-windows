@@ -32,7 +32,7 @@ namespace Limpide {
     public Navigateur(string url, bool prive = false, Profil qui = null) {
       this.prive = prive; profil = qui ?? Profils.I.Courant; if (!prive) Profils.I.Dernier = profil.Cle; Title = "Navigateur"; Width = 1120; Height = 740; MinWidth = 560; MinHeight = 360; FontFamily = UI.Police; UseLayoutRounding = true; Icon = Programme.Logo; WindowStartupLocation = Ouvertes.Count == 0 ? WindowStartupLocation.CenterScreen : WindowStartupLocation.Manual; if (Ouvertes.Count > 0) { Left = Ouvertes.Last().Left + 28; Top = Ouvertes.Last().Top + 28; }
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte"); WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 42, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(0, 0, 0, 1), ResizeBorderThickness = new Thickness(6), UseAeroCaptionButtons = false });
-      SourceInitialized += (s, e) => { int v = 2; try { Natif.DwmSetWindowAttribute(UI.Poignee(this), 33, ref v, 4); } catch { } }; Ouvertes.Add(this);
+      UI.Coins(this); Ouvertes.Add(this);
 
       haut = new DockPanel { Height = 42, Margin = new Thickness(12, 6, 10, 0) }; var feux = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0) }; foreach (var b in Principal.Feux(this)) feux.Children.Add(b); haut.Children.Add(feux);
       if (prive) { var p = UI.Texte("Privé", 12.5, "Gris", true); p.Margin = new Thickness(0, 0, 10, 0); haut.Children.Add(p); }
