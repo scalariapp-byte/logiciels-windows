@@ -59,7 +59,7 @@ namespace Limpide {
       switch (code) {
         case 5: return "Cet appareil refuse l'accès à ce dossier."; case 86: case 1326: case 1327: case 1331: return "Le nom ou le mot de passe n'est pas bon."; case 2: case 3: return "Ce dossier n'existe plus sur l'appareil.";
         case 1272: return "Windows refuse les partages sans mot de passe. Mets un mot de passe au partage sur l'appareil, puis réessaie."; case 384: return "Cet appareil partage ses fichiers avec une méthode trop ancienne (SMB 1), que Windows refuse. Mets son logiciel de partage à jour.";
-        case 67: return "L'appareil répond, mais ce partage n'existe plus."; default: return "Cet appareil ne répond pas. Vérifie qu'il est allumé et sur le même réseau.";
+        case 67: return "Appareil ou partage introuvable. Vérifie que l'appareil est allumé, puis réessaie."; default: return "Cet appareil ne répond pas. Vérifie qu'il est allumé et sur le même réseau.";
       }
     }
 
