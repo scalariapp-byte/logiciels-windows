@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -33,7 +33,8 @@ namespace Limpide {
       }; t.Start();
     }
     bool Lire(out Natif.MONITORINFO i) { i = new Natif.MONITORINFO { cbSize = Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; return Natif.GetMonitorInfo(ecran().M, ref i); }
-    void Fixer(Natif.RECT r, int ou) { if (bord == 1) r.Top = ou; else r.Bottom = ou; var p = Marshal.AllocHGlobal(16); try { Marshal.StructureToPtr(r, p, false); Natif.SystemParametersInfo(0x2F, 0, p, 2); } finally { Marshal.FreeHGlobal(p); } }
+    /// <summary>Sans prévenir personne : l'Explorateur, averti, recalculerait tout et annulerait aussitôt.</summary>
+    void Fixer(Natif.RECT r, int ou) { if (bord == 1) r.Top = ou; else r.Bottom = ou; var p = Marshal.AllocHGlobal(16); try { Marshal.StructureToPtr(r, p, false); Natif.SystemParametersInfo(0x2F, 0, p, 0); } finally { Marshal.FreeHGlobal(p); } }
     /// <summary>Windows tient-il compte de notre barre du haut ?</summary>
     public static bool HautPris { get { var p = Marshal.AllocHGlobal(16); try { return !Natif.SystemParametersInfo(0x30, 0, p, 0) || Marshal.ReadInt32(p, 4) > 0; } finally { Marshal.FreeHGlobal(p); } } }
     public void Liberer() { t?.Stop(); if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; if (forcee) { forcee = false; if (Lire(out var i)) Fixer(i.rcWork, bord == 1 ? i.rcMonitor.Top : i.rcMonitor.Bottom); } }
