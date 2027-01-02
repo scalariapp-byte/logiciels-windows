@@ -22,6 +22,8 @@ namespace Limpide {
       d.rc = r;
       Natif.SHAppBarMessage(3, ref d);
     }
+    /// <summary>Windows tient-il compte de notre barre du haut ?</summary>
+    public static bool HautPris { get { var p = Marshal.AllocHGlobal(16); try { return !Natif.SystemParametersInfo(0x30, 0, p, 0) || Marshal.ReadInt32(p, 4) > 0; } finally { Marshal.FreeHGlobal(p); } } }
     public void Liberer() { if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; }
     public void Refaire() { pose = false; Reserver(epaisseur); }     // l'Explorateur a redémarré et nous a oubliés
 

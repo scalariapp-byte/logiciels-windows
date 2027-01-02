@@ -95,9 +95,14 @@ namespace Limpide {
       var e = new EventWaitHandle(false, EventResetMode.AutoReset, nom);
       new Thread(() => { while (true) { e.WaitOne(); app.Dispatcher.BeginInvoke(a); } }) { IsBackground = true }.Start();
     }
+    /// <summary>L'Explorateur vient de redémarrer : on reprend nos bandes. Il est parfois trop occupé pour nous entendre, alors on vérifie. Les petites icônes ne reviennent qu'après.</summary>
+    static void Revenir(int fois) {
+      BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); foreach (var x in annexes) { x.barre.Refaire(); x.dock.Refaire(); }
+      var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; bool tenue = Place.HautPris; if (!tenue) Aspiration.Noter("Explorateur revenu : place non prise, essai " + fois); if (!tenue && fois < 6) Revenir(fois + 1); else if (Config.I.PetitesIcones) Plateau.Commencer(); }; t.Start();
+    }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
       if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
-      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; if (Config.I.PetitesIcones) Plateau.Commencer(); BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); foreach (var x in annexes) { x.barre.Refaire(); x.dock.Refaire(); } }; t.Start(); }
+      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre != null) Revenir(1); }; t.Start(); }
       else if (m == coque && barre != null && (int)((long)w & 0xFFFF) == 0x8006) Fenetres.Appeler(l);
       return IntPtr.Zero;
     }

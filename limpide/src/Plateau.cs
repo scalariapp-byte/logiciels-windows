@@ -102,13 +102,13 @@ namespace Limpide {
         if (m != 0x4A) return m >= 0x400 && m != creee && Transmettre(m, w, l, out var autre) ? autre : Defaut(h, m, w, l);
         var c = (COPIE)Marshal.PtrToStructure(l, typeof(COPIE)); int quoi = (int)c.Quoi; var o = new byte[c.Taille > 0 && c.Taille < 4096 && quoi != 0 ? c.Taille : 0]; if (o.Length > 0) Marshal.Copy(c.Ou, o, 0, o.Length);
         if (quoi == 3 && Place(o) is int ou) return (IntPtr)ou;
-        bool dit = Transmettre(m, w, l, out var r); if (quoi != 1) return r; var a = Avis.Lire(o); if (a == null) return r;
+        bool dit = Transmettre(m, w, l, out var r, quoi == 0); if (quoi != 1) return r; var a = Avis.Lire(o); if (a == null) return r;
         bool change, muette; lock (toutes) { change = Noter(toutes, a, Image); muette = a.Quoi == 1 && toutes.Any(i => i.H == a.H && i.Id == a.Id && i.Message == 0); } if (change) Prevenir();
         if (muette && redemandees.Add(a.H)) Natif.PostMessage(a.H, creee, IntPtr.Zero, IntPtr.Zero);       // son arrivée nous a échappé, on ne saurait pas lui rendre les clics : qu'il la refasse, une seule fois
         return a.Quoi == 0 || !dit ? (IntPtr)1 : r;       // déjà connue de Windows, qui répond non : pour le programme, c'est oui
       } catch (Exception e) { Journal.Note("petite icône", e); return IntPtr.Zero; }
     }
-    static bool Transmettre(uint m, IntPtr w, IntPtr l, out IntPtr r) { r = IntPtr.Zero; if (!Natif.IsWindow(vraie)) vraie = DeWindows; return vraie != IntPtr.Zero && Envoyer(vraie, m, w, l, 2, 4000, out r) != IntPtr.Zero; }
+    static bool Transmettre(uint m, IntPtr w, IntPtr l, out IntPtr r, bool place = false) { r = IntPtr.Zero; if (!Natif.IsWindow(vraie)) vraie = DeWindows; return vraie != IntPtr.Zero && Envoyer(vraie, m, w, l, place ? 0u : 2u, place ? 15000u : 4000u, out r) != IntPtr.Zero; }
     /// <summary>« Où est mon icône ? » : là où on vient de cliquer, pour que le panneau du programme s'ouvre au bon endroit.</summary>
     static int? Place(byte[] o) {
       if (o.Length < 40) return null; uint U(int i) => BitConverter.ToUInt32(o, i); var g = new byte[16]; Array.Copy(o, 24, g, 0, 16); var id = new Guid(g); PetiteIcone i; lock (toutes) i = toutes.FirstOrDefault(x => id != Guid.Empty ? x.G == id : x.H == (IntPtr)(int)U(16) && x.Id == U(20)); if (i == null || i.X2 <= i.X) return null;
