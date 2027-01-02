@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: Copy-Item .github/cible/src/*.cs limpide/src -Force
       - run: dotnet build limpide/Recopie.csproj -c Release; if ($LASTEXITCODE) { exit 1 }; dotnet build limpide/tests/Tests.csproj -c Release; if ($LASTEXITCODE) { exit 1 }
       - run: limpide\tests\bin\Release\net48\LimpideTests.exe LeTelephone LeFilmDuTelephone LEnvoi
       - if: success() || failure()
