@@ -276,10 +276,15 @@ namespace Limpide {
       while (GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref m); DispatchMessageW(ref m); }
     }
     /// <summary>Tout a déjà servi une fois, et reste en mémoire même quand elle est pleine : c'est ce qui lui permet de s'ouvrir quand le PC rame.</summary>
+    /// <summary>Windows dessine chaque lettre une première fois dans un programme à lui, que le PC saturé fait attendre des secondes. On lui demande donc toutes les lettres d'avance.</summary>
+    static void Lettres() {
+      var t = new System.Text.StringBuilder(); for (int i = 33; i < 384; i++) if (i < 127 || i > 160) t.Append((char)i); t.Append("…–—‘’“”•€™▏"); var s = t.ToString();
+      for (int p = 0; p < 4; p++) for (int i = 0; i < s.Length; i += 12) Ecrire(s.Substring(i, Math.Min(12, s.Length - i)), new R4(0, 0, largeur, X(40)), Texte, p);
+    }
     static void Echauffer() {
       // montrée une première fois sans que rien ne se voie : ce que Windows prépare à la première apparition est fait, et plus personne à attendre ensuite
       int voile = 1; try { if (DwmSetWindowAttribute(F, 13, ref voile, 4) == 0) { Placer(true); UpdateWindow(F); ShowWindow(F, 0); } voile = 0; DwmSetWindowAttribute(F, 13, ref voile, 4); } catch (Exception e) { Noter(e); }
-      Suivre("préparée"); Preparer(); Mesurer(); Placer(false); Trier(true); Diagnostic(Tous, 0, 0, out _); var d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();
+      Suivre("préparée"); Preparer(); Mesurer(); Placer(false); Trier(true); Diagnostic(Tous, 0, 0, out _); Lettres(); Suivre("lettres prêtes"); var d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();
       GC.Collect(); SetProcessWorkingSetSizeEx(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1), 0); SetProcessWorkingSetSizeEx(GetCurrentProcess(), (IntPtr)(16 << 20), (IntPtr)(64 << 20), 1 | 8); Mesurer(); d = GetDC(F); Peindre(d); ReleaseDC(F, d); avantQuand = 0; avant.Clear();       // on rend ce qui n'a servi qu'au démarrage, puis on garde le nécessaire
     }
     // ---- Ctrl + Maj + Échap ----
@@ -355,7 +360,7 @@ namespace Limpide {
       if (r.L < 2 || r.T < 2) return; var p = Chemin(r, a); IntPtr b; if (haut == bas) GdipCreateSolidFill(haut, out b); else { var u = new P2 { X = r.G, Y = r.H - 1 }; var v = new P2 { X = r.G, Y = r.B + 1 }; GdipCreateLineBrushI(ref u, ref v, haut, bas, 3, out b); } GdipFillPath(graphe, b, p); GdipDeleteBrush(b);
       if (bord != 0) { GdipCreatePen1(bord, 1, 2, out var s); GdipDrawPath(graphe, s, p); GdipDeletePen(s); } GdipDeletePath(p);
     }
-    static void Ecrire(string t, R4 r, uint coul, int police = 0, uint f = 0) { SelectObject(dessin, polices[police]); SetTextColor(dessin, (coul & 0xFF) << 16 | coul & 0xFF00 | coul >> 16 & 0xFF); DrawTextW(dessin, t, -1, ref r, f | 0x8824); }       // une ligne, centrée en hauteur, coupée par …
+    static void Ecrire(string t, R4 r, uint coul, int police = 0, uint f = 0) { SelectObject(dessin, polices[police]); SetTextColor(dessin, (coul & 0xFF) << 16 | coul & 0xFF00 | coul >> 16 & 0xFF); long av = essai ? System.Diagnostics.Stopwatch.GetTimestamp() : 0; DrawTextW(dessin, t, -1, ref r, f | 0x8824); if (essai && System.Diagnostics.Stopwatch.GetTimestamp() - av > System.Diagnostics.Stopwatch.Frequency / 5) Suivre("texte lent : " + t + ", police " + police); }       // une ligne, centrée en hauteur, coupée par …
     /// <summary>Une touche en relief, comme dans le reste de Limpide.</summary>
     static R4 Touche(R4 r, bool choisie, bool active, Action a) {
       int i = choisie ? 14 : 8, n = zones.Count + 1; bool sur = active && souris == -1 && SourisDans(r), bas = sur && appui == n; if (a != null && active) zones.Add(new Zone { R = r, A = a, N = n });
@@ -394,7 +399,7 @@ namespace Limpide {
       GdipDeleteGraphics(graphe); graphe = IntPtr.Zero; BitBlt(dc, 0, 0, largeur, hauteur, dessin, 0, 0, 0xCC0020);
     }
 
-    static IntPtr Recevoir(IntPtr h, uint m, IntPtr w, IntPtr l) { try { return Traiter(h, m, w, l); } catch (Exception e) { Noter(e); return DefWindowProcW(h, m, w, l); } }
+    static IntPtr Recevoir(IntPtr h, uint m, IntPtr w, IntPtr l) { try { if (!essai) return Traiter(h, m, w, l); int av = Environment.TickCount; var r = Traiter(h, m, w, l); if (Environment.TickCount - av > 200) Suivre("message lent : " + m.ToString("X") + ", " + (Environment.TickCount - av) + " ms"); return r; } catch (Exception e) { Noter(e); return DefWindowProcW(h, m, w, l); } }
     static void Refaire() => InvalidateRect(F, IntPtr.Zero, false);
     static void Bouger(int d) { if (vues.Count == 0) return; int i = vues.FindIndex(g => g.Cle == choisi); i = i < 0 ? 0 : Math.Max(0, Math.Min(vues.Count - 1, i + d)); choisi = vues[i].Cle; int y = i * X(38); if (y < defile) defile = y; else if (y + X(38) > defile + liste.T) defile = y + X(42) - liste.T; Refaire(); }
     static IntPtr Traiter(IntPtr h, uint m, IntPtr w, IntPtr l) {
