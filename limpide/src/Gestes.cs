@@ -27,7 +27,7 @@ namespace Limpide {
     [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
     [DllImport("user32.dll")] static extern bool PeekMessage(out MSG m, IntPtr h, uint a, uint b, uint r);
     [DllImport("user32.dll")] static extern bool PostThreadMessage(uint t, uint m, IntPtr w, IntPtr l);
-    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId(); [DllImport("kernel32.dll")] static extern IntPtr GetCurrentThread(); [DllImport("kernel32.dll")] static extern bool SetThreadPriority(IntPtr t, int p);       // sinon, quand le PC rame, chaque touche et chaque geste de la souris attendraient après nous
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string n);
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int v);
     [DllImport("user32.dll")] static extern short GetKeyState(int v);
@@ -54,7 +54,7 @@ namespace Limpide {
       using (var pret = new ManualResetEvent(false)) { bool k = lettres, m = souris; fil = new Thread(() => Ecouter(k, m, pret)) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "gestes" }; fil.Start(); pret.WaitOne(2000); }
     }
     static void Ecouter(bool k, bool m, ManualResetEvent pret) {
-      Crochet a = Clavier, b = Souris; var ici = GetModuleHandle(null); numero = GetCurrentThreadId(); PeekMessage(out _, IntPtr.Zero, 0, 0, 0);
+      Crochet a = Clavier, b = Souris; var ici = GetModuleHandle(null); numero = GetCurrentThreadId(); SetThreadPriority(GetCurrentThread(), 15); PeekMessage(out _, IntPtr.Zero, 0, 0, 0);
       majuscules = (GetKeyState(0x14) & 1) != 0; tenu = 0; prise = IntPtr.Zero; coin = -1;
       var h1 = k ? SetWindowsHookEx(13, a, ici, 0) : IntPtr.Zero; var h2 = m ? SetWindowsHookEx(14, b, ici, 0) : IntPtr.Zero;
       if (k && h1 == IntPtr.Zero || m && h2 == IntPtr.Zero) Journal.Note("gestes", new System.ComponentModel.Win32Exception());

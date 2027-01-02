@@ -29,7 +29,11 @@ namespace Limpide {
 
     public static bool DejaOuvert() { if (!Mutex.TryOpenExisting(NOM, out var m)) return false; m.Dispose(); return true; }
     static void Signaler(string nom) { if (EventWaitHandle.TryOpenExisting(nom, out var e)) using (e) e.Set(); }
-    public static void FermerLAutre() { Signaler(QUITTER); for (int i = 0; i < 40 && DejaOuvert(); i++) Thread.Sleep(150); }
+    public static void FermerLAutre() { for (int i = 0; i < 100 && DejaOuvert(); i++) { if (i % 14 == 0) Signaler(QUITTER); Thread.Sleep(150); } }       // redit : il n'écoutait peut-être pas encore
+    /// <summary>Le même programme, encore là après qu'on lui a demandé de partir : on l'arrête. Son gardien remet la barre des tâches.</summary>
+    public static void Achever() {
+      FermerLAutre(); if (!DejaOuvert()) return; using (var moi = Process.GetCurrentProcess()) foreach (var p in Process.GetProcessesByName(moi.ProcessName).OrderByDescending(p => { try { return p.PrivateMemorySize64; } catch { return 0; } })) using (p) try { if (p.Id != moi.Id && p.SessionId == moi.SessionId) { Journal.Note("désinstallation", new TimeoutException("arrêt forcé")); p.Kill(); p.WaitForExit(3000); break; } } catch { }
+    }
 
     public static int Lancer(string[] a) {
       Pieces.Brancher(); try { System.IO.Directory.CreateDirectory(Config.Dossier); System.Runtime.ProfileOptimization.SetProfileRoot(Config.Dossier); System.Runtime.ProfileOptimization.StartProfile((Seul ?? "Limpide") + ".demarrage"); } catch { }       // Windows retient ce qui sert au démarrage, et le prépare sur plusieurs cœurs la fois d'après

@@ -20,11 +20,17 @@ namespace Limpide {
       var m = ecran(); var r = m.R; int px = (int)Math.Round(e * m.K);
       if (bord == 1) r.Bottom = r.Top + px; else r.Top = r.Bottom - px;
       d.rc = r;
-      Natif.SHAppBarMessage(3, ref d);
+      Natif.SHAppBarMessage(3, ref d); essais = 0; Verifier(px);
+    }
+    int essais; System.Windows.Threading.DispatcherTimer t;
+    /// <summary>L'Explorateur oublie parfois la demande quand il est occupé : on la refait, trois fois au plus.</summary>
+    void Verifier(int px) {
+      if (t == null) { t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (!pose || epaisseur <= 0 || essais >= 3) return; var m = ecran(); var i = new Natif.MONITORINFO { cbSize = Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; if (!Natif.GetMonitorInfo(m.M, ref i)) return; int pris = bord == 1 ? i.rcWork.Top - i.rcMonitor.Top : i.rcMonitor.Bottom - i.rcWork.Bottom; if (pris > 0) return; int n = essais + 1; Aspiration.Noter((bord == 1 ? "barre" : "Dock") + " : place non tenue, demandée à nouveau"); Liberer(); Reserver(epaisseur); essais = n; }; }
+      t.Stop(); t.Start();
     }
     /// <summary>Windows tient-il compte de notre barre du haut ?</summary>
     public static bool HautPris { get { var p = Marshal.AllocHGlobal(16); try { return !Natif.SystemParametersInfo(0x30, 0, p, 0) || Marshal.ReadInt32(p, 4) > 0; } finally { Marshal.FreeHGlobal(p); } } }
-    public void Liberer() { if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; }
+    public void Liberer() { t?.Stop(); if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; }
     public void Refaire() { pose = false; Reserver(epaisseur); }     // l'Explorateur a redémarré et nous a oubliés
 
     IntPtr Ecouter(IntPtr w, int m, IntPtr a, IntPtr b, ref bool traite) {

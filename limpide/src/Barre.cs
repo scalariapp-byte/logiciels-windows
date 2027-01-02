@@ -13,7 +13,7 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>La barre des menus, en haut de l'écran.</summary>
   class Barre {
-    public const double Hauteur = 30;
+    public const double Hauteur = 34;
     public readonly Window F = UI.Calque(true); readonly Place place;
     readonly TextBlock nom = UI.Texte("Bureau", 13, "Texte", true), heure = UI.Texte("", 13), pile = UI.Texte("", 12.5);
     readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
@@ -25,7 +25,7 @@ namespace Limpide {
       var g = new DockPanel { LastChildFill = false };
       var droite = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 0) }; DockPanel.SetDock(droite, Dock.Right);
       var gauche = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
-      Button B(object c, string aide, Action a) { var b = UI.Bouton(c, a); b.Height = 24; b.Padding = new Thickness(8, 0, 8, 0); b.ToolTip = aide; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, aide); return b; }
+      Button B(object c, string aide, Action a) { var b = UI.Bouton(c, a, "Touche"); b.Height = 26; b.MinWidth = 30; b.Padding = new Thickness(8, 0, 8, 1); b.Margin = new Thickness(2, 0, 2, 0); b.ToolTip = aide; b.Focusable = false; System.Windows.Automation.AutomationProperties.SetName(b, aide); return b; }
 
       var logo = UI.Logo(out var eclat, 17, "Texte", "Gris"); bSysteme = B(logo, "Menu du PC", () => Derouler(bSysteme, MenuPc())); bSysteme.MouseEnter += (s, e) => UI.Eclairer(eclat, true); bSysteme.MouseLeave += (s, e) => UI.Eclairer(eclat, false);
       nom.MaxWidth = 320; nom.TextTrimming = TextTrimming.CharacterEllipsis; nom.TextWrapping = TextWrapping.NoWrap;
@@ -46,12 +46,12 @@ namespace Limpide {
       var toile = new Toile { Centre = new Point(.5, 1.5), Force = .6, Echelle = 1.3 };
       Ranger = () => { Petites();       // chaque bouton à l'endroit choisi dans « Disposition »
         foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) p.Children.Clear();
-        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) foreach (var q in Disposition.De(zone).Select(Disposition.ParId).Where(q => q.Presente)) { if (!faits.TryGetValue(q.Id, out var b)) faits[q.Id] = b = B(UI.Icone(q.Dessin, q.Id == "loupe" ? 15 : 16, "Texte", q.Id == "loupe" ? 2 : 1.7), q.Nom, () => Disposition.Activer(q)); if (q.Id == "icones") p.Children.Add(petites); p.Children.Add(b); }
+        foreach (var (p, zone) in new[] { (gauche, "gauche"), (milieu, "milieu"), (droite, "droite") }) foreach (var q in Disposition.De(zone).Select(Disposition.ParId).Where(q => q.Presente)) { if (!faits.TryGetValue(q.Id, out var b)) faits[q.Id] = b = B(UI.Icone(q.Dessin, q.Id == "loupe" ? 15 : 16, "Texte", q.Id == "loupe" ? 2 : 1.7), q.Nom, () => Disposition.Activer(q)); if (q.Id == "icones") p.Children.Add(petites); Touche.SetOrigine(b, new Point(Toile.Coeur.X - 120 + (zone == "droite" ? 260 : zone == "milieu" ? 130 : 0) + p.Children.Count * 46, Toile.Coeur.Y - 20)); p.Children.Add(b); }
         toile.Opacity = milieu.Children.Count > 0 ? .22 : 1;       // sinon on lirait l'heure à travers la toile
       }; Ranger(); F.MouseRightButtonUp += (s, e) => { e.Handled = true; var m = new ContextMenu(); m.Items.Add(UI.Entree("Choisir la place des boutons…", () => Programme.OuvrirPrincipal("Disposition"))); Natif.SetForegroundWindow(UI.Poignee(F)); m.PlacementTarget = F; m.Placement = PlacementMode.MousePoint; m.IsOpen = true; };
       var fondu = new LinearGradientBrush { EndPoint = new Point(1, 0) }; fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .2)); fondu.GradientStops.Add(new GradientStop(Colors.White, .5)); fondu.GradientStops.Add(new GradientStop(Colors.Transparent, .78)); toile.OpacityMask = fondu;
       var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(tout, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
-      F.Content = fond;
+      F.Content = fond; F.PreviewMouseLeftButtonDown += (s, e) => Aspiration.Noter("barre : appui"); F.PreviewMouseLeftButtonUp += (s, e) => Aspiration.Noter("barre : relâché, prise par " + System.Windows.Input.Mouse.Captured?.GetType().Name);
       F.Show();
       place = new Place(F, true, () => E); Placer();
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
@@ -59,7 +59,7 @@ namespace Limpide {
     }
     public readonly Action Ranger;
     readonly StackPanel petites = new StackPanel { Orientation = Orientation.Horizontal }; readonly Button bFleche, bHeure; readonly TextBlock combien = UI.Texte("", 10.5, "SurAccent"); readonly Border pastille = new Border { CornerRadius = new CornerRadius(8), MinWidth = 16, Height = 16, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(7, 0, 0, 0) };
-    void Petites() { petites.Children.Clear(); foreach (var i in Plateau.Ranger(Plateau.Liste).barre) { var b = Plateau.Bouton(i, 16); b.Height = 24; b.Width = 27; b.Padding = new Thickness(0); petites.Children.Add(b); } }
+    void Petites() { petites.Children.Clear(); foreach (var i in Plateau.Ranger(Plateau.Liste).barre) { var b = Plateau.Bouton(i, 16); b.SetResourceReference(FrameworkElement.StyleProperty, "Touche"); b.Height = 26; b.Width = 30; b.Padding = new Thickness(0, 0, 0, 1); b.Margin = new Thickness(2, 0, 2, 0); Touche.SetOrigine(b, new Point(Toile.Coeur.X + 60 + petites.Children.Count * 34, Toile.Coeur.Y + 40)); petites.Children.Add(b); } }
     void Neuves() { int n = Notifs.Neuves; pastille.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; combien.HorizontalAlignment = HorizontalAlignment.Center; combien.Text = n > 99 ? "99+" : n.ToString(); System.Windows.Automation.AutomationProperties.SetHelpText(bHeure, n == 0 ? "" : n == 1 ? "1 nouvelle" : n + " nouvelles"); }
     Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
     public void Placer() { place.Reserver(Hauteur); UI.Placer(F, E, 0, 0, E.Taille.Width, Hauteur); }
@@ -89,10 +89,12 @@ namespace Limpide {
 
     void Derouler(Button b, ContextMenu m) {
       // La recherche ouverte rend le clavier au logiciel de derrière quand elle se détruit, et le menu se refermait avec elle : on attend qu'elle soit vraiment partie
-      var h = UI.Poignee(F); Natif.SetForegroundWindow(h); Programme.FermerRecherche(); int t = Environment.TickCount, clic = t; m.Opened += (s, e) => Aspiration.Noter($"menu de la barre : ouvert en {Environment.TickCount - clic} ms"); m.Closed += (s, e) => { if (Environment.TickCount - t < 400) Aspiration.Noter("menu de la barre : vite refermé, devant " + Natif.Classe(Natif.GetForegroundWindow())); };
+      Aspiration.Noter("menu de la barre : demandé, devant " + Natif.Classe(Natif.GetForegroundWindow())); var h = UI.Poignee(F); Natif.SetForegroundWindow(h); Programme.FermerRecherche(); int t = Environment.TickCount, clic = t; m.Opened += (s, e) => Aspiration.Noter($"menu de la barre : ouvert en {Environment.TickCount - clic} ms"); m.Closed += (s, e) => { if (Environment.TickCount - t < 400) Aspiration.Noter("menu de la barre : vite refermé, devant " + Natif.Classe(Natif.GetForegroundWindow())); };
       F.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() => {
         if (Natif.GetForegroundWindow() != h && !Natif.SetForegroundWindow(h)) Aspiration.Noter("menu de la barre : Windows refuse le clavier");        // sans le clavier, un clic ailleurs ne refermerait pas le menu
         t = Environment.TickCount; m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
+        // Il doit encore être là un instant après, sauf si on y a déjà choisi quelque chose
+        bool choisi = false; m.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((s, e) => choisi = true)); var q = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) }; q.Tick += (s, e) => { q.Stop(); if (m.IsOpen || choisi || System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed) return; Aspiration.Noter("menu de la barre : rouvert"); Natif.SetForegroundWindow(h); m.IsOpen = true; }; q.Start();
       }));
     }
     static ContextMenu MenuPc() {
