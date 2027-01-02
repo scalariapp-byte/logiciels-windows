@@ -106,6 +106,7 @@ $haut = 'Limpide, barre des menus'; Stop-Process -Id $bloc.Id -Force; (New-Objec
 $G = @{ 'Bureau' = 'Barre, Dock et fenêtres'; 'Disposition' = 'Barre, Dock et fenêtres'; 'Problèmes' = 'Entretien'; 'Faire de la place' = 'Entretien'; 'Mises à jour' = 'Entretien'; 'Pilotes' = 'Entretien'; 'Améliorer Windows' = 'Accélérer'; 'Ce qui consomme' = 'Accélérer'; 'Thèmes' = 'Thèmes et couleurs'; 'Apparence' = 'Thèmes et couleurs'; 'Clavier magnétique' = 'Souris et clavier' }
 function Page($n) { if ($G[$n]) { Cliquer 'Paramètres' $G[$n]; Start-Sleep 1 }; if (Bouton 'Paramètres' $n) { Cliquer 'Paramètres' $n }; Start-Sleep 2 }
 Ok ((Get-Content "$cfg\config.json" -Raw -Encoding UTF8 | ConvertFrom-Json).Theme -in $null, 'confetti') 'le thème Confetti au départ'; Mag 'bureau'
+if ($env:PARTIE -ne 'reseau') {
 Touches 0x5B, 0x49; Ok (Attendre { Visible 'Paramètres' } 8) 'Windows + I ouvre nos Paramètres'; Start-Sleep 2; Ok (-not (Get-Process SystemSettings -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)) 'et pas ceux de Windows'; Mag 'p-accueil'
 foreach ($x in 'Réseau et Bluetooth', 'Écran et son', 'Souris et clavier', 'Imprimantes', 'Date et heure', 'Accessibilité', 'Confidentialité', 'Thèmes', 'Apparence', 'Bureau', 'Disposition', 'Fonctionnalités', 'Recopie', 'Problèmes', 'Faire de la place', 'Améliorer Windows', 'Ce qui consomme', 'Ce PC', 'Réglages rares') { try { Page $x; Ok ($null -ne (Bouton 'Paramètres' 'Accueil')) "page $x"; if ($x -in 'Écran et son', 'Thèmes', 'Imprimantes', 'Date et heure', 'Accessibilité', 'Réglages rares', 'Améliorer Windows') { Mag ('p-' + ($x -replace '[^a-zA-Z]', '')) } } catch { Ok $false "page $x : $_" } }
 [Windows.Forms.SendKeys]::SendWait('^f'); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('mon pc est lent'); Start-Sleep 2; Mag 'p-recherche'; Cliquer 'Paramètres' 'Fermer'; Start-Sleep 1
@@ -118,6 +119,7 @@ foreach ($k in 2..4) { Cliquer 'Bienvenue dans Limpide' 'Continuer'; Start-Sleep
 Touches 0x5B, 0x49; $null = Attendre { Visible 'Paramètres' } 8; Page 'Pilotes'; Cliquer 'Paramètres' 'Chercher'; Start-Sleep 1; $null = Attendre { (Bouton 'Paramètres' 'Chercher').Current.IsEnabled } 150; Start-Sleep 1; Mag 'pilotes'; Page 'Mises à jour'; Mag 'majwindows'; $ok = $null -ne (Bouton 'Paramètres' 'Chercher pour Windows'); Ok $ok 'mises à jour de Windows, après une recherche de pilotes'
 if ($ok) { Cliquer 'Paramètres' 'Chercher pour Windows'; Start-Sleep 1; Ok (Attendre { (Bouton 'Paramètres' 'Chercher pour Windows').Current.IsEnabled } 200) 'recherche des mises à jour de Windows terminée'; Mag 'majwindows-2' } else { [Windows.Automation.AutomationElement]::FromHandle([W]::FindWindow([NullString]::Value, 'Paramètres')).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "info    $($_.Current.ControlType.ProgrammaticName) $($_.Current.Name)" } }
 Cliquer 'Paramètres' 'Fermer'; Start-Sleep 1
+} else {
 # les disques d'un autre appareil
 try {
   $dp = 'C:\partage-essai'; New-Item -ItemType Directory -Force "$dp\films" | Out-Null; 'bonjour' | Set-Content "$dp\lettre.txt"; New-SmbShare -Name essai -Path $dp -FullAccess (whoami) | Out-Null; net use Z: \\localhost\essai /persistent:yes | Out-Null
@@ -132,6 +134,8 @@ try {
   Clic 'disque (Y:)'; $null = Attendre { Bouton (Titre) 'Réessayer' } 90; Ok ($null -ne (Bouton (Titre) 'Réessayer')) 'fichiers : il explique que l''appareil ne répond pas'; Mag 'reseau-eteint'
   Start-Process $Exe '--fichiers \\127.0.0.1\coffre'; Ok (Attendre { Visible 'Se connecter' } 40) 'fichiers : notre fenêtre demande le compte'; Start-Sleep 1; Mag 'reseau-compte'; [Windows.Forms.SendKeys]::SendWait('petitpi{TAB}'); [Windows.Forms.SendKeys]::SendWait('faux{ENTER}'); Start-Sleep 5; Ok (Visible 'Se connecter') 'fichiers : un mauvais mot de passe est refusé'; Mag 'reseau-refus'; [Windows.Forms.SendKeys]::SendWait($mp + '{ENTER}'); Ok (Attendre { -not (Visible 'Se connecter') } 20) 'fichiers : connecté avec le bon'; Start-Sleep 3; Mag 'reseau-coffre'
 } catch { Ok $false "réseau : $_" } finally { foreach ($t in @(Fenetres) -like '*Fichiers') { try { Cliquer $t 'Fermer' } catch { } }; net use Z: /delete /y 2>$null | Out-Null; cmdkey /delete:127.0.0.1 | Out-Null; Remove-Item 'HKCU:\Network\Y' -Recurse -ErrorAction SilentlyContinue }
+}
+if ($env:PARTIE -ne 'reseau') {
 Start-Sleep 1; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; [W]::SetCursorPos(560, 14) | Out-Null; Start-Sleep 1
 Start-Process $Exe '--appli Navigateur'; Ok (Attendre { Visible 'Navigateur' } 12) 'navigateur ouvert'; Start-Sleep 2; Mag 'nav-accueil'
 [Windows.Forms.SendKeys]::SendWait('github.com{ENTER}'); Ok (Attendre { @(Fenetres) -like 'GitHub*Navigateur' } 45) 'une vraie page s''ouvre'; Start-Sleep 3; Mag 'nav-page'; [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2
@@ -139,4 +143,5 @@ if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" | ForEach-Obj
 # le tout premier lancement, sur un PC qui ne connaît pas Limpide
 Get-Process Limpide -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3; Rename-Item $cfg "$cfg.avant"; Remove-Item Env:LIMPIDE_ESSAI; $null = Start-Process $Exe '--portable' -PassThru; Ok (Attendre { Visible 'Bienvenue dans Limpide' } 20) 'premier lancement : le menu de réglage s''ouvre'; Start-Sleep 2; Mag 'premier'
 try { foreach ($k in 2..4) { Cliquer 'Bienvenue dans Limpide' 'Continuer'; Start-Sleep 1 }; Cliquer 'Bienvenue dans Limpide' "C'est parti"; Ok (Attendre { Visible 'Limpide, barre des menus' } 30) 'premier lancement : le bureau s''installe'; Start-Sleep 4; Mag 'premier-bureau'; Ok ((Get-Content "$cfg\config.json" -Raw | ConvertFrom-Json).Accueilli) 'premier lancement : ne sera plus demandé'; if (Test-Path "$cfg\erreurs.log") { Get-Content "$cfg\erreurs.log" | ForEach-Object { "suivi   $_" }; Ok $false 'premier lancement : sans erreur' } } catch { Ok $false "premier lancement : $_" }
+}
 Stop-Process -Id $plus.Id -Force -ErrorAction SilentlyContinue; "Échecs : $script:echecs"; if ($script:echecs) { exit 1 }

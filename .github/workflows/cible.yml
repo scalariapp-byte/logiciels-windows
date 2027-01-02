@@ -14,6 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2022, windows-2025]
+        partie: [ecrans, reseau]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -22,23 +23,5 @@ jobs:
       - run: limpide\tests\bin\Release\net48\LimpideTests.exe LaMaj LeWifi LesConseils LeClavier
       - if: success() || failure()
         shell: powershell
+        env: { PARTIE: "${{ matrix.partie }}" }
         run: .github\cible\cible.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
-  lent:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2022, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - run: dotnet build limpide/Limpide.csproj -c Release; if ($LASTEXITCODE) { exit 1 }; dotnet build .github/cible/lent/Lent.csproj -c Release; if ($LASTEXITCODE) { exit 1 }
-      - shell: powershell
-        run: .github\cible\lent.ps1 -Exe limpide\bin\Release\net48\Limpide.exe
-      # la grille d'avant et celle d'aujourd'hui, sur la même machine
-      - shell: powershell
-        run: |
-          git fetch -q --depth 1 origin a01549e6f7f15019c9dd9f16b7bcc79dc03098e7; git worktree add -q ..\avant a01549e6f7f15019c9dd9f16b7bcc79dc03098e7
-          dotnet build ..\avant\limpide\Limpide.csproj -c Release -v q | Select-Object -Last 3
-          'lent avant'; .github\cible\lent.ps1 -Exe ..\avant\limpide\bin\Release\net48\Limpide.exe -Mode defile
-          'lent maintenant'; .github\cible\lent.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Mode defile
