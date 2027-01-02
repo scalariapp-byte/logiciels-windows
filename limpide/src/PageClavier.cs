@@ -28,12 +28,12 @@ namespace Limpide {
     /// <summary>Les touches F13 à F24 n'existent sur aucun clavier courant : le clavier les envoie, et Limpide lance l'action choisie.</summary>
     public const int F13 = 0x68; static MemoireClavier mem; static MemoireClavier Mem { get { if (mem == null) { mem = Registre2.Lire<MemoireClavier>("clavier"); if (mem.Liens == null) mem.Liens = new List<Lien>(); } return mem; } }
     public static string Dire(int code) { if (code == 0) return "Rien"; if (code >= F13 && code < F13 + 12) { var l = Mem.Liens.FirstOrDefault(x => x.Code == code); var c = l == null ? null : Chaines.L.FirstOrDefault(x => x.Id == l.Raccourci); return c?.Nom ?? "F" + (code - F13 + 13); } var t = Rangs.SelectMany(x => x).FirstOrDefault(x => x.Code == code); if (t != null) return code == 229 || code == 228 ? t.Nom + " droite" : t.Nom; foreach (var (c2, n) in Plus) if (c2 == code) return n; return "Touche " + code; }
-    public static int Code(Key k) { var v = KeyInterop.VirtualKeyFromKey(k); var s = Natif.MapVirtualKey((uint)v, 4); return Codes.TryGetValue((int)s, out var c) ? c : 0; }       // par l'emplacement de la touche : le même en AZERTY et en QWERTY
-    static readonly Dictionary<int, int> Codes = Faire();
+    public static int Code(Key k) { var v = KeyInterop.VirtualKeyFromKey(k); if (Etendues.TryGetValue(v, out var x)) return x; var s = Natif.MapVirtualKey((uint)v, 4); return Codes.TryGetValue((int)s, out var c) ? c : 0; }       // par l'emplacement de la touche : le même en AZERTY et en QWERTY
+    static readonly Dictionary<int, int> Codes = Faire(); static readonly Dictionary<int, int> Etendues = new Dictionary<int, int> { [0x21] = 75, [0x22] = 78, [0x23] = 77, [0x24] = 74, [0x25] = 80, [0x26] = 82, [0x27] = 79, [0x28] = 81, [0x2D] = 73, [0x2E] = 76, [0x5B] = 227, [0x5C] = 231, [0x5D] = 101, [0xA3] = 228, [0xA5] = 230, [0x2C] = 70, [0x13] = 72 };       // celles que Windows confond avec le pavé numérique
     static Dictionary<int, int> Faire() {
       var d = new Dictionary<int, int>(); void S(int debut, params int[] c) { for (int i = 0; i < c.Length; i++) if (c[i] != 0) d[debut + i] = c[i]; }
       S(0x01, 41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 40, 224, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 53, 225, 50, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 85, 226, 44, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67); d[0x56] = 100; d[0x57] = 68; d[0x58] = 69;
-      foreach (var (s, c) in new[] { (0x1D, 228), (0x38, 230), (0x47, 74), (0x48, 82), (0x49, 75), (0x4B, 80), (0x4D, 79), (0x4F, 77), (0x50, 81), (0x51, 78), (0x52, 73), (0x53, 76), (0x5B, 227), (0x5C, 231), (0x5D, 101) }) d[0xE000 + s] = c; return d;
+      return d;
     }
     /// <summary>Réserve une touche F13 à F24 pour un raccourci, en reprenant la sienne s'il en a déjà une.</summary>
     public static int Lier(Chaine c) { var l = Mem.Liens.FirstOrDefault(x => x.Raccourci == c.Id); if (l == null) { Mem.Liens.RemoveAll(x => Chaines.L.All(y => y.Id != x.Raccourci)); int n = Enumerable.Range(F13, 12).FirstOrDefault(i => Mem.Liens.All(x => x.Code != i)); if (n == 0) throw new IOException("Douze raccourcis sont déjà placés sur ton clavier : c'est le maximum."); Mem.Liens.Add(l = new Lien { Code = n, Raccourci = c.Id }); Registre2.Ecrire("clavier", Mem); Ecouter(); } return l.Code; }
@@ -101,7 +101,7 @@ namespace Limpide {
     }
     static void Capter(Window f, string titre, Action<int> fait) {
       var w = new Window { Owner = f, Title = titre, Width = 380, Height = 170, WindowStartupLocation = WindowStartupLocation.CenterOwner, WindowStyle = WindowStyle.ToolWindow, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, FontFamily = UI.Police }; w.SetResourceReference(Control.BackgroundProperty, "Fond"); var s = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; var t = UI.Texte("Appuie sur la touche voulue", 17, "Texte", true); t.TextAlignment = TextAlignment.Center; s.Children.Add(t); var d = UI.Texte("Ferme cette fenêtre pour annuler.", 12.5, "Gris"); d.TextAlignment = TextAlignment.Center; d.Margin = new Thickness(0, 6, 0, 0); s.Children.Add(d); w.Content = s;
-      w.PreviewKeyDown += (o, e) => { e.Handled = true; int c = Code(e.Key == Key.System ? e.SystemKey : e.Key); if (c == 0) { d.Text = "Cette touche n'est pas reconnue. Choisis-la dans la liste."; return; } w.Close(); fait(c); }; w.ShowDialog();
+      int vu = 0; w.PreviewKeyDown += (o, e) => { e.Handled = true; vu = Code(e.Key == Key.System ? e.SystemKey : e.Key); if (vu == 0) d.Text = "Cette touche n'est pas reconnue. Choisis-la dans la liste."; }; w.PreviewKeyUp += (o, e) => { e.Handled = true; if (vu == 0) return; int c = vu; vu = 0; w.Close(); fait(c); }; w.ShowDialog();       // on attend qu'elle remonte : Windows annonce AltGr comme « Ctrl, puis Alt »
     }
   }
 }

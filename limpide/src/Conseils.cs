@@ -17,7 +17,7 @@ namespace Limpide {
     /// <summary>« Deja » : une appli qui rend déjà ce service. « Toujours » : utile à tout le monde, même sans fichier concerné.</summary>
     static readonly Regle[] Regles = {
       R("7-Zip", "Pour ouvrir toutes les archives", "7zip winrar nanazip peazip bandizip", "rar 7z", true),
-      R("VLC", "Pour lire n'importe quelle vidéo", "vlc mpchc mpcbe potplayer kodi smplayer mpv", "mkv avi flv vob ts m2ts ogv", true),
+      R("VLC", "Pour lire n'importe quelle vidéo", "vlc vlcmediaplayer mpchc mpcbe potplayer kodi smplayer mpv", "mkv avi flv vob ts m2ts ogv", true),
       R("LibreOffice", "Pour écrire et faire des tableaux", "libreoffice onlyoffice microsoft365 microsoftoffice office openoffice wpsoffice word excel", "docx doc xlsx xls pptx ppt odt ods", true),
       R("calibre", "Pour lire tes livres", "calibre kindle kobo adobedigital", "epub mobi azw3 fb2"),
       R("qBittorrent", "Pour ouvrir tes .torrent", "qbittorrent utorrent bittorrent deluge transmission", "torrent"),
