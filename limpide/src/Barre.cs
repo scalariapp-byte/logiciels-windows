@@ -16,7 +16,7 @@ namespace Limpide {
     public const double Hauteur = 34;
     public readonly Window F = UI.Calque(true); readonly Place place;
     readonly TextBlock nom = UI.Texte("Bureau", 13, "Texte", true), heure = UI.Texte("", 13), pile = UI.Texte("", 12.5);
-    readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
+    readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre, bReseau; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
     readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); string etatReseau;
 
     public Moniteur E;
@@ -35,9 +35,9 @@ namespace Limpide {
       var bord = new Border { CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1) }; bord.SetResourceReference(Border.BorderBrushProperty, "Gris");
       cadre.Children.Add(bord); cadre.Children.Add(jauge);
       var sp = new StackPanel { Orientation = Orientation.Horizontal }; sp.Children.Add(pile); sp.Children.Add(cadre);
-      bPile = B(sp, "Batterie", () => Applis.Lancer("ms-settings:batterysaver"));
+      bPile = B(sp, "Batterie", () => Programme.OuvrirParametres("Veille et batterie"));
       eveil = B(UI.Icone("tasse", 16), "Veille empêchée, cliquer pour la permettre", () => Eveil.Mettre(false)); eveil.Visibility = Visibility.Collapsed; Eveil.Change += Veille;
-      var faits = new Dictionary<string, Button> { ["pc"] = bSysteme, ["fenetre"] = bFenetre, ["batterie"] = bPile, ["eveil"] = eveil, ["reseau"] = B(reseau, "Réseau", () => Disposition.Activer(Disposition.ParId("reseau"))) };
+      var faits = new Dictionary<string, Button> { ["pc"] = bSysteme, ["fenetre"] = bFenetre, ["batterie"] = bPile, ["eveil"] = eveil, ["reseau"] = (bReseau = B(reseau, "Réseau", () => Programme.OuvrirReseau(bReseau))) };
       var rv = new StackPanel { Orientation = Orientation.Horizontal }; rv.Children.Add(UI.Icone("agenda", 15)); rdv.Margin = new Thickness(6, 0, 0, 0); rdv.MaxWidth = 220; rdv.TextWrapping = TextWrapping.NoWrap; rdv.TextTrimming = TextTrimming.CharacterEllipsis; rv.Children.Add(rdv); bRdv = B(rv, "Agenda", () => Fonctions.Ouvrir("Agenda", "Calendrier")); faits["Agenda"] = bRdv; Memo.Change += Horloge;
       heure.TextWrapping = TextWrapping.NoWrap;
       var quand = new StackPanel { Orientation = Orientation.Horizontal }; quand.Children.Add(heure); pastille.SetResourceReference(Border.BackgroundProperty, "Accent"); combien.FontWeight = FontWeights.SemiBold; pastille.Child = combien; quand.Children.Add(pastille); faits["heure"] = B(quand, "Calendrier et notifications", Programme.OuvrirVolet); bHeure = faits["heure"]; Notifs.Change += Neuves; Notifs.Vu += Neuves; Neuves();
@@ -62,8 +62,9 @@ namespace Limpide {
       F.Show(); System.Windows.Interop.HwndSource.FromHwnd(UI.Poignee(F)).AddHook((IntPtr x, int m, IntPtr w, IntPtr l, ref bool fait) => { if (m == 0x21 && (int)((long)l >> 16 & 0xFFFF) == 0x201) promis = true; return IntPtr.Zero; });
       place = new Place(F, true, () => E); Placer();
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
-      Fenetres.Change += Suivre; Suivre();
+      Fenetres.Change += Suivre; Suivre(); Liaison.Change += AutreReseau;
     }
+    void AutreReseau() => F.Dispatcher.BeginInvoke(new Action(Etats));
     public readonly Action Ranger; readonly List<(Touche t, StackPanel d)> rangees = new List<(Touche, StackPanel)>();
     readonly Rectangle filet = new Rectangle { Height = 1, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false };       // posé sur le fond de la barre : en bordure, le fond d'écran passait au travers
     /// <summary>Une touche dont tous les boutons sont cachés (batterie, veille) disparaît aussi.</summary>
@@ -74,7 +75,7 @@ namespace Limpide {
     Button eveil; void Veille() { eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed; Tasser(); }
     public void Placer() { place.Reserver(Hauteur); UI.Placer(F, E, 0, 0, E.Taille.Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
-    public void Fermer() { t.Stop(); Plateau.Change -= Petites; Notifs.Change -= Neuves; Notifs.Vu -= Neuves; Fenetres.Change -= Suivre; Eveil.Change -= Veille; Memo.Change -= Horloge; place.Liberer(); F.Close(); }
+    public void Fermer() { t.Stop(); Plateau.Change -= Petites; Notifs.Change -= Neuves; Notifs.Vu -= Neuves; Liaison.Change -= AutreReseau; Fenetres.Change -= Suivre; Eveil.Change -= Veille; Memo.Change -= Horloge; place.Liberer(); F.Close(); }
     void Suivre() { nom.Text = Fenetres.NomActif + (Fenetres.Active != IntPtr.Zero && Fenetres.Ouvertes.Any(f => f.H == Fenetres.Active) && Fenetres.Devant(Fenetres.Active) ? "  ·  devant" : ""); F.Visibility = Fenetres.PleinSur(E.M) ? Visibility.Hidden : Visibility.Visible; }
 
     static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR");

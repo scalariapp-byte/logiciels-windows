@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Management;
-using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -47,12 +46,7 @@ namespace Limpide {
     void Cacher() { ferme = DateTime.Now; F.Hide(); F.Content = null; Memoire.Alleger(); }
     public void Fermer() => F.Close();
 
-    public static string TypeReseau() {
-      try {
-        var l = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Count > 0).ToList();
-        return l.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) ? "wifi" : l.Count > 0 ? "cable" : "coupe";
-      } catch { return "coupe"; }
-    }
+    public static string TypeReseau() => Liaison.Type;
 
     public void Basculer() {
       if (F.IsVisible || (DateTime.Now - ferme).TotalMilliseconds < 250) { if (F.IsVisible) Cacher(); return; }

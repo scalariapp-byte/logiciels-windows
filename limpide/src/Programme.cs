@@ -140,7 +140,7 @@ namespace Limpide {
       if (barre == null) return;
       for (int i = 1; i < 5; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; ToucheDevant = null; ToucheCapture = null; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
       Fenetres.Passage -= BarreWindows.Maintenir; Applis.Change -= LesDocks; DeregisterShellHookWindow(messages.Handle); changes?.Stop(); foreach (var x in annexes) { x.barre.Fermer(); x.dock.Fermer(); } annexes.Clear();
-      barre.Fermer(); Dock.Fermer(); centre.Fermer(); volet.Fermer(); fleche.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
+      barre.Fermer(); Dock.Fermer(); centre.Fermer(); volet.Fermer(); fleche.Fermer(); reseau?.Fermer(); reseau = null; recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; volet = null; fleche = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       if (!enSilence) BarreWindows.Rendre();
     }
@@ -185,6 +185,8 @@ namespace Limpide {
     /// <summary>Sous l'heure : notre centre de notifications, ou celui de Windows si le nôtre est coupé.</summary>
     public static void OuvrirVolet() { if (Config.I.CentreNotifs) volet?.Basculer(); else Natif.Touches(0x5B, (byte)(Reglage.Windows11 ? 0x4E : 0x41)); }
     public static void OuvrirFleche(FrameworkElement sous) { if (fleche == null) return; if (Config.I.PetitesIcones && sous != null) fleche.Basculer(sous); else ApercuWindows(); }
+    static PanneauReseau reseau;
+    public static void OuvrirReseau(FrameworkElement sous) => (reseau ?? (reseau = new PanneauReseau())).Basculer(sous);
     public static void OuvrirCentre() => centre?.Basculer();
     public static void OuvrirLanceur() { if (lanceur != null) { lanceur.Fermer(); return; } if (barre == null) return; lanceur = new Lanceur(() => { lanceur = null; Memoire.Alleger(); }); lanceur.Montrer(); }
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
