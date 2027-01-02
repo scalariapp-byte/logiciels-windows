@@ -280,10 +280,10 @@ namespace Limpide {
     }
     // ---- Ctrl + Maj + Échap ----
     // Windows le garde pour lui : on le prend juste avant, dans un fil à part qui passe devant tout. Trop lent à répondre, Windows nous saute puis nous oublie sans le dire :
-    // un second chemin, qui ne se perd jamais, compte les touches et remet le premier en place.
+    // un second chemin, qui ne se perd jamais, remarque le Ctrl ou le Maj que le premier n'a pas vu, et le remet en place avant que le doigt arrive sur Échap. Il est aussi remis de lui-même de temps en temps.
     [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(ref SOURCE s, uint n, uint taille); [DllImport("user32.dll")] static extern int GetRawInputData(IntPtr h, uint quoi, IntPtr ou, ref uint n, uint entete); [DllImport("user32.dll")] static extern bool PostThreadMessageW(uint t, uint m, IntPtr w, IntPtr l); [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [StructLayout(LayoutKind.Sequential)] struct SOURCE { public ushort page, usage; public uint drapeaux; public IntPtr h; }
-    static volatile int prises, ratees; static uint filCrochet; static long prisA; static bool ctrl, maj; static readonly IntPtr brut = Marshal.AllocHGlobal(64);
+    static int vuCtrl, vuMaj, remis; static uint filCrochet; static long prisA; static bool ctrl, maj; static readonly IntPtr brut = Marshal.AllocHGlobal(64);
     static void Raccourci(bool oui) {
       if (oui == raccourci) return; raccourci = oui; for (int i = 1; i < 6; i++) UnregisterHotKey(F, i); var s = new SOURCE { page = 1, usage = 6, drapeaux = oui ? 0x100u : 1u, h = oui ? F : IntPtr.Zero }; if (!oui) { RegisterRawInputDevices(ref s, 1, (uint)Marshal.SizeOf(s)); if (filCrochet != 0) PostThreadMessageW(filCrochet, 0x12, IntPtr.Zero, IntPtr.Zero); filCrochet = 0; return; }
       if (RegisterHotKey(F, 1, 0x4006, 0x1B)) { Suivre("raccourci libre, pris"); return; } for (uint i = 0; i < 4; i++) RegisterHotKey(F, (int)i + 2, 0x4000 | i << 1, 0xE8);       // cette touche n'existe sur aucun clavier : elle nous donne le droit de passer devant, même si Ctrl et Maj sont déjà relâchées
@@ -291,10 +291,10 @@ namespace Limpide {
     }
     static void Guetter(ManualResetEvent pret) {
       SetThreadPriority(GetCurrentThread(), 15); filCrochet = GetCurrentThreadId(); var ici = GetModuleHandleW(null); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); Suivre("crochet : " + (crochet != IntPtr.Zero) + " " + Marshal.GetLastWin32Error()); try { pret.Set(); } catch (ObjectDisposedException) { }
-      while (GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0) if (m.m == REMETTRE) { UnhookWindowsHookEx(crochet); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); } UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
+      SetTimer(IntPtr.Zero, IntPtr.Zero, 10000, IntPtr.Zero); while (GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0) if (m.m == REMETTRE || m.m == 0x113) { UnhookWindowsHookEx(crochet); crochet = SetWindowsHookExW(13, leCrochet, ici, 0); } UnhookWindowsHookEx(crochet); crochet = IntPtr.Zero;
     }
     static IntPtr Touche(int n, IntPtr w, IntPtr l) {
-      prises++; if (essai && n == 0) { int z = Marshal.ReadInt32(l); if (z == 0x1B || z == 0x11 || z == 0xA2 || z == 0x10 || z == 0xA0) Suivre("crochet, touche " + z.ToString("X") + " " + ((int)w).ToString("X") + " ctrl " + GetAsyncKeyState(0x11) + " maj " + GetAsyncKeyState(0x10)); }
+      if (n == 0) { int z = Marshal.ReadInt32(l); if (z == 0x11 || z == 0xA2 || z == 0xA3) vuCtrl = Environment.TickCount; else if (z == 0x10 || z == 0xA0 || z == 0xA1) vuMaj = Environment.TickCount; if (essai && (z == 0x1B || z == 0x11 || z == 0xA2 || z == 0x10 || z == 0xA0)) Suivre("crochet, touche " + z.ToString("X") + " " + ((int)w).ToString("X") + " ctrl " + GetAsyncKeyState(0x11) + " maj " + GetAsyncKeyState(0x10)); }
       if (n == 0 && Marshal.ReadInt32(l) == 0x1B && ((int)w == 0x100 || (int)w == 0x104) && GetAsyncKeyState(0x11) < 0 && GetAsyncKeyState(0x10) < 0 && GetAsyncKeyState(0x12) >= 0) { Appeler(); return (IntPtr)1; }
       return CallNextHookEx(crochet, n, w, l);
     }
@@ -306,7 +306,8 @@ namespace Limpide {
     static void Appeler() { Suivre("appelé"); prisA = System.Diagnostics.Stopwatch.GetTimestamp(); if (debut == 0) debut = prisA; PostMessageW(F, OUVRIR, IntPtr.Zero, IntPtr.Zero); keybd_event(0xE8, 0, 0, UIntPtr.Zero); keybd_event(0xE8, 0, 2, UIntPtr.Zero); }
     static void Brut(IntPtr h) {
       uint n = 64; if (GetRawInputData(h, 0x10000003, brut, ref n, 24) < 32 || Marshal.ReadInt32(brut) != 1) return; bool bas = (Marshal.ReadInt16(brut, 26) & 1) == 0; int v = Marshal.ReadInt16(brut, 30) & 0xFF; if (essai && v != 0xE8) Suivre("brut, touche " + v.ToString("X") + (bas ? " bas" : " haut") + " " + ctrl + maj); if (v == 0x11 || v == 0xA2 || v == 0xA3) ctrl = bas; else if (v == 0x10 || v == 0xA0 || v == 0xA1) maj = bas; if (!bas || v == 0xE8) return;
-      if (prises > 0) { prises = 0; ratees = 0; } else if (++ratees >= 6) { ratees = 0; PostThreadMessageW(filCrochet, REMETTRE, IntPtr.Zero, IntPtr.Zero); }
+      int ici = Environment.TickCount; bool c1 = v == 0x11 || v == 0xA2 || v == 0xA3, m1 = v == 0x10 || v == 0xA0 || v == 0xA1;
+      if ((c1 && ici - vuCtrl > 400 || m1 && ici - vuMaj > 400) && ici - remis > 300) { remis = ici; Suivre("crochet perdu, remis"); PostThreadMessageW(filCrochet, REMETTRE, IntPtr.Zero, IntPtr.Zero); }
       if (v == 0x1B && ctrl && maj && GetAsyncKeyState(0x12) >= 0 && System.Diagnostics.Stopwatch.GetTimestamp() - prisA > 2 * System.Diagnostics.Stopwatch.Frequency) { lock (aLire) trace = (trace ?? "") + "raccourci : par le second chemin\r\n"; PostThreadMessageW(filCrochet, REMETTRE, IntPtr.Zero, IntPtr.Zero); Appeler(); }
     }
     /// <summary>Le code de l'ouverture est prêt d'avance : rien à préparer ni à lire sur le disque le jour où tout rame.</summary>
