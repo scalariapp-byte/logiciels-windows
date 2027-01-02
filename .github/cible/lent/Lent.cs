@@ -21,7 +21,7 @@ static class Lent {
   }
   static void Fermer() { foreach (Window w in Application.Current.Windows.Cast<Window>().ToList()) if (!w.AllowsTransparency && w.Title != "") try { w.Close(); } catch { } }
   [STAThread] static int Main(string[] a) {
-    Console.OutputEncoding = System.Text.Encoding.UTF8; A = Assembly.LoadFrom(Path.GetFullPath(a[0])); Application.ResourceAssembly = A; ui = Thread.CurrentThread; var depart = Stopwatch.StartNew();
+    Console.OutputEncoding = System.Text.Encoding.UTF8; A = Assembly.LoadFrom(Path.GetFullPath(a[0])); foreach (var (t, n) in new[] { (typeof(Application), "_resourceAssembly"), (typeof(System.Windows.Navigation.BaseUriHelper), "_resourceAssembly") }) t.GetField(n, BindingFlags.Static | BindingFlags.NonPublic)?.SetValue(null, A); ui = Thread.CurrentThread; var depart = Stopwatch.StartNew();
     new Thread(() => { Dispatcher d; while ((d = Dispatcher.FromThread(ui)) == null) Thread.Sleep(5); Veiller(d); }) { IsBackground = true }.Start();
     Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(async () => {
       try {
