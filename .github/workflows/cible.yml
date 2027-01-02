@@ -23,3 +23,15 @@ jobs:
       - if: success() || failure()
         shell: powershell
         run: .github\cible\cible.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
+  lent:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build limpide/Limpide.csproj -c Release; if ($LASTEXITCODE) { exit 1 }; dotnet build .github/cible/lent/Lent.csproj -c Release; if ($LASTEXITCODE) { exit 1 }
+      - shell: powershell
+        run: .github\cible\lent.ps1 -Exe limpide\bin\Release\net48\Limpide.exe
