@@ -67,7 +67,7 @@ namespace Limpide {
     static readonly Dictionary<string, (string t, DateTime quand, bool court)> places = new Dictionary<string, (string, DateTime, bool)>(StringComparer.OrdinalIgnoreCase);
     /// <summary>Immédiat : ce qu'on savait, puis « neuf » est appelé si ça a changé.</summary>
     public static string Libre(string dossier, Action neuf) {
-      string r; try { r = Path.GetPathRoot(dossier); } catch { return null; } if (string.IsNullOrEmpty(r)) return null; places.TryGetValue(r, out var x); if (x.court || (DateTime.UtcNow - x.quand).TotalSeconds < 5) return x.t; places[r] = (x.t, x.quand, true); var d = Application.Current.Dispatcher;
+      string r; try { r = Path.GetPathRoot(dossier); } catch { return null; } if (string.IsNullOrEmpty(r)) return null; places.TryGetValue(r, out var x); if (x.court || (DateTime.UtcNow - x.quand).TotalSeconds < 5) return x.t; places[r] = (x.t, x.quand, true); var d = System.Windows.Threading.Dispatcher.CurrentDispatcher;
       Task.Run(() => { string t = null; try { if (GetDiskFreeSpaceEx(r.TrimEnd('\\') + "\\", out var l, out _, out _)) t = Nettoyage.Lisible((long)Math.Min(l, long.MaxValue)); } catch { } d.BeginInvoke(new Action(() => { places[r] = (t, DateTime.UtcNow, false); if (t != x.t) neuf(); })); }); return x.t;
     }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool GetDiskFreeSpaceEx(string p, out ulong libre, out ulong total, out ulong tout);
