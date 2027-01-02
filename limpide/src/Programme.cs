@@ -120,9 +120,9 @@ namespace Limpide {
         Quitter(() => Process.Start(Installation.Cible)); return;      // la suite se passe dans la copie installée
       } catch (Exception e) { Journal.Note("installation", e); }
       if (!Installation.Portable) Demarrage.Limpide = true;
-      OuvrirBureau(); principal?.Rafraichir();
+      OuvrirBureau(); principal?.Rafraichir(); Parametres.Une?.Rafraichir();
     }
-    public static void Desactiver() { Config.I.BureauActif = false; Config.I.Ecrire(); FermerBureau(); OuvrirPrincipal(); principal.Rafraichir(); }
+    public static void Desactiver() { Config.I.BureauActif = false; Config.I.Ecrire(); FermerBureau(); OuvrirPrincipal(); Parametres.Une?.Rafraichir(); }
 
     static void OuvrirBureau() {
       if (barre != null) return;
@@ -192,6 +192,7 @@ namespace Limpide {
     public static void OuvrirPrincipal() => OuvrirPrincipal(-1);
     public static void OuvrirPrincipal(string page) => OuvrirPrincipal(Principal.Rang(page));
     static void OuvrirPrincipal(int page) {
+      if (Seul == null) { OuvrirParametres(page < 0 ? null : Principal.Nom(page)); return; }
       if (principal == null) { principal = new Principal(); principal.StateChanged += (s, e) => { if (principal?.WindowState == WindowState.Minimized) Memoire.Alleger(); }; principal.Closed += (s, e) => { if (principal == null) return; principal = null; if (barre == null && !DesFenetres) Quitter(null); else Memoire.Alleger(); }; principal.Show(); }
       if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
       if (page >= 0) principal.Aller(page);
@@ -202,7 +203,7 @@ namespace Limpide {
       if (!neuve && Fichiers.Ouvertes.Count > 0) { Fenetres.Activer(UI.Poignee(Fichiers.Ouvertes.Last())); return; }
       var f = new Fichiers(dossier ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); Places.Suivre(f, ":fichiers"); f.Show(); f.Activate(); Natif.SetForegroundWindow(UI.Poignee(f));
     }
-    public static void OuvrirParametres(string page = null) { if (Seul == null && Parametres.Une == null && Demander("Seul", "Parametres", page)) return; if (Parametres.Une == null) new Parametres().Show(); if (!string.IsNullOrWhiteSpace(page)) Parametres.Une.Aller(page); if (Parametres.Une.WindowState == WindowState.Minimized) Parametres.Une.WindowState = WindowState.Normal; Fenetres.Activer(UI.Poignee(Parametres.Une)); }
+    public static void OuvrirParametres(string page = null) { if (Parametres.Une == null) new Parametres().Show(); if (!string.IsNullOrWhiteSpace(page)) Parametres.Une.Aller(page); if (Parametres.Une.WindowState == WindowState.Minimized) Parametres.Une.WindowState = WindowState.Normal; Fenetres.Activer(UI.Poignee(Parametres.Une)); }
     public static void OuvrirMeteo() { if (Seul == null && FenetreMeteo.Une == null && Demander("Seul", "Meteo", null)) return; if (FenetreMeteo.Une == null) { var f = new FenetreMeteo(); Places.Suivre(f, Disposition.DockId("Meteo")); f.Show(); } Fenetres.Activer(UI.Poignee(FenetreMeteo.Une)); }
     public static void OuvrirNavigateur(string url = null, bool neuve = false, bool prive = false, Profil qui = null) {
       if (!neuve && url == null && Programme.Navigateurs.Count > 0) { Fenetres.Activer(UI.Poignee(Programme.Navigateurs.Last())); return; }

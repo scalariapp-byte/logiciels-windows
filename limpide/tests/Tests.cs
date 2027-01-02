@@ -116,7 +116,7 @@ static class Tests {
     var c = Config.I; c.Dock = new List<string> { "a", "é!b" }; c.EtatBarre = 2; c.Origines["k|v"] = "-"; c.Ecrire(true); c.Ecrire();
     var r = Config.Lire(); Ok(r.Dock.SequenceEqual(c.Dock) && r.EtatBarre == 2 && r.Origines["k|v"] == "-", "config relue à l'identique");
     File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{\"Boug"); Ok(Config.Lire().EtatBarre == 2, "config abîmée : la copie précédente prend le relais");
-    File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{}", new System.Text.UTF8Encoding(true)); r = Config.Lire(); Ok(r.EtatBarre == -1 && r.Loupe && r.Leger && r.TailleDock == 58 && r.Theme == "toile" && r.Origines != null, "config incomplète : valeurs par défaut");
+    File.WriteAllText(Path.Combine(Config.Dossier, "config.json"), "{}", new System.Text.UTF8Encoding(true)); r = Config.Lire(); Ok(r.EtatBarre == -1 && r.Loupe && r.Leger && r.TailleDock == 58 && r.Theme == "confetti" && r.Couleurs && r.Origines != null, "config incomplète : valeurs par défaut");
     Directory.Delete(Config.Dossier, true); Config.Oublier();
     Ok(Theme.ParId("inconnu").Id == "toile" && Theme.ParId(null).Id == "toile", "thème inconnu : retour à Toile");
     Ok(Theme.Tous.Select(t => t.Id).Distinct().Count() == Theme.Tous.Length && Theme.Tous.All(t => t.Couleurs.Count == Theme.Tous[0].Couleurs.Count && t.Normale.Length == 6 && t.Choisie.Length == 6), "thèmes complets");
@@ -214,6 +214,8 @@ static class Tests {
   }
 
   static void LesParametres() {
+    Ok(Annuaire.Remplacees.All(n => Annuaire.Tout.Any(p => p.Nom == n)), "paramètres : chaque page refaite existe chez Windows : " + string.Join(", ", Annuaire.Remplacees.Where(n => !Annuaire.Tout.Any(p => p.Nom == n)))); Ok(Annuaire.Tout.Select(Annuaire.Ici).Where(x => x != null).All(Parametres.Existe), "paramètres : chaque renvoi mène à une page"); Ok(Parametres.Recherches.All(Parametres.Existe), "paramètres : chaque résultat mène à une page " + string.Join(", ", Parametres.Recherches.Where(x => !Parametres.Existe(x))));
+    string T(string q) => Parametres.Trouver(q).FirstOrDefault().page ?? ""; foreach (var (q, ou) in new[] { ("mon pc est lent", "Améliorer Windows"), ("changer le fond d'écran", "Apparence"), ("imprimante", "Imprimantes"), ("imprimnte", "Imprimantes"), ("pas de son", "Écran et son"), ("blutooth", "Réseau et Bluetooth"), ("profondeur", "Clavier magnétique"), ("fuseau", "Date et heure"), ("zzzz", "") }) Ok(T(q) == ou, "recherche des réglages : « " + q + " » → " + T(q));
     var t = Annuaire.Tout; Ok(t.Count > 110 && t.All(p => p.Nom != "" && p.Cible != "" && p.Groupe != ""), "paramètres : " + t.Count + " pages de Windows réunies"); Ok(t.GroupBy(p => p.Nom).All(g => g.Count() == 1), "paramètres : aucun doublon");
     Ok(Annuaire.Va("ecran res", "Écran", "resolution luminosite") && Annuaire.Va("veille", "Alimentation", "veille") && !Annuaire.Va("zebre", "Écran", "resolution"), "paramètres : recherche sans accents, par début de mot");
     var a = Installe.Decouper("\"C:\\Mes Programmes\\enlever.exe\" /S"); var b = Installe.Decouper("MsiExec.exe /I{ABC-1}"); var c = Installe.Decouper(@"C:\Un dossier\uninst.exe -x"); Ok(a.exe == @"C:\Mes Programmes\enlever.exe" && a.options == "/S" && b.options == "/X{ABC-1}" && c.exe == @"C:\Un dossier\uninst.exe" && c.options == "-x", "paramètres : désinstalleurs bien lus (" + b.options + ")");

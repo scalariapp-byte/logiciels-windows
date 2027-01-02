@@ -17,7 +17,7 @@ namespace Limpide {
     /// <summary>À appeler au tout début : les fichiers du moteur sont rangés dans Limpide.exe.</summary>
     public static void Brancher() => AppDomain.CurrentDomain.AssemblyResolve += (s, a) => { var n = new AssemblyName(a.Name).Name; if (!n.StartsWith("Microsoft.Web.WebView2") && n != "PdfSharp") return null; var o = Lire(n + ".dll"); return o == null ? null : Assembly.Load(o); };
     /// <summary>Les composants libres contenus dans ce programme : leurs licences demandent de les citer.</summary>
-    public static void Licences(System.Windows.Window w) { var web = Lire("WebView2.txt"); System.Windows.MessageBox.Show(w, Encoding.UTF8.GetString(Lire("LISEZ-MOI.txt") ?? new byte[0]) + (web == null ? "" : "\n\nMicrosoft WebView2\n" + Encoding.UTF8.GetString(web)), "Licences"); }
+    public static void Licences(System.Windows.Window w) { var web = Lire("WebView2.txt"); Message.Show(w, Encoding.UTF8.GetString(Lire("LISEZ-MOI.txt") ?? new byte[0]) + (web == null ? "" : "\n\nMicrosoft WebView2\n" + Encoding.UTF8.GetString(web)), "Licences"); }
     public static byte[] Lire(string nom) { using (var s = typeof(Pieces).Assembly.GetManifestResourceStream(nom)) { if (s == null) return null; var b = new byte[s.Length]; int n = 0, k; while (n < b.Length && (k = s.Read(b, n, b.Length - n)) > 0) n += k; return b; } }
   }
 

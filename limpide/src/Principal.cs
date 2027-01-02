@@ -14,11 +14,12 @@ using System.Windows.Shell;
 namespace Limpide {
   /// <summary>La fenêtre de Limpide : accueil, bureau, nettoyage, démarrage, réglages, retour arrière.</summary>
   class Principal : Window {
-    readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }; readonly List<(Button b, int[] pages)> onglets = new List<(Button, int[])>(); int page;
+    readonly StackPanel menu = new StackPanel { Margin = new Thickness(10, 14, 10, 0) }; readonly ScrollViewer vue = Glisse.Poser(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }); readonly List<(Button b, int[] pages)> onglets = new List<(Button, int[])>(); int page;
     static readonly (string nom, string ic)[] Pages = { ("Accueil", "accueil"), ("Bureau", "dock"), ("Gestes", "main"), ("Fonctionnalités", "grille"), ("Disposition", "centre"), ("Fenêtres", "fenetres"), ("Thèmes", "palette"), ("Recopie", "recopie"), ("Problèmes", "sante"), ("Alléger", "plume"), ("Nettoyage", "balai"), ("Mises à jour", "maj"), ("Démarrage", "eclair"), ("Windows", "reglages"), ("Avancé", "bouclier"), ("Revenir en arrière", "retour"), ("Masquer", "cacher"), ("Pilotes", "puce") };
 
     /// <summary>Le menu, court. Une entrée qui réunit plusieurs pages les montre en onglets.</summary>
     static readonly (string nom, string ic, string[] pages)[] Groupes = { ("Accueil", "accueil", new[] { "Accueil" }), ("Bureau", "dock", new[] { "Bureau", "Disposition", "Fenêtres", "Masquer", "Gestes" }), ("Fonctionnalités", "grille", new[] { "Fonctionnalités" }), ("Thèmes", "palette", new[] { "Thèmes" }), ("Recopie", "recopie", new[] { "Recopie" }), ("Entretien", "sante", new[] { "Problèmes", "Nettoyage", "Mises à jour", "Pilotes" }), ("Accélérer", "eclair", new[] { "Alléger", "Démarrage", "Windows", "Avancé" }), ("Revenir en arrière", "retour", new[] { "Revenir en arrière" }) };
+    public static string Nom(int n) => Pages[n].nom;
     public static int Rang(string nom) => Array.FindIndex(Pages, p => p.nom == nom);
 
     /// <summary>Ce que chaque appli seule montre de cette fenêtre.</summary>
@@ -26,6 +27,11 @@ namespace Limpide {
     static bool Montre(int i) => Programme.Seul == "Entretien" ? Entretien.Contains(Pages[i].nom) : Programme.Seul != "Recopie" || Pages[i].nom == "Recopie";
     static string Dit(string nom) => Programme.Seul != null && nom == "Accueil" ? "Vue d'ensemble" : nom;
 
+    /// <summary>Dans Limpide, tout est dans une seule fenêtre : celle des Paramètres. Celle-ci ne se montre pas, elle lui prête ses pages.</summary>
+    readonly Parametres hote; Window Moi => hote ?? (Window)this;
+    internal Principal(Parametres hote) { this.hote = hote; vue = hote.Cadre; }
+    internal void Remplir(string nom, StackPanel s) => Contenus[Rang(nom)](s);
+    Action<StackPanel>[] Contenus => new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour, x => Masquees.Page(x, Rafraichir), LesPilotes };
     public Principal() {
       Title = Programme.Seul ?? "Limpide"; Width = 980; Height = 740; MinWidth = 760; MinHeight = 560; WindowStartupLocation = WindowStartupLocation.CenterScreen; FontFamily = UI.Police; FontSize = 13; UseLayoutRounding = true; Icon = Programme.Logo;
       SetResourceReference(BackgroundProperty, "Fond"); SetResourceReference(ForegroundProperty, "Texte");
@@ -54,20 +60,22 @@ namespace Limpide {
     }
 
     public void Aller(int n) {
+      if (hote != null) { hote.Aller(Pages[n].nom); return; }
       page = n;
       int[] voisines = { n }; foreach (var (b, pages) in onglets) { bool ici = pages.Contains(n); if (ici) voisines = pages; b.SetResourceReference(StyleProperty, ici ? "ToucheClaire" : "Nav"); }
       var s = new StackPanel { Margin = new Thickness(36, 30, 36, 36), MaxWidth = 740 };
       var t = UI.Texte(Pages[n].nom == "Windows" ? "Réglages de Windows" : Pages[n].nom == "Avancé" ? "Réglages avancés" : Dit(Pages[n].nom), 30, "Texte", true); t.FontFamily = UI.Titres; t.Margin = new Thickness(0, 0, 0, 18); s.Children.Add(t);
       if (voisines.Length > 1) { var h = UI.Choix(voisines.Select(v => (Pages[v].nom, Pages[v].nom == "Windows" ? "Réglages" : Pages[v].nom == "Fenêtres" ? "Applis" : Pages[v].nom == "Disposition" ? "Boutons" : Pages[v].nom, v == n, new Action(() => Aller(v))))); h.Margin = new Thickness(0, 0, 0, 20); s.Children.Add(h); }
-      new Action<StackPanel>[] { Accueil, Bureau, LesGestes, Fonctions.Page, x => Disposition.Page(x, Rafraichir), x => Places.Page(x, Rafraichir), Themes, LeAirPlay, LesProblemes, Alleger, Menage, Logiciels, Lancements, Options, x => Avances(x, Rafraichir), Retour, x => Masquees.Page(x, Rafraichir), LesPilotes }[n](s);
+      Contenus[n](s);
       vue.Content = s; vue.ScrollToTop();
     }
-    public void Rafraichir() { var y = vue.VerticalOffset; Aller(page); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
+    public void Rafraichir() { if (hote != null) { hote.Rafraichir(); return; } var y = vue.VerticalOffset; Aller(page); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
     static void Intro(StackPanel s, string t) { var x = UI.Texte(t, 13.5, "Gris"); x.Margin = new Thickness(0, -6, 0, 16); x.LineHeight = 20; s.Children.Add(x); }
     static void Rubrique(StackPanel s, string t) { var x = UI.Texte(t, 15, "Texte", true); x.FontFamily = UI.Titres; x.Margin = new Thickness(2, 30, 0, 11); s.Children.Add(x); }
 
     // ---- Accueil ----
-    void Accueil(StackPanel s) {
+    /// <summary>Le bureau Limpide : l'activer, ou savoir s'en servir.</summary>
+    internal static UIElement Bienvenue() {
       bool on = Config.I.BureauActif;
       var h = new Grid(); h.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); h.ColumnDefinitions.Add(new ColumnDefinition());
       var logo = new Touche { Width = 84, Height = 84, Margin = new Thickness(4, 4, 22, 4), Fil = .9, Retrait = .1, Child = UI.Logo(out var eclat) }; logo.MouseEnter += (o, e) => { logo.Survolee = true; UI.Eclairer(eclat, true); }; logo.MouseLeave += (o, e) => { logo.Survolee = false; UI.Eclairer(eclat, false); }; Touche.SetOrigine(logo, new Point(Toile.Coeur.X - 42, Toile.Coeur.Y - 38)); h.Children.Add(logo);
@@ -75,7 +83,10 @@ namespace Limpide {
       var ti = UI.Texte(on ? "Ton bureau est en place" : "Un bureau plus simple, en un clic", 18, "Texte", true); ti.FontFamily = UI.Titres; d.Children.Add(ti);
       var de = UI.Texte(on ? $"{NomRaccourci} ouvre la recherche. La goutte, en haut à gauche, contient le menu du PC." : "Une barre des menus en haut, un Dock en bas, une recherche au clavier. Tes fichiers ne changent pas et tu peux revenir en arrière à tout moment.", 13.5, "Gris"); de.Margin = new Thickness(0, 5, 0, 13); de.LineHeight = 20; d.Children.Add(de);
       var b = on ? UI.Bouton("Ouvrir la recherche", Programme.OuvrirRecherche, "Second") : UI.Bouton("Activer le bureau", Programme.Activer, "Principal"); b.HorizontalAlignment = HorizontalAlignment.Left; d.Children.Add(b);
-      if (Programme.Seul == null) s.Children.Add(UI.Carte(h, 18)); var mieux = Optimiser.Carte(() => this, Rafraichir); if (Optimiser.Reste() is var re && re.ici.Count + re.pc.Count > 0) { ((FrameworkElement)mieux).Margin = new Thickness(0, 12, 0, 0); s.Children.Add(mieux); }
+      return UI.Carte(h, 18);
+    }
+    void Accueil(StackPanel s) {
+      if (Programme.Seul == null && hote == null) s.Children.Add(Bienvenue()); var mieux = Optimiser.Carte(() => Moi, Rafraichir); if (Optimiser.Reste() is var re && re.ici.Count + re.pc.Count > 0) { ((FrameworkElement)mieux).Margin = new Thickness(0, 12, 0, 0); s.Children.Add(mieux); }
 
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 12, -5, 0) };
       void Chiffre(string nom, string v, string det, double part, int vers) {
@@ -108,7 +119,7 @@ namespace Limpide {
       Trier(); _ = Relever();
       // Suit en direct tant que la page est à l'écran ; en pause sous la souris, pour ne pas changer la ligne qu'on vise.
       var horloge = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-      horloge.Tick += (o, e) => { if (vue.Content != s || !IsVisible) { horloge.Stop(); return; } horloge.Interval = TimeSpan.FromSeconds(toutVoir ? 8 : 3); if (WindowState != WindowState.Minimized && !place.IsMouseOver) _ = Relever(); }; horloge.Start();
+      horloge.Tick += (o, e) => { if (vue.Content != s || !Moi.IsVisible) { horloge.Stop(); return; } horloge.Interval = TimeSpan.FromSeconds(toutVoir ? 8 : 3); if (Moi.WindowState != WindowState.Minimized && !place.IsMouseOver) _ = Relever(); }; horloge.Start();
     }
     readonly Conso conso = new Conso(); bool parCpu, toutVoir;
     static UIElement Ligne(Gourmand x) {
@@ -121,8 +132,8 @@ namespace Limpide {
       var fin = new Grid { Width = 92 }; d.Children.Add(fin);
       if (fen.Count > 0) { Button q = null; q = UI.Bouton("Quitter", () => { foreach (var f in fen) Fenetres.Fermer(f.H); q.IsEnabled = false; }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
       else if (!x.Windows && !x.Pids.Contains(Process.GetCurrentProcess().Id)) { Button q = null; q = UI.Bouton("Arrêter", () => {
-          if (MessageBox.Show($"Arrêter {x.Nom} ?\nCe qu'il n'a pas enregistré sera perdu. Il pourra revenir au prochain démarrage.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-          q.IsEnabled = false; if (!Conso.Arreter(x)) MessageBox.Show($"Windows n'a pas laissé arrêter {x.Nom} : il tourne avec plus de droits que toi.", "Limpide"); }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
+          if (Message.Show($"Arrêter {x.Nom} ?\nCe qu'il n'a pas enregistré sera perdu. Il pourra revenir au prochain démarrage.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+          q.IsEnabled = false; if (!Conso.Arreter(x)) Message.Show($"Windows n'a pas laissé arrêter {x.Nom} : il tourne avec plus de droits que toi.", "Limpide"); }, "Second"); q.HorizontalAlignment = HorizontalAlignment.Right; fin.Children.Add(q); }
       return UI.Ligne(im, x.Nom, x.Detail ?? (x.Nombre > 1 ? x.Nombre + " processus" : null), d);
     }
 
@@ -192,12 +203,12 @@ namespace Limpide {
     // ---- Téléphone Android ----
     void LeAndroid(StackPanel s) {
       Rubrique(s, "Téléphone Android"); var d = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; bool oui = Telephone.Actif; d.Children.Add(UI.Texte(oui ? "Prêt à recevoir" : "Désactivé", 15, "Texte", true)); var t = UI.Texte(oui ? "Dans Limpide mobile, touche « Afficher l'écran sur le PC »." : "Avec l'appli Limpide mobile : l'écran, le son, les photos et les fichiers.", 12.5, "Gris"); t.Margin = new Thickness(0, 3, 18, 0); d.Children.Add(t);
-      CheckBox c = null; c = UI.Inter(oui, v => { if (v && !Telephone.Demarrer()) { UI.Fixer(c, false); MessageBox.Show(this, "Le réseau refuse de s'ouvrir. Redémarre le PC, puis réessaie.", "Recopie"); return; } if (!v) Telephone.Arreter(); Config.I.Telephone = v; Config.I.Ecrire(); Rafraichir(); }, "Téléphone Android"); var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h)); if (!oui) return;
+      CheckBox c = null; c = UI.Inter(oui, v => { if (v && !Telephone.Demarrer()) { UI.Fixer(c, false); Message.Show(Moi, "Le réseau refuse de s'ouvrir. Redémarre le PC, puis réessaie.", "Recopie"); return; } if (!v) Telephone.Arreter(); Config.I.Telephone = v; Config.I.Ecrire(); Rafraichir(); }, "Téléphone Android"); var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h)); if (!oui) return;
       var code = Telephone.Code(); if (code == null) { var r = UI.Texte("Ce PC n'est relié à aucun réseau. Branche-le au même Wi-Fi que le téléphone.", 13, "Gris"); r.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(r); return; }
       var qr = Envoi.EnImage(Qr.Faire(code)); System.Windows.Automation.AutomationProperties.SetName(qr, "QR code pour Limpide mobile"); Aspiration.Noter("code " + code); var b = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(18), Child = qr, Width = 236, Height = 236, VerticalAlignment = VerticalAlignment.Top };
       var g = new DockPanel { Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(b, Dock.Left); g.Children.Add(b); var x = new StackPanel { Margin = new Thickness(18, 0, 0, 0) }; g.Children.Add(x);
       x.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "1. Ouvre Limpide mobile", "Sur le même Wi-Fi que ce PC.", null), UI.Ligne(null, "2. Scanne ce code", "Une seule fois : le téléphone s'en souvient.", null), UI.Ligne(null, "3. Affiche l'écran, ou partage un fichier", "Les fichiers arrivent dans Téléchargements.", null) }));
-      var a = UI.Texte("Tout est chiffré entre les deux. Ce code ouvre l'accès à ce PC : ne le montre à personne. La première fois, accepte le message du pare-feu, pour les réseaux privés.", 12.5, "Gris"); a.Margin = new Thickness(4, 10, 4, 10); x.Children.Add(a); var o = UI.Bouton("Oublier les téléphones", () => { if (MessageBox.Show(this, "Plus aucun téléphone ne pourra se relier sans scanner un nouveau code. Continuer ?", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; Telephone.Oublier(); Rafraichir(); }, "Second"); o.HorizontalAlignment = HorizontalAlignment.Left; x.Children.Add(o); s.Children.Add(UI.Carte(g));
+      var a = UI.Texte("Tout est chiffré entre les deux. Ce code ouvre l'accès à ce PC : ne le montre à personne. La première fois, accepte le message du pare-feu, pour les réseaux privés.", 12.5, "Gris"); a.Margin = new Thickness(4, 10, 4, 10); x.Children.Add(a); var o = UI.Bouton("Oublier les téléphones", () => { if (Message.Show(Moi, "Plus aucun téléphone ne pourra se relier sans scanner un nouveau code. Continuer ?", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; Telephone.Oublier(); Rafraichir(); }, "Second"); o.HorizontalAlignment = HorizontalAlignment.Left; x.Children.Add(o); s.Children.Add(UI.Carte(g));
     }
 
     // ---- AirPlay ----
@@ -212,14 +223,14 @@ namespace Limpide {
       }, "Recevoir l'écran"); c.IsEnabled = !airplayEnCours && (la || MisesAJour.Possible);
       var h = new DockPanel(); DockPanel.SetDock(c, Dock.Right); h.Children.Add(c); h.Children.Add(d); s.Children.Add(UI.Carte(h));
       Rubrique(s, "Sur l'iPhone"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "1. Le même Wi-Fi que ce PC", null, null), UI.Ligne(null, "2. Centre de contrôle, puis Recopie de l'écran", "Les deux rectangles l'un sur l'autre.", null), UI.Ligne(null, "3. Choisis « " + AirPlay.Nom + " »", "L'écran s'ouvre dans une fenêtre, comme une appli.", null), UI.Ligne(null, "Garder une image, et utiliser l'iPhone à côté", "Passe la souris sur la fenêtre de l'iPhone et clique « Figer ». Le son continue.", UI.Bouton("Figer", Figeur.Basculer, "Second")) }));
-      var aide = UI.Texte("La première fois, accepte le message du pare-feu, pour les réseaux privés. Tant que c'est actif, toute personne sur ton Wi-Fi peut envoyer son écran ici : coupe-le quand tu as fini. Les vidéos protégées, comme Netflix, restent noires.\n\nLe récepteur est UxPlay, un logiciel libre (GPL), avec Bonjour, le service d'Apple qui rend le PC visible. Ils sont installés depuis le site de leurs auteurs, Limpide ne les contient pas. AirPlay est une marque d'Apple, qui n'a aucun lien avec Limpide.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide); if (la) { Button r = null; r = UI.Bouton("Retirer", async () => { if (MessageBox.Show(this, "Retirer le récepteur de ce PC ? Limpide le remettra si tu rallumes la recopie.", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; r.IsEnabled = false; AirPlay.Arreter(); await MisesAJour.Enlever(AirPlay.Paquet); if (Pages[page].nom == "Recopie") Rafraichir(); }, "Second"); var g = UI.Groupe(new UIElement[] { UI.Ligne(null, "Retirer le récepteur", "Libère sa place sur le disque.", r) }); g.Margin = new Thickness(0, 14, 0, 0); s.Children.Add(g); }
+      var aide = UI.Texte("La première fois, accepte le message du pare-feu, pour les réseaux privés. Tant que c'est actif, toute personne sur ton Wi-Fi peut envoyer son écran ici : coupe-le quand tu as fini. Les vidéos protégées, comme Netflix, restent noires.\n\nLe récepteur est UxPlay, un logiciel libre (GPL), avec Bonjour, le service d'Apple qui rend le PC visible. Ils sont installés depuis le site de leurs auteurs, Limpide ne les contient pas. AirPlay est une marque d'Apple, qui n'a aucun lien avec Limpide.", 12.5, "Gris"); aide.Margin = new Thickness(4, 12, 4, 0); s.Children.Add(aide); if (la) { Button r = null; r = UI.Bouton("Retirer", async () => { if (Message.Show(Moi, "Retirer le récepteur de ce PC ? Limpide le remettra si tu rallumes la recopie.", "Recopie", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return; r.IsEnabled = false; AirPlay.Arreter(); await MisesAJour.Enlever(AirPlay.Paquet); if (Pages[page].nom == "Recopie") Rafraichir(); }, "Second"); var g = UI.Groupe(new UIElement[] { UI.Ligne(null, "Retirer le récepteur", "Libère sa place sur le disque.", r) }); g.Margin = new Thickness(0, 14, 0, 0); s.Children.Add(g); }
     }
 
     // ---- Mises à jour ----
     public static bool Occupe => installe || pose || airplayEnCours;
     static List<MiseAJour> trouvees; static bool installe;       // gardées si l'on change de page en cours de route
     static UIElement LigneMaj(Action refaire) {
-      var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Vérifier", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) MessageBox.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); MessageBox.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
+      var d = new StackPanel { Orientation = Orientation.Horizontal }; Button b = null; b = UI.Bouton(Maj.Prete != null ? "Redémarrer Limpide" : "Vérifier", async () => { if (Maj.Prete != null) { Maj.Relancer(); return; } b.IsEnabled = false; try { if (await Maj.Chercher() == null) Message.Show("Limpide est à jour.", "Limpide"); } catch (Exception e) { Journal.Note("mise à jour", e); Message.Show("Pas réussi à chercher la nouvelle version. Vérifie ta connexion.", "Limpide"); } refaire(); }, Maj.Prete != null ? "Principal" : "Second"); b.Margin = new Thickness(0, 0, 12, 0); d.Children.Add(b); d.Children.Add(UI.Inter(Config.I.MajAuto, v => { Config.I.MajAuto = v; Config.I.Ecrire(); }, "Mettre Limpide à jour tout seul"));
       return UI.Ligne(null, "Limpide " + Maj.Nom, Maj.Prete != null ? "La version " + Maj.Prete + " est prête. Elle s'ouvrira au prochain démarrage." : "Se met à jour tout seul, sans te couper.", d);
     }
     internal static UIElement LaMaj(Action refaire) => LigneMaj(refaire);
@@ -255,7 +266,7 @@ namespace Limpide {
       List<Pilote> Surs() => offerts?.Where(p => !p.Ancien && !p.Interne).ToList() ?? new List<Pilote>();
       void Libre(bool oui) { chercher.IsEnabled = oui; tout.Visibility = Surs().Count > 1 ? Visibility.Visible : Visibility.Collapsed; tout.IsEnabled = oui; liste.IsEnabled = oui; }
       async Task Poser(List<Pilote> l) {
-        if (pose || l.Count == 0) return; if (l.Any(p => p.Interne) && MessageBox.Show("C'est un programme gravé dans la machine. Branche le PC sur le secteur, et ne l'éteins surtout pas avant la fin.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        if (pose || l.Count == 0) return; if (l.Any(p => p.Interne) && Message.Show("C'est un programme gravé dans la machine. Branche le PC sur le secteur, et ne l'éteins surtout pas avant la fin.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
         pose = true; Libre(false); dit.Text = l.Count == 1 ? "Installation…" : "Installation de " + Math.Min(l.Count, 20) + " pilotes…"; try { bilan = await Pilotes.Installer(l); } catch (Exception e) { Journal.Note("pilotes", e); bilan = new Pilotes.Bilan(); } pose = false;
         if (bilan.Faits.Count > 0) offerts?.RemoveAll(p => bilan.Faits.Contains(p.Id)); if (vue.Content == s) { Rafraichir(); return; } (vue.Content as FrameworkElement)?.RaiseEvent(new RoutedEventArgs(PilotesFinis));
       }
@@ -289,6 +300,7 @@ namespace Limpide {
     void Themes(StackPanel s) {
       Intro(s, "Un clic et tout le bureau change : Dock, barre, recherche et fenêtres.");
       void Encore() { double y = vue.VerticalOffset; Rafraichir(); vue.UpdateLayout(); vue.ScrollToVerticalOffset(y); }
+      var vif = UI.Groupe(new[] { UI.Ligne(new Pastille("palette", 30), "Icônes en couleur", "Coupé, les icônes de Limpide redeviennent de simples traits.", UI.Inter(Config.I.Couleurs, v => { Config.I.Couleurs = v; Config.I.Ecrire(); Applis.Rafraichir(); Programme.ChaqueDock(d => d.Rehabiller()); }, "Icônes en couleur")) }); ((FrameworkElement)vif).Margin = new Thickness(0, 0, 0, 14); s.Children.Add(vif);
       var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-5, 0, -5, 0) };
       foreach (var t in Theme.Tous) {
         var clavier = new Canvas { Width = 168, Height = 88 };            // un coin de clavier, autour du coeur du décor
@@ -316,7 +328,7 @@ namespace Limpide {
       }
       async Task Regler(Souci x, Button b) {
         if (x.Page != null) { Aller(Rang(x.Page)); return; } if (x.Cible != null) { Annuaire.Ouvrir(new Annuaire.Page { Cible = x.Cible }); return; } if (x.Admin != null && !Problemes.Rapide(x.Admin)) { Avance.Ouvrir(Problemes.Long(x.Admin)); return; }
-        b.IsEnabled = false; bool ok = true; try { if (x.Faire != null) x.Faire(); else ok = await Avance.Demander("reparer:" + x.Admin); } catch (Exception e) { Journal.Note("réparer", e); ok = false; } if (!ok) MessageBox.Show("Ça n'a pas été réparé : la demande a été refusée, ou Windows ne l'a pas permis.", "Limpide"); if (vue.Content == s) await Voir();
+        b.IsEnabled = false; bool ok = true; try { if (x.Faire != null) x.Faire(); else ok = await Avance.Demander("reparer:" + x.Admin); } catch (Exception e) { Journal.Note("réparer", e); ok = false; } if (!ok) Message.Show("Ça n'a pas été réparé : la demande a été refusée, ou Windows ne l'a pas permis.", "Limpide"); if (vue.Content == s) await Voir();
       }
       tout = UI.Bouton("Tout réparer", async () => { tout.IsEnabled = false; await Avance.Demander("reparer:" + string.Join("+", l.Where(x => x.Auto && Problemes.Rapide(x.Admin)).Select(x => x.Admin).Distinct())); tout.IsEnabled = true; if (vue.Content == s) await Voir(); }, "Principal"); tout.Visibility = Visibility.Collapsed; tout.Margin = new Thickness(0, 0, 8, 0);
       encore = UI.Bouton("Revérifier", () => _ = Voir(), "Second"); var bo = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; bo.Children.Add(tout); bo.Children.Add(encore); var h = new DockPanel(); DockPanel.SetDock(bo, Dock.Right); h.Children.Add(bo); h.Children.Add(d); s.Children.Add(UI.Carte(h)); s.Children.Add(liste);
@@ -334,13 +346,13 @@ namespace Limpide {
       if (reste.Count > 0) s.Children.Add(UI.Groupe(reste));
       go = UI.Bouton("Alléger", async () => {
         go.IsEnabled = false; etat.Text = "En cours…"; bool ok = true; var l = veut.Where(x => x.c.IsChecked == true).ToList(); foreach (var x in l.Where(x => x.r != null)) try { x.r.Mettre(true); ok &= x.r.Actif; } catch (Exception e) { Journal.Note(x.r.Titre, e); ok = false; } var a = l.Where(x => x.pc != null).Select(x => x.pc.Id + "=1").ToList(); if (a.Count > 0) ok &= await Avance.Demander(string.Join(",", a));
-        if (vue.Content == s) Rafraichir(); MessageBox.Show(ok ? "C'est fait. Redémarre le PC pour sentir la différence." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC.", "Limpide");
+        if (vue.Content == s) Rafraichir(); Message.Show(ok ? "C'est fait. Redémarre le PC pour sentir la différence." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC.", "Limpide");
       }, "Principal"); var bas = new DockPanel { Margin = new Thickness(4, 16, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(etat); s.Children.Add(bas); Dire(); if (faits.Count > 0) { Rubrique(s, "Déjà fait"); s.Children.Add(UI.Carte(UI.Texte(string.Join("\n", faits), 13, "Gris"))); }
       Rubrique(s, "Le plus efficace ensuite"); s.Children.Add(UI.Groupe(new UIElement[] { UI.Ligne(null, "Programmes au démarrage", "C'est souvent là que se cache le plus gros gain.", UI.Bouton("Choisir", () => Aller(Rang("Démarrage")), "Second")), UI.Ligne(null, "Ce qui consomme en ce moment", "Mémoire et processeur, programme par programme.", UI.Bouton("Voir", () => Aller(Rang("Accueil")), "Second")) }));
     }
 
     // ---- Nettoyage ----
-    void Menage(StackPanel s) => Inutile.Page(s, () => this);
+    void Menage(StackPanel s) => Inutile.Page(s, () => Moi);
 
     // ---- Démarrage ----
     internal static void Lancements(StackPanel s) {
@@ -367,7 +379,7 @@ namespace Limpide {
     }
     internal static CheckBox Essayer(Reglage r, UIElement note) {
       CheckBox c = null;
-      c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); MessageBox.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } UI.Fixer(c, r.Actif); }, r.Titre);
+      c = UI.Inter(r.Actif, v => { try { r.Mettre(v); if (r.Explorateur) note.Visibility = Visibility.Visible; } catch (Exception e) { Journal.Note(r.Titre, e); Message.Show("Windows a refusé ce réglage sur ce PC (souvent un PC géré par une entreprise ou une école).", "Limpide"); } UI.Fixer(c, r.Actif); }, r.Titre);
       return c;
     }
 
@@ -382,7 +394,7 @@ namespace Limpide {
         go.IsEnabled = false; foreach (var c in inter) c.IsEnabled = false; etat.Text = "En cours…";
         bool ok = await Avance.Demander(string.Join(",", voulus.Select(x => x.Key + "=" + (x.Value ? 1 : 0))));
         if (s.IsLoaded) refaire();
-        MessageBox.Show(ok ? "C'est fait. Redémarre le PC pour que tout soit pris en compte." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC. Les interrupteurs montrent l'état réel.", "Limpide");
+        Message.Show(ok ? "C'est fait. Redémarre le PC pour que tout soit pris en compte." : "Tout n'a pas été appliqué : la demande a été refusée, ou Windows bloque un réglage sur ce PC. Les interrupteurs montrent l'état réel.", "Limpide");
       }, "Principal"); go.IsEnabled = false;
       var bas = new DockPanel { Margin = new Thickness(4, 16, 0, 0) }; DockPanel.SetDock(go, Dock.Right); bas.Children.Add(go); bas.Children.Add(etat); s.Children.Add(bas);
       Rubrique(s, "Outils de réparation et de nettoyage");
@@ -390,7 +402,7 @@ namespace Limpide {
     }
 
     // ---- Retour arrière ----
-    static UIElement LigneRemettre() => UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); Fonds.Rendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); MessageBox.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second"));
+    static UIElement LigneRemettre() => UI.Ligne(null, "Remettre les réglages de Windows", "Chaque réglage retrouve la valeur qu'il avait avant Limpide.", UI.Bouton("Remettre", async () => { Reglage.ToutRendre(); Fonds.Rendre(); bool ok = !Avance.Touche || await Avance.Demander("rendre"); Message.Show(ok ? "Les réglages d'origine sont de retour." : "Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.", "Limpide"); }, "Second"));
     internal static UIElement Remettre() => UI.Groupe(new[] { LigneRemettre() });
     void Retour(StackPanel s) {
       Intro(s, "Tout ce que Limpide change est réversible.");
@@ -399,7 +411,7 @@ namespace Limpide {
       if (Installation.Installe && Programme.Seul == null) l.Add(UI.Ligne(null, "Désinstaller Limpide", "Fait les deux étapes ci-dessus puis supprime le programme.", UI.Bouton("Désinstaller…", () => { if (Installation.Confirmer()) Programme.Quitter(() => Process.Start(Installation.Exe, "--desinstaller --oui")); }, "Second")));
       s.Children.Add(UI.Groupe(l));
       var v = UI.Texte($"Limpide {Maj.Nom} · MyBlackWhite · Limpide demande seulement à GitHub le numéro de la dernière version.", 12, "Gris"); v.Margin = new Thickness(4, 18, 0, 0); s.Children.Add(v);
-      if (Programme.Seul == null) { var li = UI.Bouton("Licences", () => Pieces.Licences(this), "Plat"); li.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(li); }
+      if (Programme.Seul == null) { var li = UI.Bouton("Licences", () => Pieces.Licences(Moi), "Plat"); li.HorizontalAlignment = HorizontalAlignment.Left; s.Children.Add(li); }
     }
   }
 }

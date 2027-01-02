@@ -42,7 +42,7 @@ namespace Limpide {
 
     // ---- Les endroits ----
     public static readonly (string id, string nom, string aide)[] Zones = { ("gauche", "Barre du haut, à gauche", ""), ("milieu", "Barre du haut, au milieu", ""), ("droite", "Barre du haut, à droite", ""), ("centre", "Centre de contrôle", ""), ("dock", "Dock", "Tes applis épinglées restent autour : leur ordre se change dans le Dock, en les glissant.") };
-    static readonly Dictionary<string, string> Depart = new Dictionary<string, string> { ["gauche"] = "pc,fenetre", ["milieu"] = "", ["droite"] = "eveil,icones,batterie,reseau,loupe,centre,Agenda,heure", ["centre"] = "reseau,bluetooth,sombre,Captures,projeter,fenetres,eveil,devant,Recopie,Envoi,Fichiers,Meteo" };
+    static readonly Dictionary<string, string> Depart = new Dictionary<string, string> { ["gauche"] = "pc,fenetre", ["milieu"] = "", ["droite"] = "eveil,icones,batterie,reseau,loupe,centre,Agenda,heure", ["centre"] = "reseau,bluetooth,sombre,Captures,Recopie,Envoi" };
     public static List<string> De(string zone) {
       if (zone == "dock") return (Config.I.Dock ?? new List<string>()).Select(ParDock).Where(p => p != null).Select(p => p.Id).ToList();
       var t = Config.I.Boutons != null && Config.I.Boutons.TryGetValue(zone, out var v) && v != null ? v : Depart[zone]; var l = t.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Where(x => ParId(x) != null).Distinct().ToList();

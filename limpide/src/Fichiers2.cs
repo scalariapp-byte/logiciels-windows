@@ -78,6 +78,6 @@ namespace Limpide {
       b1 = UI.Bouton("Remplacer un mot", () => Mode(false), "Principal"); b1.Margin = new Thickness(0, 0, 8, 0); b2 = UI.Bouton("Numéroter", () => Mode(true), "Second"); modes.Children.Add(b1); modes.Children.Add(b2); foreach (var t in new[] { a, b, nom }) t.TextChanged += (o, e) => Voir();
       var bas = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) }; var an = UI.Bouton("Annuler", () => w.Close(), "Second"); an.IsCancel = true; an.Margin = new Thickness(0, 0, 8, 0); bas.Children.Add(an); ok = UI.Bouton("Renommer", () => { try { Lot.Faire(ici, avant, apres); dernierLot = (ici, avant, apres); w.Close(); Relire(); } catch (Exception e) { mal.Text = e.Message; } }, "Principal"); ok.IsDefault = true; System.Windows.Automation.AutomationProperties.SetName(ok, "Renommer tout"); bas.Children.Add(ok); s.Children.Add(bas); w.Content = UI.Carte(s, 20); Voir(); w.Loaded += (o, e) => a.Focus(); w.ShowDialog();
     }
-    void DefaireLot() { if (!(dernierLot is ValueTuple<string, List<string>, List<string>> d)) return; try { Lot.Faire(d.Item1, d.Item3, d.Item2); dernierLot = null; Relire(); } catch (Exception e) { MessageBox.Show(this, e.Message, "Fichiers"); } }
+    void DefaireLot() { if (!(dernierLot is ValueTuple<string, List<string>, List<string>> d)) return; try { Lot.Faire(d.Item1, d.Item3, d.Item2); dernierLot = null; Relire(); } catch (Exception e) { Message.Show(this, e.Message, "Fichiers"); } }
   }
 }

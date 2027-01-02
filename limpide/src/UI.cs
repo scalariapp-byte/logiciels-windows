@@ -47,6 +47,8 @@ namespace Limpide {
       ["ecran"] = "M4,5 L20,5 L20,16 L4,16 Z M9,20 L15,20 M12,16 L12,20",
       ["fenetres"] = "M3.5,5 L13.5,5 L13.5,12.5 L3.5,12.5 Z M16.5,9 L20.5,9 L20.5,19 L8,19 L8,15.5",
       ["haut"] = "M6,14.5 L12,8.5 L18,14.5",
+      ["imprimante"] = "M7,8.5 L7,3.5 L17,3.5 L17,8.5 M7,17 L4,17 L4,8.5 L20,8.5 L20,17 L17,17 M7,13.5 L17,13.5 L17,20.5 L7,20.5 Z",
+      ["acces"] = "M12,3 A1.7,1.7 0 1 1 11.99,3 Z M4.5,8.5 L12,10 L19.5,8.5 M12,10 L12,14.5 L8.5,21 M12,14.5 L15.5,21",
       ["accueil"] = "M4,11 L12,4 L20,11 M6,9.5 L6,19.5 L18,19.5 L18,9.5",
       ["dock"] = "M4,5 L20,5 L20,19 L4,19 Z M7.5,15.5 L16.5,15.5",
       ["balai"] = "M12,3 L13.8,9.2 L20,11 L13.8,12.8 L12,19 L10.2,12.8 L4,11 L10.2,9.2 Z M19,17 L19,21 M17,19 L21,19",
@@ -197,8 +199,8 @@ namespace Limpide {
     public static void Ailleurs(Window f, Action a) => f.Deactivated += (s, e) => f.Dispatcher.BeginInvoke(new Action(() => { if (!f.IsActive) a(); }));
 
     /// <summary>Fenêtre sans cadre, transparente, absente d'Alt+Tab. inerte : elle ne prend jamais le focus au clic.</summary>
-    public static Window Calque(bool inerte) {
-      var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 }; w.SetValue(Touche.VerreProperty, !Config.I.Relief);
+    public static Window Calque(bool inerte, bool opaque = false) {
+      var w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = !opaque, Background = Brushes.Transparent, ShowInTaskbar = false, Topmost = true, ShowActivated = !inerte, FontFamily = Police, FontSize = 13, UseLayoutRounding = true, Left = -4000, Top = -4000, Width = 10, Height = 10 }; w.SetValue(Touche.VerreProperty, !Config.I.Relief);
       w.SourceInitialized += (s, e) => { var h = Poignee(w); Natif.SetWindowLong(h, -20, Natif.GetWindowLong(h, -20) | 0x80 | (inerte ? 0x08000000 : 0)); };
       return w;
     }

@@ -54,7 +54,7 @@ namespace Limpide {
       if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; if (!w.IsVisible) w.Show(); Fenetres.Activer(UI.Poignee(w));
     }
     public static void Page(StackPanel s) {
-      foreach (var g in Toutes.GroupBy(f => f.Groupe)) { var t = UI.Texte(g.Key == "Applis" ? "Applis" : "Bureau et gestes", 14, "Texte", true); t.Margin = new Thickness(2, 12, 0, 9); s.Children.Add(t); s.Children.Add(UI.Groupe(g.Select(f => (UIElement)UI.Ligne(f.Ic == null ? null : UI.Icone(f.Ic, 20), f.Nom, f.Detail, UI.Inter(Active(f.Id), v => Mettre(f, v), f.Nom))))); }
+      foreach (var g in Toutes.GroupBy(f => f.Groupe)) { var t = UI.Texte(g.Key == "Applis" ? "Applis" : "Bureau et gestes", 14, "Texte", true); t.Margin = new Thickness(2, 12, 0, 9); s.Children.Add(t); s.Children.Add(UI.Groupe(g.Select(f => (UIElement)UI.Ligne(f.Ic == null ? null : new Pastille(f.Ic, 30), f.Nom, f.Detail, UI.Inter(Active(f.Id), v => Mettre(f, v), f.Nom))))); }
     }
   }
 

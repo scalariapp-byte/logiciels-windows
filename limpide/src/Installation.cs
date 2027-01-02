@@ -39,12 +39,12 @@ namespace Limpide {
       }
     }
 
-    public static bool Confirmer() => MessageBox.Show("Désinstaller Limpide ?\nLa barre des tâches et les réglages d'origine de Windows seront remis.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+    public static bool Confirmer() => Message.Show("Désinstaller Limpide ?\nLa barre des tâches et les réglages d'origine de Windows seront remis.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 
     public static void Desinstaller(bool oui) {
       if (!oui && !Confirmer()) return;
       if (Avance.Touche && !Avance.Demander("rendre").Result && !oui &&
-        MessageBox.Show("Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.\nDésinstaller quand même, en les laissant ?", "Limpide", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        Message.Show("Les réglages avancés n'ont pas été remis : il faut accepter la demande de Windows.\nDésinstaller quand même, en les laissant ?", "Limpide", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
       Programme.Achever();
       BarreWindows.Rendre(); Reglage.ToutRendre(); Fonds.Rendre(); Demarrage.Limpide = false;
       try { File.Delete(Raccourci); } catch { } ParDefaut.Oublier();

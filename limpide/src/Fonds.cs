@@ -13,10 +13,20 @@ namespace Limpide {
   static class Fonds {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint a, uint n, StringBuilder s, uint f);
     /// <summary>Peints en grand, dans fonds/. Les autres sont composés à partir du décor du thème.</summary>
-    static readonly HashSet<string> Peints = new HashSet<string> { "aurore", "abysses", "sakura", "dunes", "marbre", "nebuleuse", "papier", "trou", "pluie", "automne", "redless" };
+    static readonly HashSet<string> Peints = new HashSet<string> { "aurore", "abysses", "sakura", "dunes", "marbre", "nebuleuse", "papier", "trou", "pluie", "automne", "redless", "confetti" };
     const int L = 2560, H = 1440;
     static string Dossier => Path.Combine(Config.Dossier, "fonds");
     public static string Actuel { get { var s = new StringBuilder(520); return SystemParametersInfo(0x73, 520, s, 0) ? s.ToString() : ""; } }
+    static ImageSource flou; static string deQui;
+    /// <summary>Le fond d'écran réduit à une vignette floutée : agrandie, elle donne un verre dépoli qui ne coûte rien. Peut être appelé hors de l'interface.</summary>
+    public static ImageSource Flou() {
+      var f = Actuel; if (f == "" || !File.Exists(f)) return null; var cle = f + File.GetLastWriteTimeUtc(f).Ticks; if (cle == deQui) return flou;
+      try {
+        var i = new BitmapImage(); i.BeginInit(); i.UriSource = new Uri(f); i.CacheOption = BitmapCacheOption.OnLoad; i.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; i.DecodePixelWidth = 160; i.EndInit(); var c = new FormatConvertedBitmap(i, PixelFormats.Bgr32, null, 0); int l = c.PixelWidth, h = c.PixelHeight; var p = new byte[l * h * 4]; c.CopyPixels(p, l * 4, 0); var q = new byte[p.Length];
+        for (int tour = 0; tour < 3; tour++) { Passer(p, q, l, h, 4, l * 4); Passer(q, p, h, l, l * 4, 4); } var r = BitmapSource.Create(l, h, 96, 96, PixelFormats.Bgr32, null, p, l * 4); r.Freeze(); flou = r; deQui = cle; return r;
+      } catch (Exception e) { Journal.Note("fond flou", e); deQui = cle; return flou = null; }
+    }
+    static void Passer(byte[] a, byte[] b, int n, int lignes, int pas, int saut) { const int R = 5; for (int y = 0; y < lignes; y++) for (int k = 0; k < 3; k++) { int o = y * saut + k, s = 0; int P(int x) => a[o + Math.Max(0, Math.Min(n - 1, x)) * pas]; for (int x = -R; x <= R; x++) s += P(x); for (int x = 0; x < n; x++) { b[o + x * pas] = (byte)(s / (2 * R + 1)); s += P(x + R + 1) - P(x - R); } } }
     public static bool EnPlace(Theme t) => string.Equals(Actuel, Path.Combine(Dossier, t.Id + ".jpg"), StringComparison.OrdinalIgnoreCase);
 
     static BitmapImage Lire(string u, int largeur) { var i = new BitmapImage(); i.BeginInit(); i.UriSource = new Uri("pack://application:,,,/" + u); i.CacheOption = BitmapCacheOption.OnLoad; if (largeur > 0) i.DecodePixelWidth = largeur; i.EndInit(); i.Freeze(); return i; }

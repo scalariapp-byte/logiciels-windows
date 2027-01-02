@@ -110,9 +110,8 @@ namespace Limpide {
     }
     static ContextMenu MenuPc() {
       var m = new ContextMenu(); void A(string t, Action a, string k = null) => m.Items.Add(UI.Entree(t, a, k));
-      A("À propos de ce PC", () => Applis.Lancer("ms-settings:about"));
-      A("Paramètres Windows", () => Programme.OuvrirParametres());
-      A("Réglages de Limpide", Programme.OuvrirPrincipal);
+      A("À propos de ce PC", () => Programme.OuvrirParametres("Ce PC"));
+      A("Paramètres", () => Programme.OuvrirParametres(), Config.I.BureauActif ? "Win+I" : null);
       m.Items.Add(new Separator());
       A("Toutes les applications", Programme.OuvrirLanceur);
       A("Vue de toutes les fenêtres", () => Natif.Touches(0x5B, 0x09), "Win+Tab");
@@ -141,7 +140,7 @@ namespace Limpide {
       m.Items.Add(UI.Entree("Quitter " + Fenetres.NomActif, () => { foreach (var x in Fenetres.Ouvertes.Where(x => x.Cle == f.Cle)) Fenetres.Fermer(x.H); }, null, ok));
       return m;
     }
-    public static void Confirmer(string q, string args) { if (MessageBox.Show(q + "\nEnregistre d'abord ce que tu as ouvert.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK) Systeme("shutdown.exe", args); }
+    public static void Confirmer(string q, string args) { if (Message.Show(q + "\nEnregistre d'abord ce que tu as ouvert.", "Limpide", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK) Systeme("shutdown.exe", args); }
     static void Systeme(string exe, string args) { try { Process.Start(new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, exe), args) { UseShellExecute = true, WindowStyle = exe == "shutdown.exe" ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Normal }); } catch (Exception e) { Journal.Note(exe, e); } }
   }
 }

@@ -206,7 +206,7 @@ namespace Limpide {
     List<string> Choisis => liste.SelectedItems.Cast<Element>().Select(Chemin).ToList();
     bool Aller(string p, string choisir = null, bool noter = true) {
       try { p = Path.GetFullPath(p); } catch { return false; }
-      if (!Directory.Exists(p)) { if (IsLoaded) MessageBox.Show(this, "Ce dossier n'existe pas, ou n'est pas branché :\n" + p, "Fichiers"); return false; }
+      if (!Directory.Exists(p)) { if (IsLoaded) Message.Show(this, "Ce dossier n'existe pas, ou n'est pas branché :\n" + p, "Fichiers"); return false; }
       dossier = p; cherche.Text = ""; resultats = false; if (noter) { if (ou + 1 < passe.Count) passe.RemoveRange(ou + 1, passe.Count - ou - 1); passe.Add(p); if (passe.Count > 100) passe.RemoveAt(0); ou = passe.Count - 1; }
       var n = Path.GetFileName(p.TrimEnd('\\')); Title = (n == "" ? p : n) + " – Fichiers"; arriere.IsEnabled = ou > 0; avant.IsEnabled = ou < passe.Count - 1; monter.IsEnabled = Directory.GetParent(p) != null;
       Miettes(); Cotes(); Barre(); Parents(); tout = new List<Element>(); Relire(choisir ?? "", true); Veiller(); return true;
@@ -270,13 +270,13 @@ namespace Limpide {
     // ---- Agir ----
     void Ouvrir() {
       var ch = liste.SelectedItems.Cast<Element>().ToList(); if (ch.Count == 0) return; if (ch.Count == 1 && ch[0].Dossier) { Aller(Chemin(ch[0])); return; }
-      if (ch.Count > 15 && MessageBox.Show(this, $"Ouvrir {ch.Count} éléments d'un coup ?", "Fichiers", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
-      foreach (var e in ch) { var p = Chemin(e); if (e.Dossier) { Programme.OuvrirFichiers(p, true); continue; } if (ch.Count == 1 && Fonctions.Active("Magasin") && Conseils.Pour(p) is Produit idee) { var ok = MessageBox.Show(this, $"Rien n'ouvre les {Path.GetExtension(p).ToLowerInvariant()} sur ce PC.\n{idee.Nom} sait le faire, et c'est gratuit. Le voir dans le Magasin ?\n\nNon : choisir un programme déjà installé.", "Fichiers", MessageBoxButton.YesNoCancel, MessageBoxImage.Question); if (ok == MessageBoxResult.Yes) Fonctions.Ouvrir("Magasin", idee.Nom); if (ok == MessageBoxResult.No) AvecQuoi(p); continue; } try { using (Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p) })) { } } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode == 1155) AvecQuoi(p); else if (x.NativeErrorCode != 1223) MessageBox.Show(this, x.Message, "Fichiers"); } }       // 1223 : refusé par l'utilisateur
+      if (ch.Count > 15 && Message.Show(this, $"Ouvrir {ch.Count} éléments d'un coup ?", "Fichiers", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+      foreach (var e in ch) { var p = Chemin(e); if (e.Dossier) { Programme.OuvrirFichiers(p, true); continue; } if (ch.Count == 1 && Fonctions.Active("Magasin") && Conseils.Pour(p) is Produit idee) { var ok = Message.Show(this, $"Rien n'ouvre les {Path.GetExtension(p).ToLowerInvariant()} sur ce PC.\n{idee.Nom} sait le faire, et c'est gratuit. Le voir dans le Magasin ?\n\nNon : choisir un programme déjà installé.", "Fichiers", MessageBoxButton.YesNoCancel, MessageBoxImage.Question); if (ok == MessageBoxResult.Yes) Fonctions.Ouvrir("Magasin", idee.Nom); if (ok == MessageBoxResult.No) AvecQuoi(p); continue; } try { using (Process.Start(new ProcessStartInfo(p) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(p) })) { } } catch (System.ComponentModel.Win32Exception x) { if (x.NativeErrorCode == 1155) AvecQuoi(p); else if (x.NativeErrorCode != 1223) Message.Show(this, x.Message, "Fichiers"); } }       // 1223 : refusé par l'utilisateur
     }
     static void AvecQuoi(string p) => Process.Start(new ProcessStartInfo("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + p) { UseShellExecute = false });
     void Copier(bool couper) {
       var c = Choisis; if (c.Count == 0) return; var d = new DataObject(); var s = new StringCollection(); s.AddRange(c.ToArray()); d.SetFileDropList(s); d.SetData("Preferred DropEffect", new MemoryStream(new byte[] { (byte)(couper ? 2 : 5), 0, 0, 0 }));
-      try { Clipboard.SetDataObject(d, true); } catch (COMException) { MessageBox.Show(this, "Un autre programme occupe le presse-papiers. Réessaie.", "Fichiers"); return; } coupes = couper ? new HashSet<string>(c, StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (var f in Ouvertes) f.Redessiner();
+      try { Clipboard.SetDataObject(d, true); } catch (COMException) { Message.Show(this, "Un autre programme occupe le presse-papiers. Réessaie.", "Fichiers"); return; } coupes = couper ? new HashSet<string>(c, StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (var f in Ouvertes) f.Redessiner();
     }
     public bool EstCoupe(Element e) => coupes.Count > 0 && coupes.Contains(Chemin(e));
     async void Coller() {
@@ -287,17 +287,17 @@ namespace Limpide {
     }
     async void Supprimer(bool pourDeBon) {
       var c = Choisis; if (c.Count == 0) return; Apercu.Fermer();
-      if (pourDeBon && MessageBox.Show(this, c.Count == 1 ? $"Supprimer « {Path.GetFileName(c[0])} » pour de bon ?\nIl n'ira pas dans la corbeille." : $"Supprimer {c.Count} éléments pour de bon ?\nIls n'iront pas dans la corbeille.", "Fichiers", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+      if (pourDeBon && Message.Show(this, c.Count == 1 ? $"Supprimer « {Path.GetFileName(c[0])} » pour de bon ?\nIl n'ira pas dans la corbeille." : $"Supprimer {c.Count} éléments pour de bon ?\nIls n'iront pas dans la corbeille.", "Fichiers", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
       await Disque.Faire(pourDeBon ? Disque.Acte.Detruire : Disque.Acte.Jeter, c, null, UI.Poignee(this)); Relire();
     }
-    void Nouveau() { try { var p = Disque.Libre(dossier, "Nouveau dossier"); Directory.CreateDirectory(p); tout.Add(new Element { Nom = Path.GetFileName(p), Attributs = 0x10, Date = DateTime.Now.ToFileTime() }); if (cherche.Text != "") cherche.Text = ""; Ranger(new HashSet<string> { Path.GetFileName(p) }, true); Renommer(); } catch (UnauthorizedAccessException) { MessageBox.Show(this, "Windows interdit d'écrire dans ce dossier.", "Fichiers"); } catch (IOException e) { MessageBox.Show(this, e.Message, "Fichiers"); } }
+    void Nouveau() { try { var p = Disque.Libre(dossier, "Nouveau dossier"); Directory.CreateDirectory(p); tout.Add(new Element { Nom = Path.GetFileName(p), Attributs = 0x10, Date = DateTime.Now.ToFileTime() }); if (cherche.Text != "") cherche.Text = ""; Ranger(new HashSet<string> { Path.GetFileName(p) }, true); Renommer(); } catch (UnauthorizedAccessException) { Message.Show(this, "Windows interdit d'écrire dans ce dossier.", "Fichiers"); } catch (IOException e) { Message.Show(this, e.Message, "Fichiers"); } }
     void Renommer() {
       if (liste.SelectedItems.Count > 1) { RenommerLot(); return; }
       if (!(liste.SelectedItem is Element e) || renomme != null) return; liste.ScrollIntoView(e); liste.UpdateLayout(); if (!(liste.ItemContainerGenerator.ContainerFromItem(e) is ListBoxItem i)) return;
       var p = i.TranslatePoint(new Point(38, 2), dessus); var t = Champ("Nouveau nom"); t.Text = Path.GetFileName(e.Nom); t.Width = Math.Max(120, i.ActualWidth - 60); t.Height = 26; t.BorderThickness = new Thickness(1); t.SetResourceReference(BackgroundProperty, "Fond"); t.SetResourceReference(BorderBrushProperty, "Accent"); Canvas.SetLeft(t, p.X); Canvas.SetTop(t, p.Y); dessus.Children.Add(t); renomme = t; bool fini = false;
       async void Finir(bool oui) {
         if (fini) return; fini = true; dessus.Children.Remove(t); renomme = null; liste.Focus(); var n = t.Text.Trim().TrimEnd('.'); if (!oui || n == "" || n == Path.GetFileName(e.Nom)) return;
-        if (n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) { MessageBox.Show(this, "Un nom ne peut pas contenir  \\ / : * ? \" < > |", "Fichiers"); return; }
+        if (n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) { Message.Show(this, "Un nom ne peut pas contenir  \\ / : * ? \" < > |", "Fichiers"); return; }
         if (await Disque.Faire(Disque.Acte.Renommer, new[] { Chemin(e) }, n, UI.Poignee(this)) && !resultats) Relire(n, true);
       }
       t.LostKeyboardFocus += (s, x) => Finir(true); t.KeyDown += (s, x) => { if (x.Key == Key.Enter) { Finir(true); x.Handled = true; } else if (x.Key == Key.Escape) { Finir(false); x.Handled = true; } }; t.Focus(); int pt = e.Dossier ? -1 : t.Text.LastIndexOf('.'); t.Select(0, pt > 0 ? pt : t.Text.Length);
@@ -311,7 +311,7 @@ namespace Limpide {
           try { using (var a = System.IO.Compression.ZipFile.Open(z, System.IO.Compression.ZipArchiveMode.Create)) foreach (var p in c) if (Directory.Exists(p)) { int b = Path.GetDirectoryName(p).TrimEnd('\\').Length + 1; foreach (var f in Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories)) System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(a, f, f.Substring(b).Replace('\\', '/')); } else System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(a, p, Path.GetFileName(p)); } catch { File.Delete(z); throw; }
           return z;
         }); if (ici == dossier) Relire(Path.GetFileName(r), true);
-      } catch (Exception e) { Journal.Note("zip", e); MessageBox.Show(this, e.Message, "Fichiers"); Compter(); }
+      } catch (Exception e) { Journal.Note("zip", e); Message.Show(this, e.Message, "Fichiers"); Compter(); }
     }
     void Menu() {
       var m = new ContextMenu(); var c = Choisis; bool un = c.Count == 1; void A(string t, Action a, string k = null, bool ok = true) => m.Items.Add(UI.Entree(t, a, k, ok)); void T() => m.Items.Add(new Separator());

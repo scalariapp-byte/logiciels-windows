@@ -137,10 +137,26 @@ def papier_(l, h, u, g, centre=(.68, .40), n=9, pas=.105, debut=0.):
         ray = (.13 + pas * (i - 1) * (1 + .07 * i)) * (1 + .17 * s); b = R - np.interp(an, np.arange(N + 1), np.append(ray, ray[0])); m = np.clip(b * h + .5, 0, 1); om = flou(tordre(m, np.full((h, l), 9 * u, 'f4') * -1, np.full((h, l), 13 * u, 'f4') * -1), 15 * u); om2 = flou(tordre(m, np.full((h, l), 3 * u, 'f4') * -1, np.full((h, l), 4 * u, 'f4') * -1), 4 * u); a = a * (1 - np.clip(om * .44 + om2 * .2, 0, 1) * (1 - m))[..., None]; pl = pal[i] * (1 - .10 * (y / h)[..., None]) + 14 * (1 - y / h)[..., None]; a = poser(a, m, pl); tr = np.exp(-((b * h - 1.1 * u) / (1.1 * u)) ** 2) * m; a = ecran(a, 255 * (tr * .30)[..., None].repeat(3, -1))
     return a + papier[..., None]
 
+def confetti_(l, h, u, g, dens=1., vif=1.):
+    """Grandes taches de couleur fondues, et des confettis de papier qui tombent."""
+    r = np.random.default_rng(g); x, y = grille(l, h); X, Y = x / l + .10 * (nuage(r, l, h, 900 * u, n=3) - .5), y / h + .16 * (nuage(r, l, h, 800 * u, n=3) - .5)
+    pts = [(.02, .05, '#3b2bd6'), (.30, -.05, '#8a35f0'), (.62, .02, '#ff4f9a'), (1.0, .0, '#ff9a3c'), (.0, .6, '#1577ff'), (.36, .55, '#6a2ee0'), (.70, .50, '#f0407f'), (1.02, .55, '#ffbf45'), (.05, 1.05, '#10c7c0'), (.40, 1.05, '#3a47e8'), (.72, 1.08, '#a032dc'), (1.0, 1.05, '#ff5f6e')]
+    a = np.zeros((h, l, 3), 'f4'); s = np.zeros((h, l), 'f4')
+    for px, py, c in pts: w = 1 / (((X - px) * 1.35) ** 2 + (Y - py) ** 2 + .012) ** 1.7; a += w[..., None] * C(c); s += w
+    a = a / s[..., None] * vif; k = 3; im = Image.new('RGBA', (l, h), (0, 0, 0, 0)); om = Image.new('L', (l, h), 0); teintes = ['#ffd93d', '#ff6bb0', '#4de8d0', '#62b6ff', '#ffffff', '#ff8a4c', '#b98bff', '#8cf06a']
+    for i in range(int(95 * dens)):
+        t = float(r.uniform(7, 17) * u * (1 + 1.2 * (r.random() > .88))); n = int(t * 4) + 4; d = Image.new('RGBA', (n * k, n * k), (0, 0, 0, 0)); q = ImageDraw.Draw(d); c = tuple(int(v) for v in C(teintes[r.integers(len(teintes))])) + (int(r.uniform(165, 240)),); m = n * k / 2; z = t * k; q_ = r.integers(3)
+        if q_ == 0: q.ellipse((m - z * .55, m - z * .55, m + z * .55, m + z * .55), fill=c)
+        elif q_ == 1: q.rounded_rectangle((m - z, m - z * .36, m + z, m + z * .36), z * .16, fill=c)
+        else: q.arc((m - z, m - z, m + z, m + z), 20, 200, fill=c, width=int(z * .34))
+        d = d.rotate(float(r.uniform(0, 360)), Image.BICUBIC).resize((n, n), Image.LANCZOS); P = (int(r.uniform(-.02, 1.0) * l), int(r.uniform(-.04, 1.0) * h)); im.alpha_composite(d, (max(0, P[0]), max(0, P[1]))) if P[0] < l and P[1] < h else None; om.paste(255, (max(0, P[0]) + int(3 * u), max(0, P[1]) + int(6 * u)), d.split()[3])
+    a = a * (1 - .30 * (flou(np.asarray(om, 'f4') / 255, 5 * u))[..., None]); b = np.asarray(im, 'f4'); return grain(r, a * (1 - b[..., 3:] / 255) + b[..., :3] * b[..., 3:] / 255)
+
 def garder(nom, a, dossier=ICI, q=80): Image.fromarray(np.clip(a, 0, 255).astype('uint8')).save(f'{dossier}/{nom}.jpg', quality=q, optimize=True, progressive=dossier != ICI)
 ROSE, VERT, BLEU, VIOLET, OR = '#ff8ad4', '#6dffd8', '#62c8ff', '#b48cff', '#ffc98a'
 def faire(nom, t, f, w): garder(nom + '-touches', t(), q=78); garder(nom + '-fond', f(), q=76); garder(nom, w(), os.path.join(ICI, '..', 'fonds'), 84)
 TOUS = dict(
+    confetti=lambda: faire('confetti', lambda: confetti_(*T, .9, 171, 1.5, .82), lambda: confetti_(*F, 1, 172, .75), lambda: confetti_(*W, 1.35, 173, 1.)),
     aurore=lambda: faire('aurore', lambda: aurore_(*T, .5, 101, .72, False, 1.25), lambda: aurore_(*F, .72, 102, .68), lambda: aurore_(*W, 1, 117)),
     abysses=lambda: faire('abysses', lambda: abysses_(*T, .5, 111, [(1050, 210, 46, ROSE, VIOLET, .2), (720, 330, 34, VERT, BLEU, -.2), (1380, 320, 40, BLEU, VIOLET, .15), (420, 190, 36, OR, ROSE, .1), (1690, 200, 34, VERT, BLEU, -.15), (150, 330, 30, ROSE, VIOLET, .2), (1950, 330, 36, OR, ROSE, .2)], 1.1), lambda: abysses_(*F, .7, 112, [(1180, 250, 92, ROSE, VIOLET, .25), (760, 420, 52, VERT, BLEU, -.2), (1420, 560, 44, OR, ROSE, .1), (420, 240, 36, BLEU, VIOLET, .2)]), lambda: abysses_(*W, 1, 113, [(1760, 420, 158, ROSE, VIOLET, .28), (980, 700, 84, VERT, BLEU, -.22), (2230, 820, 70, OR, ROSE, .15), (520, 380, 56, BLEU, VIOLET, .2), (1330, 300, 40, VERT, BLEU, .1)])),
     sakura=lambda: faire('sakura', lambda: sakura_(*T, .55, 121, [(540, 640, -.58, 900, 12), (-20, 250, .10, 700, 11), (2120, 90, 2.9, 1000, 13)], 620, 36), lambda: sakura_(*F, .8, 122, [(1620, 60, 2.72, 1250, 15), (1620, 520, 2.95, 560, 9)], 330, 38), lambda: sakura_(*W, 1, 131, [(2590, 110, 2.74, 2050, 24), (2590, 760, 2.9, 900, 13), (-30, 1330, -.42, 700, 12)], 520, 46)),

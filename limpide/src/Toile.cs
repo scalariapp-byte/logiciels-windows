@@ -119,7 +119,7 @@ namespace Limpide {
     /// <summary>Le style verre, pour tout ce qu'une fenêtre contient : une tuile translucide à la place de la touche de clavier.</summary>
     public static readonly DependencyProperty VerreProperty = DependencyProperty.RegisterAttached("Verre", typeof(bool), typeof(Touche), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure));
     public static bool EnVerre(DependencyObject o) => (bool)o.GetValue(VerreProperty);
-    bool Vitre => EnVerre(this) && Habit == null && Fil > 0; bool Nue => Vitre && Retrait > 0 && Child is System.Windows.Controls.Image;       // l'icône d'une appli se suffit
+    bool Vitre => EnVerre(this) && Habit == null && Fil > 0; bool Nue => Vitre && Retrait > 0 && (Child is System.Windows.Controls.Image || Child is Pastille);       // l'icône d'une appli se suffit
     Thickness Cotes(double h, double bas) { if (!Vitre) return Flancs(h, bas); double y = h * .03 * bas; return Nue ? new Thickness(h * .015, h * .015 + y, h * .015, Math.Max(0, h * .015 - y)) : new Thickness(h * .07, h * .095 + y, h * .07, h * .095 - y); }
     void Vitrer(DrawingContext d, double l, double h) {
       var th = Theme.Actuel; double bas = (double)GetValue(PressionProperty), sur = (double)GetValue(LueurProperty); var z = new Rect(.5, .5, l - 1, h - 1); double coin = Math.Min(17, h * .3) * Math.Max(.45, th.Arrondi);
