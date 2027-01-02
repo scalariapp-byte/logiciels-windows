@@ -267,14 +267,15 @@ Cliquer 'Limpide' 'Appliquer'; Ok (Attendre { (Get-ItemProperty $edge -ErrorActi
 # ---- Dock masqué : l'appli qui appelle sort seule, et la touche Windows fait sortir le Dock avec le menu Démarrer ----
 try {
   function Trace($m) { @(Get-Content "$cfg\aspiration.txt" -Encoding UTF8 -ErrorAction SilentlyContinue | Select-String -SimpleMatch $m).Count }
+  $ap = Start-Process notepad -PassThru; $null = Attendre { $ap.Refresh(); $ap.MainWindowHandle -ne [IntPtr]::Zero } 15; Start-Sleep 1; Touches 0x12; [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; Start-Sleep 1; Ok ([W]::GetForegroundWindow() -ne $ap.MainWindowHandle) 'le Bloc-notes attend derrière'
   Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; $auto = (Bouton 'Limpide' 'Masquer automatiquement').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $d0 = Trace 'Limpide, Dock : rentré'; $auto.Toggle(); [W]::SetCursorPos(700, 300) | Out-Null
   Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $d0 } 8) 'Dock masqué'; $c0 = Trace 'Limpide, Dock : sorti'; $a0 = Trace 'appel : '; $s0 = Trace 'sort seule'; $vue = 0
-  [W]::Appeler($n.MainWindowHandle); 1..60 | ForEach-Object { if (Barre) { $vue++ }; if ($_ -eq 45) { Photo '33-appel' }; Start-Sleep -Milliseconds 40 }; Montrer '33-appel'
+  [W]::Appeler($ap.MainWindowHandle); 1..60 | ForEach-Object { if (Barre) { $vue++ }; if ($_ -eq 45) { Photo '33-appel' }; Start-Sleep -Milliseconds 40 }; Montrer '33-appel'
   Ok ((Trace 'appel : ') -eq $a0 + 1 -and (Trace 'sort seule') -gt $s0) 'une appli appelle : sa touche sort seule, annoncée une fois'; Ok ((Trace 'Limpide, Dock : sorti') -eq $c0) 'le Dock entier reste rangé'; Ok ($vue -le 1) "la barre de Windows ne se montre pas ($vue sur 60)"
   Ok (Attendre { (Trace 'appel fini') -gt 0 } 14) 'puis elle se range'; $m0 = Trace 'sorti avec le menu'; $r0 = Trace 'Limpide, Dock : rentré'; Touches 0x5B
   Ok (Attendre { (Trace 'sorti avec le menu') -gt $m0 } 8) "touche Windows : le Dock sort avec le menu Démarrer ($([W]::Classe([W]::GetForegroundWindow())))"; Start-Sleep 1; Photo '34-demarrer'; Montrer '34-demarrer'; Ok (-not (Barre)) 'sans la barre de Windows'
   Touches 0x1B; Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $r0 } 8) 'menu fermé : le Dock se range'
-  [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; $auto.Toggle(); Start-Sleep 1
+  [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; $auto.Toggle(); $ap.Kill(); Start-Sleep 1
 } catch { Ok $false "appel et touche Windows : $($_.Exception.Message)" }
 Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'Dock.* : |appel|écrans' | Select-Object -Last 14 | ForEach-Object { "info    $_" }
 Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
