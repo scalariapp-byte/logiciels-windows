@@ -44,9 +44,11 @@ static class Lent {
   }
   /// <summary>Fait défiler la grille pendant 3 secondes, un peu à chaque image, et compte les images.</summary>
   static async Task Defiler() {
-    Appel("Programme", "OuvrirLanceur"); await Task.Delay(4000); var w = Application.Current.Windows.Cast<Window>().First(x => x.Title == "Toutes les applications"); var v = Trouver<System.Windows.Controls.ScrollViewer>(w); if (v == null || v.ScrollableHeight < 50) { Console.WriteLine("lent !! rien à faire défiler"); return; }
+    Appel("Programme", "OuvrirLanceur"); await Task.Delay(4000); var w = Application.Current.Windows.Cast<Window>().First(x => x.Title == "Toutes les applications"); var v = Tous<System.Windows.Controls.ScrollViewer>(w).OrderByDescending(x => x.ScrollableHeight).FirstOrDefault();       // le champ de recherche en contient un aussi
+    if (v == null || v.ScrollableHeight < 50) { Console.WriteLine($"lent !! rien à faire défiler ({v?.ScrollableHeight})"); Appel("Programme", "OuvrirLanceur"); await Task.Delay(1000); return; }
     var q = Stopwatch.StartNew(); var l = new List<double>(); double avant = 0; TimeSpan vue = TimeSpan.Zero; EventHandler h = (s, e) => { var r = ((System.Windows.Media.RenderingEventArgs)e).RenderingTime; if (r == vue) return; vue = r; double n = q.Elapsed.TotalMilliseconds; l.Add(n - avant); avant = n; double tour = n / 1500 % 2; v.ScrollToVerticalOffset(v.ScrollableHeight * (tour < 1 ? tour : 2 - tour)); };
     System.Windows.Media.CompositionTarget.Rendering += h; await Task.Delay(3000); System.Windows.Media.CompositionTarget.Rendering -= h; l.Sort(); Console.WriteLine($"lent DEFILE  {l.Count / 3.0:0} images par seconde, attente habituelle {l[l.Count / 2]:0} ms, pire {l[l.Count - 1]:0} ms, hauteur {v.ScrollableHeight:0}"); Appel("Programme", "OuvrirLanceur"); await Task.Delay(1000);
   }
+  static IEnumerable<T> Tous<T>(DependencyObject o) where T : DependencyObject { for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) { var c = System.Windows.Media.VisualTreeHelper.GetChild(o, i); if (c is T t) yield return t; foreach (var x in Tous<T>(c)) yield return x; } }
   static T Trouver<T>(DependencyObject o) where T : DependencyObject { for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) { var c = System.Windows.Media.VisualTreeHelper.GetChild(o, i); if (c is T t) return t; var r = Trouver<T>(c); if (r != null) return r; } return null; }
 }
