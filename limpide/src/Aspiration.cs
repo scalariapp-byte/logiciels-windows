@@ -58,9 +58,9 @@ namespace Limpide {
     static bool Partir(IntPtr h, R r, bool sens, Action apres) {
       try {
         foreach (var v in Vols.Where(v => v.Source == h).ToList()) v.Finir();
-        var e = Natif.EcranPrincipal(out _);
-        if (Vols.Count > 2 || r.Ri - r.L < 80 || r.B - r.T < 60 || (r.L + r.Ri) / 2 < e.Left || (r.L + r.Ri) / 2 > e.Right || r.T < e.Top - 40 || r.T > e.Bottom - 80) return false;       // plusieurs à la fois, minuscule ou sur un autre écran
-        var vol = new Vol(h, r, Programme.Dock.Cible(h, !sens), sens, apres); if (!vol.Pret) { vol.Finir(false); return false; }
+        var mo = Moniteurs.De(h); var e = mo.R; var dock = Programme.DockDe(h); if (dock.E.M != mo.M) return false;
+        if (Vols.Count > 2 || r.Ri - r.L < 80 || r.B - r.T < 60 || (r.L + r.Ri) / 2 < e.Left || (r.L + r.Ri) / 2 > e.Right || r.T < e.Top - 40 || r.T > e.Bottom - 80) return false;       // plusieurs à la fois, minuscule ou hors de l'écran
+        var vol = new Vol(h, r, dock, sens, apres); if (!vol.Pret) { vol.Finir(false); return false; }
         Vols.Add(vol); return true;
       } catch (Exception x) { Journal.Note("aspiration", x); return false; }
     }
@@ -90,9 +90,9 @@ namespace Limpide {
       public readonly IntPtr Source; public readonly bool Pret; readonly IntPtr f; readonly List<IntPtr> tranches = new List<IntPtr>(); readonly R r, cible; readonly bool sortie; readonly Action apres;
       readonly int ox, oy, sl, sh; readonly System.Diagnostics.Stopwatch t = System.Diagnostics.Stopwatch.StartNew(); bool fini, rendu; int images; double lent;
 
-      public Vol(IntPtr h, R r, Rect vers, bool sortie, Action apres) {
-        Source = h; this.r = r; this.sortie = sortie; this.apres = apres; cible = new R(vers.Left, vers.Top, vers.Right, vers.Bottom);
-        var e = Natif.EcranPrincipal(out _); ox = e.Left; oy = e.Top;
+      public Vol(IntPtr h, R r, DockBas dock, bool sortie, Action apres) {
+        var vers = dock.Cible(h, !sortie); Source = h; this.r = r; this.sortie = sortie; this.apres = apres; cible = new R(vers.Left, vers.Top, vers.Right, vers.Bottom);
+        var e = dock.E.R; ox = e.Left; oy = e.Top;
         // Fenêtre vide et invisible aux clics du clavier ; NOREDIRECTIONBITMAP : elle n'a pas d'image à elle, seules les tranches se voient.
         f = CreateWindowEx(0x08000000 | 0x80 | 0x8 | 0x20 | 0x00200000, "Static", "", unchecked((int)0x80000000), ox, oy, e.Right - e.Left, e.Bottom - e.Top, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (f == IntPtr.Zero) return;
@@ -100,7 +100,7 @@ namespace Limpide {
         for (int i = 0; i < n; i++) { int x = DwmRegisterThumbnail(f, h, out var v); if (x != 0) { Noter("tranche refusée " + x.ToString("x")); return; } tranches.Add(v); }
         if (DwmQueryThumbnailSourceSize(tranches[0], out var s) != 0 || s.L < 80 || s.H < 60) { Noter($"source {s.L}x{s.H}"); return; }
         sl = s.L; sh = s.H; Noter($"{(sortie ? "sortie" : "entrée")}, source {sl}x{sh}, place {r.L},{r.T},{r.Ri},{r.B}, cible {cible.L},{cible.T},{cible.Ri},{cible.B}, {n} tranches, prêt en {t.ElapsedMilliseconds} ms");
-        Dessiner(sortie ? 1 : 0); Natif.SetWindowPos(f, Programme.Dock.Poignee, 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x40);      // juste sous le Dock
+        Dessiner(sortie ? 1 : 0); Natif.SetWindowPos(f, dock.Poignee, 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x40);      // juste sous le Dock
         t.Restart(); CompositionTarget.Rendering += Image; Pret = true;
       }
       static double Doux(double x) { x = Math.Max(0, Math.Min(1, x)); return x * x * (3 - 2 * x); }
@@ -130,7 +130,7 @@ namespace Limpide {
         foreach (var v in tranches) DwmUnregisterThumbnail(v); if (f != IntPtr.Zero) DestroyWindow(f);
         Noter($"fini : {images} images, le dessin le plus lent {lent:0.0} ms");
         if (suite && sortie && !rendu) { rendu = true; apres?.Invoke(); }
-        Programme.Dock?.Reveiller();             // la miniature prend la suite
+        Programme.ChaqueDock(d => d.Reveiller());             // la miniature prend la suite
       }
     }
   }

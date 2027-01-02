@@ -193,7 +193,11 @@ namespace Limpide {
 
     /// <summary>Place une fenêtre en coordonnées de l'écran principal (unités à 100 %).</summary>
     public static void Placer(Window w, double x, double y, double l, double h) {
-      var e = Natif.EcranPrincipal(out var k);
+      Placer(w, Moniteurs.Principal, x, y, l, h);
+    }
+    /// <summary>Pareil, sur l'écran donné. On y va d'abord : changer d'écran peut changer d'échelle, et Windows retaille alors la fenêtre.</summary>
+    public static void Placer(Window w, Moniteur m, double x, double y, double l, double h) {
+      var e = m.R; var k = m.K; var p = Poignee(w); if (Natif.MonitorFromWindow(p, 2) != m.M) Natif.SetWindowPos(p, IntPtr.Zero, e.Left + (int)Math.Round(x * k), e.Top + (int)Math.Round(y * k), 10, 10, 0x14);
       w.Width = l; w.Height = h;
       Natif.SetWindowPos(Poignee(w), IntPtr.Zero, e.Left + (int)Math.Round(x * k), e.Top + (int)Math.Round(y * k), (int)Math.Round(l * k), (int)Math.Round(h * k), 0x14);
     }

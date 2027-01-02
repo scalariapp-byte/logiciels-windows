@@ -19,8 +19,9 @@ namespace Limpide {
     readonly ContentControl reseau = new ContentControl { Focusable = false }; readonly Button bPile, bSysteme, bFenetre; readonly Rectangle jauge = new Rectangle { Height = 7, RadiusX = 1.5, RadiusY = 1.5, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) };
     readonly DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); string etatReseau;
 
-    public Barre() {
-      F.Title = "Limpide, barre des menus";
+    public Moniteur E;
+    public Barre(Moniteur e, int numero) {
+      E = e; F.Title = "Limpide, barre des menus" + (numero > 1 ? ", écran " + numero : "");
       var g = new DockPanel { LastChildFill = false };
       var droite = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 0) }; DockPanel.SetDock(droite, Dock.Right);
       var gauche = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
@@ -51,16 +52,16 @@ namespace Limpide {
       var fond = new Plaque { Ombre = 0, Child = Toile.Derriere(tout, toile), BorderThickness = new Thickness(0, 0, 0, 1) }; fond.SetResourceReference(Border.BackgroundProperty, "Panneau"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
       F.Content = fond;
       F.Show();
-      place = new Place(F, true); place.Bouge += Placer; Placer();
+      place = new Place(F, true, () => E); Placer();
       t.Tick += (s, e) => { Horloge(); Etats(); }; Horloge(); Etats(); t.Start();
       Fenetres.Change += Suivre; Suivre();
     }
     public readonly Action Ranger;
     Button eveil; void Veille() => eveil.Visibility = Eveil.Actif ? Visibility.Visible : Visibility.Collapsed;
-    void Placer() { place.Reserver(Hauteur); UI.Placer(F, 0, 0, UI.Ecran().Width, Hauteur); }
+    public void Placer() { place.Reserver(Hauteur); UI.Placer(F, E, 0, 0, E.Taille.Width, Hauteur); }
     public void Refaire() { place.Refaire(); Placer(); }
     public void Fermer() { t.Stop(); Fenetres.Change -= Suivre; Eveil.Change -= Veille; Memo.Change -= Horloge; place.Liberer(); F.Close(); }
-    void Suivre() { nom.Text = Fenetres.NomActif + (Fenetres.Active != IntPtr.Zero && Fenetres.Ouvertes.Any(f => f.H == Fenetres.Active) && Fenetres.Devant(Fenetres.Active) ? "  ·  devant" : ""); F.Visibility = Fenetres.PleinEcran ? Visibility.Hidden : Visibility.Visible; }
+    void Suivre() { nom.Text = Fenetres.NomActif + (Fenetres.Active != IntPtr.Zero && Fenetres.Ouvertes.Any(f => f.H == Fenetres.Active) && Fenetres.Devant(Fenetres.Active) ? "  ·  devant" : ""); F.Visibility = Fenetres.PleinSur(E.M) ? Visibility.Hidden : Visibility.Visible; }
 
     static readonly System.Globalization.CultureInfo Fr = new System.Globalization.CultureInfo("fr-FR");
     readonly TextBlock rdv = UI.Texte("", 12.5); Button bRdv;

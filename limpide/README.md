@@ -24,7 +24,7 @@
 
 <h3 align="center">Un bureau qu'on comprend tout de suite</h3>
 
-<p align="center">Le Dock garde tes applis et montre celles qui sont ouvertes. Glisse une icône pour la ranger, vers le haut pour la retirer. Une fenêtre réduite est aspirée par sa touche, et en ressort quand tu la rappelles. La goutte, en haut à gauche, contient le menu du PC.</p>
+<p align="center">Le Dock garde tes applis et montre celles qui sont ouvertes. Glisse une icône pour la ranger, vers le haut pour la retirer. Une fenêtre réduite est aspirée par sa touche, et en ressort quand tu la rappelles. Dock masqué, une appli qui appelle sort seule du bas, avec un point rouge ; la touche Windows le fait sortir avec le menu Démarrer. La goutte, en haut à gauche, contient le menu du PC.</p>
 
 <br>
 
@@ -129,7 +129,7 @@ Menu de la goutte, puis **Revenir au bureau Windows** : la barre des tâches rev
 - Les icônes et les couleurs des applis de Windows changent seulement à l'affichage : aucun fichier de Windows n'est modifié.
 - Supprimer dans **Fichiers** passe par la corbeille de Windows.
 - La touche Windows ouvre toujours le menu Démarrer.
-- Le Dock et la barre s'affichent sur l'écran principal. Ils s'effacent pendant un jeu ou une vidéo en plein écran.
+- Chaque écran a sa barre et son Dock, et se dégage seul pendant un jeu ou une vidéo en plein écran. Dans Réglages, Bureau, les autres écrans peuvent garder la barre de Windows.
 - La luminosité ne se règle que sur un écran de PC portable.
 - Limpide réserve environ 50 Mo de mémoire au démarrage et 100 à 170 après usage, plus 25 Mo pour le petit programme qui rend la barre des tâches en cas de plantage. Presque rien en processeur au repos.
 

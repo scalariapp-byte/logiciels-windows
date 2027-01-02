@@ -18,7 +18,7 @@ namespace Limpide {
     const string NOM = "Limpide.Instance", MONTRER = "Limpide.Montrer", QUITTER = "Limpide.Quitter";
     static Mutex unique; static Application app; static HwndSource messages; static uint barreRecree;
     static Barre barre; static Centre centre; static Recherche recherche; static Lanceur lanceur; static Principal principal;
-    public static DockBas Dock; public static bool RaccourciPose, SuivantePose; public static string ToucheDevant; public static ImageSource Logo;
+    public static DockBas Dock; static readonly List<(Barre barre, DockBas dock)> annexes = new List<(Barre, DockBas)>(); public static bool RaccourciPose, SuivantePose; public static string ToucheDevant; public static ImageSource Logo;
 
     // Entre la fin de l'ancien et le début du nouveau, le gardien patiente au lieu de faire réapparaître la barre des tâches.
     const string RELAIS = "Limpide.Relais"; static Mutex relais; static bool enSilence;
@@ -97,7 +97,8 @@ namespace Limpide {
     }
     static IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool traite) {
       if (m == 0x312) { if ((int)w == 2) Fenetres.Epingler(Natif.GetForegroundWindow()); else if ((int)w == 3) Fenetres.Suivante(); else if ((int)w == 4) { Aspiration.Noter("touche de capture : reçue"); Captures.Viser(); } else OuvrirRecherche(); }
-      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); }; t.Start(); }
+      else if (m == barreRecree && barre != null) { var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (barre == null) return; BarreWindows.Cacher(); barre.Refaire(); Dock.Refaire(); foreach (var x in annexes) { x.barre.Refaire(); x.dock.Refaire(); } }; t.Start(); }
+      else if (m == coque && barre != null && (int)((long)w & 0xFFFF) == 0x8006) Fenetres.Appeler(l);
       return IntPtr.Zero;
     }
 
@@ -118,7 +119,7 @@ namespace Limpide {
       BarreWindows.LancerGardien();          // avant de cacher quoi que ce soit
       BarreWindows.Cacher();
       Fenetres.Suivre(); Fenetres.Change += BarreWindows.Maintenir;
-      barre = new Barre(); Dock = new DockBas(); Applis.Change += Dock.Relire;
+      var ep = Moniteurs.Principal; barre = new Barre(ep, 1); Dock = new DockBas(ep, 1); Ecranner(); Applis.Change += LesDocks; if (RegisterShellHookWindow(messages.Handle) is false) Aspiration.Noter("appels : refusés");
       centre = new Centre();
       PoserRaccourci(); Gestes.Regler(); Veilleurs(); Memoire.Alleger();
       foreach (var r in new[] { ("Win+Ctrl+T", 0xAu), ("Win+Alt+T", 0x9u), ("Win+Ctrl+Alt+T", 0xBu) }) if (Natif.RegisterHotKey(messages.Handle, 2, r.Item2 | 0x4000, 0x54)) { ToucheDevant = r.Item1; break; }       // toujours devant ; les Windows récents gardent parfois le premier pour eux
@@ -128,12 +129,32 @@ namespace Limpide {
     static void FermerBureau() {
       if (barre == null) return;
       for (int i = 1; i < 5; i++) Natif.UnregisterHotKey(messages.Handle, i); RaccourciPose = false; ToucheDevant = null; ToucheCapture = null; Apercu.Fermer(); Accents.Fermer(); Eveil.Mettre(false);
-      Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= Dock.Relire;
+      Fenetres.Change -= BarreWindows.Maintenir; Applis.Change -= LesDocks; DeregisterShellHookWindow(messages.Handle); changes?.Stop(); foreach (var x in annexes) { x.barre.Fermer(); x.dock.Fermer(); } annexes.Clear();
       barre.Fermer(); Dock.Fermer(); centre.Fermer(); recherche?.Fermer(); lanceur?.Fermer(); Fenetres.Arreter();
       barre = null; Dock = null; centre = null; recherche = null; lanceur = null; Gestes.Regler(); Veilleurs();
       if (!enSilence) BarreWindows.Rendre();
     }
-    public static void RangerBarre() => barre?.Ranger();
+    public static void RangerBarre() { barre?.Ranger(); foreach (var x in annexes) x.barre.Ranger(); }
+    static readonly int coque = (int)Natif.RegisterWindowMessage("SHELLHOOK");
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr h);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DeregisterShellHookWindow(IntPtr h);
+
+    // ---- Un écran, ou plusieurs ----
+    static void LesDocks() => ChaqueDock(d => d.Relire());
+    public static void ChaqueDock(Action<DockBas> a) { if (Dock == null) return; a(Dock); foreach (var x in annexes.ToList()) a(x.dock); }
+    /// <summary>Le Dock de l'écran où est cette fenêtre, sinon celui du principal.</summary>
+    public static DockBas DockDe(IntPtr h) { var m = Fenetres.EcranDe(h); foreach (var x in annexes) if (x.dock.E.M == m) return x.dock; return Dock; }
+    static DispatcherTimer changes;
+    /// <summary>Chaque fenêtre nous le dit, et Windows en plusieurs fois : on attend que ce soit calmé.</summary>
+    public static void EcransChanges() { app.Dispatcher.BeginInvoke(new Action(() => { if (barre == null) return; if (changes == null) { changes = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; changes.Tick += (s, e) => { changes.Stop(); Ecranner(); }; } changes.Stop(); changes.Start(); })); }
+    /// <summary>Met une barre et un Dock sur chaque écran branché, et retire ceux des écrans partis.</summary>
+    public static void Ecranner() {
+      if (barre == null) return; var l = Moniteurs.Tous(); var autres = Config.I.EcransTous ? l.Where(m => !m.Principal).ToList() : new List<Moniteur>();
+      foreach (var x in annexes.Where(x => !autres.Any(m => m.Nom == x.dock.E.Nom)).ToList()) { annexes.Remove(x); x.barre.Fermer(); x.dock.Fermer(); }
+      barre.E = Dock.E = l[0]; barre.Placer(); Dock.Placer();
+      foreach (var m in autres) { var x = annexes.FirstOrDefault(y => y.dock.E.Nom == m.Nom); if (x.dock == null) annexes.Add((new Barre(m, l.IndexOf(m) + 1), new DockBas(m, l.IndexOf(m) + 1))); else { x.barre.E = x.dock.E = m; x.barre.Placer(); x.dock.Placer(); } }
+      BarreWindows.Maintenir(); LesDocks(); Aspiration.Noter("écrans : " + string.Join(" ; ", l.Select(m => $"{m.Nom} {m.R.Left},{m.R.Top} {m.R.L}x{m.R.H} à {m.K * 100:0} %")));
+    }
     public static string ToucheCapture;
     /// <summary>Ce qui attend en silence : la touche de capture, les rappels. Rien ne tourne pour une fonction coupée.</summary>
     public static void Veilleurs() {
@@ -186,7 +207,7 @@ namespace Limpide {
         if (barre == null) { t.Stop(); return; }
         Natif.GetCursorPos(out var p); var ec = Natif.EcranPrincipal(out var k); var c = Natif.Classe(Natif.GetForegroundWindow());
         if ((DateTime.Now - debut).TotalSeconds < 6 || p.Y > ec.Bottom - 70 * k || c == "NotifyIconOverflowWindow" || c == "TopLevelWindowForOverflowXamlIsland" || c == "#32768") return;
-        t.Stop(); BarreWindows.EnApercu = false; BarreWindows.Cacher(); Dock.Relire();
+        t.Stop(); BarreWindows.EnApercu = false; BarreWindows.Cacher(); LesDocks();
       };
       t.Start();
     }

@@ -13,7 +13,7 @@ namespace Limpide {
 
   static class Fonctions {
     static Fonction A(string id, string nom, string ic, string detail, string mots, Func<string, Atelier> creer = null, Action ouvrir = null, Func<string, bool> direct = null) => new Fonction { Id = id, Nom = nom, Ic = ic, Detail = detail, Mots = mots, Groupe = "Applis", Creer = creer, Ouvrir = ouvrir, Direct = direct };
-    static Fonction G(string nom, string detail, Func<Config, bool> lire, Action<Config, bool> mettre) => new Fonction { Id = nom, Nom = nom, Detail = detail, Groupe = "Bureau", Lire = () => lire(Config.I), Mettre = v => { mettre(Config.I, v); Config.I.Ecrire(); Gestes.Regler(); Programme.Dock?.Relire(); } };
+    static Fonction G(string nom, string detail, Func<Config, bool> lire, Action<Config, bool> mettre) => new Fonction { Id = nom, Nom = nom, Detail = detail, Groupe = "Bureau", Lire = () => lire(Config.I), Mettre = v => { mettre(Config.I, v); Config.I.Ecrire(); Gestes.Regler(); Programme.ChaqueDock(d => d.Relire()); } };
     public static readonly Fonction[] Toutes = {
       A("Envoi", "Envoi", "envoi", "Photos, fichiers et textes entre ton téléphone (iPhone ou Android) et ce PC.", "telephone iphone android airdrop partager photo fichier qr", q => new Envoi(q)),
       A("Captures", "Captures", "capture", "Photo ou vidéo de l'écran, annotations, et copie du texte d'une image.", "capture ecran screenshot texte image ocr video enregistrer", q => new Captures(q), direct: Captures.Direct),
@@ -40,7 +40,7 @@ namespace Limpide {
     public static bool Active(string id) { var f = ParId(id); return f == null || (f.Lire != null ? f.Lire() : Programme.Seul == id || !Config.I.Coupees.Contains(id)); }
     public static void Mettre(Fonction f, bool oui) {
       if (f.Mettre != null) { f.Mettre(oui); return; } var c = Config.I; c.Coupees.RemoveAll(x => x == f.Id); if (!oui) c.Coupees.Add(f.Id); var d = f.Id == "Fichiers" ? ":fichiers" : f.Id == "Navigateur" ? ":navigateur" : null;
-      if (f.Id == "Fichiers") c.NosFichiers = oui; if (d != null && c.Dock != null) { c.Dock.Remove(d); if (oui) c.Dock.Insert(0, d); } c.Ecrire(); if (!oui && f.Id == "Concentration" && Calme.E.Actif != null) Calme.Mettre(null); if (!oui) Ouvertes.Where(w => w.Id == f.Id).ToList().ForEach(w => w.Close()); Gestes.Regler(); Programme.Dock?.Relire(); Programme.RangerBarre(); Programme.Veilleurs();
+      if (f.Id == "Fichiers") c.NosFichiers = oui; if (d != null && c.Dock != null) { c.Dock.Remove(d); if (oui) c.Dock.Insert(0, d); } c.Ecrire(); if (!oui && f.Id == "Concentration" && Calme.E.Actif != null) Calme.Mettre(null); if (!oui) Ouvertes.Where(w => w.Id == f.Id).ToList().ForEach(w => w.Close()); Gestes.Regler(); Programme.ChaqueDock(d => d.Relire()); Programme.RangerBarre(); Programme.Veilleurs();
     }
 
     // ---- Les fenêtres des petites applis ----

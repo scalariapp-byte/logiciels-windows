@@ -68,7 +68,7 @@ namespace Limpide {
     public void Fermer() { if (fini) return; fini = true; attente.Stop(); tour++; F.Hide(); ferme(); F.Dispatcher.BeginInvoke(new Action(F.Close)); }       // rien ne reste en mémoire ; différé car on peut venir de Deactivated
     public void Montrer() {
       champ.Text = ""; F.Show();
-      var e = UI.Ecran(); UI.Placer(F, (e.Width - 704) / 2, e.Height * .18, 704, 560);
+      var ou = Moniteurs.Ici(); var e = ou.Taille; UI.Placer(F, ou, (e.Width - 704) / 2, e.Height * .18, 704, 560);
       F.Activate(); champ.Focus();
     }
     void Touche(object s, KeyEventArgs e) {
@@ -170,7 +170,7 @@ namespace Limpide {
     public void Montrer() {
       if (base_ != Applis.Toutes) Remplir();
       champ.Text = ""; Filtrer(); defile.ScrollToTop();
-      bool doux = !Config.I.Leger; if (doux) F.Opacity = 0; F.Show(); var e = UI.Ecran(); UI.Placer(F, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); if (doux) UI.Animer(F, UIElement.OpacityProperty, 1, 140);
+      bool doux = !Config.I.Leger; if (doux) F.Opacity = 0; var ou = Moniteurs.Ici(); F.Show(); var e = ou.Taille; UI.Placer(F, ou, 0, 0, e.Width, e.Height); F.Activate(); champ.Focus(); if (doux) UI.Animer(F, UIElement.OpacityProperty, 1, 140);
     }
     void Remplir() {
       base_ = Applis.Toutes; grille.Children.Clear(); croixes.Clear();

@@ -61,7 +61,7 @@ namespace Limpide {
       var d = c.Dock; var places = d.Select((x, i) => (x, i)).Where(x => ParDock(x.x) != null).Select(x => x.i).ToList(); var neuf = new List<string>(); int k = 0; for (int i = 0; i < d.Count; i++) if (places.Contains(i)) { if (k < l.Count) neuf.Add(DockId(l[k++])); } else neuf.Add(d[i]); while (k < l.Count) neuf.Add(DockId(l[k++])); c.Dock = neuf;       // les autres applis gardent leur rang
     }
     public static void Remettre() { Config.I.Boutons = null; Appliquer(); }
-    static void Appliquer() { Config.I.Ecrire(); Programme.Dock?.Relire(); Programme.RangerBarre(); }
+    static void Appliquer() { Config.I.Ecrire(); Programme.ChaqueDock(d => d.Relire()); Programme.RangerBarre(); }
 
     // ---- La page ----
     public static void Page(StackPanel s, Action refaire) {

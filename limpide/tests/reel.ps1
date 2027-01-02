@@ -20,6 +20,8 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [StructLayout(LayoutKind.Sequential)] struct ECLAT { public int T; public IntPtr H; public uint D, N, V; } [DllImport("user32.dll")] static extern bool FlashWindowEx(ref ECLAT e);
+  public static void Appeler(IntPtr h) { var e = new ECLAT { H = h, D = 15 }; e.T = Marshal.SizeOf(e); FlashWindowEx(ref e); }
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
   public static string Classe(IntPtr h) { var s = new System.Text.StringBuilder(200); GetClassName(h, s, 200); return s.ToString(); }
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
@@ -262,6 +264,19 @@ Ok ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').MenuShowDelay -eq '40') 'un
 Cliquer 'Limpide' 'Accueil'; Start-Sleep 2; Cliquer 'Limpide' 'Voir tous les programmes, même cachés'; Start-Sleep 3; 1..14 | ForEach-Object { [Windows.Forms.SendKeys]::SendWait('{TAB}') }; Start-Sleep 1; Photo '19-tout'; Ok ($null -ne (Bouton 'Limpide' 'Voir seulement les plus gourmands')) 'liste de tous les programmes'
 $edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Cliquer 'Limpide' 'Avancé'; Start-Sleep 1; (Bouton 'Limpide' 'Empêcher Edge de rester ouvert').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 1; Photo '17-avance'; Ok ((Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq $null) 'réglage avancé : rien ne change avant « Appliquer »'
 Cliquer 'Limpide' 'Appliquer'; Ok (Attendre { (Get-ItemProperty $edge -ErrorAction SilentlyContinue).StartupBoostEnabled -eq 0 } 15) 'réglage avancé appliqué en administrateur'; Start-Sleep 2; Photo '18-avance-fait'; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
+# ---- Dock masqué : l'appli qui appelle sort seule, et la touche Windows fait sortir le Dock avec le menu Démarrer ----
+try {
+  function Trace($m) { @(Get-Content "$cfg\aspiration.txt" -Encoding UTF8 -ErrorAction SilentlyContinue | Select-String -SimpleMatch $m).Count }
+  Cliquer 'Limpide' 'Bureau'; Start-Sleep 1; $auto = (Bouton 'Limpide' 'Masquer automatiquement').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $d0 = Trace 'Limpide, Dock : rentré'; $auto.Toggle(); [W]::SetCursorPos(700, 300) | Out-Null
+  Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $d0 } 8) 'Dock masqué'; $c0 = Trace 'Limpide, Dock : sorti'; $a0 = Trace 'appel : '; $s0 = Trace 'sort seule'; $vue = 0
+  [W]::Appeler($n.MainWindowHandle); 1..60 | ForEach-Object { if (Barre) { $vue++ }; if ($_ -eq 45) { Photo '33-appel' }; Start-Sleep -Milliseconds 40 }; Montrer '33-appel'
+  Ok ((Trace 'appel : ') -eq $a0 + 1 -and (Trace 'sort seule') -gt $s0) 'une appli appelle : sa touche sort seule, annoncée une fois'; Ok ((Trace 'Limpide, Dock : sorti') -eq $c0) 'le Dock entier reste rangé'; Ok ($vue -le 1) "la barre de Windows ne se montre pas ($vue sur 60)"
+  Ok (Attendre { (Trace 'appel fini') -gt 0 } 14) 'puis elle se range'; $m0 = Trace 'sorti avec le menu'; $r0 = Trace 'Limpide, Dock : rentré'; Touches 0x5B
+  Ok (Attendre { (Trace 'sorti avec le menu') -gt $m0 } 8) "touche Windows : le Dock sort avec le menu Démarrer ($([W]::Classe([W]::GetForegroundWindow())))"; Start-Sleep 1; Photo '34-demarrer'; Montrer '34-demarrer'; Ok (-not (Barre)) 'sans la barre de Windows'
+  Touches 0x1B; Ok (Attendre { (Trace 'Limpide, Dock : rentré') -gt $r0 } 8) 'menu fermé : le Dock se range'
+  [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; $auto.Toggle(); Start-Sleep 1
+} catch { Ok $false "appel et touche Windows : $($_.Exception.Message)" }
+Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'Dock.* : |appel|écrans' | Select-Object -Last 14 | ForEach-Object { "info    $_" }
 Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
 Cliquer 'Limpide, barre des menus' 'Icônes de la barre Windows'; Ok (Attendre { Barre } 3) 'la barre Windows revient un instant'; [W]::SetCursorPos(300, 300) | Out-Null; [W]::SetForegroundWindow($n.MainWindowHandle) | Out-Null; Ok (Attendre { -not (Barre) } 15) 'puis se recache'
 Start-Sleep 2; $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 10; $p.Refresh()

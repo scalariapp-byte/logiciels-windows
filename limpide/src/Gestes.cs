@@ -38,7 +38,7 @@ namespace Limpide {
 
     static readonly UIntPtr Marque = (UIntPtr)0x4C494D50;      // nos propres touches, à ne pas réécouter
     static Thread fil; static uint numero; static volatile bool lettres, souris;
-    static Natif.RECT ecran; static readonly uint Nous = (uint)Process.GetCurrentProcess().Id;
+    static List<Moniteur> ecrans = new List<Moniteur>(); static readonly uint Nous = (uint)Process.GetCurrentProcess().Id;
     static Dispatcher Interface => Application.Current?.Dispatcher;
     static void Dire(Action a) => Interface?.BeginInvoke(new Action(() => { try { a(); } catch (Exception e) { Journal.Note("gestes", e); } }));
     public static bool Bas(int v) => GetAsyncKeyState(v) < 0;
@@ -46,7 +46,7 @@ namespace Limpide {
     static string signature = "";
     /// <summary>Met l'écoute en accord avec les réglages. Appelé à chaque relevé des fenêtres : ne fait rien si rien n'a changé.</summary>
     public static void Regler() {
-      var c = Config.I; bool actif = Programme.Dock != null && !Fenetres.PleinEcran; ecran = Natif.EcranPrincipal(out _);
+      var c = Config.I; bool actif = Programme.Dock != null && !Fenetres.PleinEcran; ecrans = Moniteurs.Tous();
       lettres = actif && (c.Apercu || c.Accents || c.NosFichiers); souris = actif && (c.AltGlisser || c.LesCoins.Any(x => x != "rien"));
       var s = lettres + "|" + souris; if (s == signature) return; signature = s;
       if (fil != null) { PostThreadMessage(numero, 0x12, IntPtr.Zero, IntPtr.Zero); fil.Join(1000); fil = null; }
@@ -167,9 +167,19 @@ namespace Limpide {
     }
 
     static int Lequel(int x, int y) {
-      var e = ecran; const int m = 2; if (x < e.Left - 40 || x > e.Right + 40 || y < e.Top - 40 || y > e.Bottom + 40) return -1;       // Windows annonce parfois un point un peu au-delà du bord
-      bool g = x <= e.Left + m, d = x >= e.Right - 1 - m, h = y <= e.Top + m, b = y >= e.Bottom - 1 - m;
-      return h && g ? 0 : h && d ? 1 : b && g ? 2 : b && d ? 3 : -1;
+      var l = ecrans; return Lequel(x, y, l, m => m.R);
+    }
+    /// <summary>Un coin où l'on passe d'un écran à l'autre ne compte pas : on le traverserait sans arrêt.</summary>
+    internal static int Lequel<T>(int x, int y, List<T> l, Func<T, Natif.RECT> rect) {
+      bool Dans(int a, int b) { foreach (var o in l) { var q = rect(o); if (a >= q.Left && a < q.Right && b >= q.Top && b < q.Bottom) return true; } return false; }
+      const int m = 2; bool sur = Dans(x, y);
+      foreach (var o in l) {
+        var e = rect(o); if (sur ? x < e.Left || x >= e.Right || y < e.Top || y >= e.Bottom : x < e.Left - 40 || x > e.Right + 40 || y < e.Top - 40 || y > e.Bottom + 40) continue;       // Windows annonce parfois un point un peu au-delà du bord
+        bool g = x <= e.Left + m, d = x >= e.Right - 1 - m, h = y <= e.Top + m, b = y >= e.Bottom - 1 - m; if (!(g || d) || !(h || b)) continue;
+        int dx = g ? e.Left : e.Right - 1, dy = h ? e.Top : e.Bottom - 1; if (Dans(g ? dx - 6 : dx + 6, h ? dy + 6 : dy - 6) || Dans(g ? dx + 6 : dx - 6, h ? dy - 6 : dy + 6)) return -1;
+        return h ? g ? 0 : 1 : g ? 2 : 3;
+      }
+      return -1;
     }
     static void Coin(int x, int y) {
       int c = Lequel(x, y); if (c == coin) return; coin = c; patience?.Dispose(); patience = null;

@@ -110,7 +110,7 @@ namespace Limpide {
     });
 
     public static void Lancer(string id) {
-      Programme.Dock?.Enfoncer(id);             // sa touche s'enfonce, d'où que vienne l'ordre
+      Programme.ChaqueDock(d => d.Enfoncer(id));             // sa touche s'enfonce, d'où que vienne l'ordre
       try {
         if (id == ":applis") { Programme.OuvrirLanceur(); return; }
         if (id == ":fichiers") { Programme.OuvrirFichiers(null, Fichiers.Ouvertes.Count > 0); return; }

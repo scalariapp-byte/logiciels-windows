@@ -53,7 +53,7 @@ namespace Limpide {
     static void Peindre(IntPtr h) { Mettre(h, 20, Theme.Actuel.Clair ? 0 : 1); Mettre(h, 35, Couleur("Fond")); Mettre(h, 36, Couleur("Texte")); Mettre(h, 34, Couleur("Flanc")); }
     /// <summary>Chaque fenêtre retrouve les couleurs de Windows.</summary>
     public static void Rendre() { foreach (var x in habillees) { Mettre(x.Key, 20, x.Value); foreach (var a in new[] { 34, 35, 36 }) Mettre(x.Key, a, Defaut); } habillees.Clear(); }
-    public static void Regler(bool oui) { Config.I.Deguiser = oui; Config.I.Ecrire(); if (!oui) Rendre(); Applis.Rafraichir(); Programme.Dock?.Rehabiller(); if (Programme.Seul == null && Config.I.BureauActif) Fenetres.Relire(); }
+    public static void Regler(bool oui) { Config.I.Deguiser = oui; Config.I.Ecrire(); if (!oui) Rendre(); Applis.Rafraichir(); Programme.ChaqueDock(d => d.Rehabiller()); if (Programme.Seul == null && Config.I.BureauActif) Fenetres.Relire(); }
   }
 
   /// <summary>Les applis qu'on ne veut plus voir. Elles restent installées : seuls le Dock, la liste des applis et la recherche les cachent.</summary>
@@ -61,7 +61,7 @@ namespace Limpide {
     static List<string> L => Config.I.Masquees ?? (Config.I.Masquees = new List<string>());
     public static bool Est(string id) => id != null && L.Any(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase));
     public static IEnumerable<Appli> Visibles => Applis.Toutes.Where(a => !Est(a.Id));
-    public static void Mettre(string id, bool cachee) { L.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); if (cachee) { L.Add(id); Config.I.Dock?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); } Config.I.Ecrire(); Applis.Rafraichir(); Programme.Dock?.Relire(); }
+    public static void Mettre(string id, bool cachee) { L.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); if (cachee) { L.Add(id); Config.I.Dock?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); } Config.I.Ecrire(); Applis.Rafraichir(); Programme.ChaqueDock(d => d.Relire()); }
     public static void Page(StackPanel s, Action refaire) {
       var x = UI.Texte("Une appli masquée disparaît du Dock, de la liste des applis et de la recherche. Elle reste installée, et s'affiche dans le Dock seulement pendant qu'elle est ouverte.", 13.5, "Gris"); x.LineHeight = 20; x.Margin = new Thickness(0, -6, 0, 16); s.Children.Add(x);
       var champ = Atelier.Champ("Chercher une appli", out var cadre); s.Children.Add(cadre); var liste = new StackPanel(); s.Children.Add(liste); if (Applis.Toutes.Count == 0) { Action a = null; a = () => { Applis.Change -= a; if (s.IsLoaded) refaire(); }; Applis.Change += a; Applis.Recharger(); }

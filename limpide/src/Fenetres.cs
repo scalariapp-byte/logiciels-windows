@@ -13,6 +13,13 @@ namespace Limpide {
     public static List<Fenetre> Ouvertes = new List<Fenetre>();
     public static IntPtr Active; public static string NomActif = "Bureau";
     public static bool PleinEcran;
+    static HashSet<IntPtr> pleins = new HashSet<IntPtr>();
+    /// <summary>Un jeu ou une vidéo couvre-t-il cet écran ?</summary>
+    public static bool PleinSur(IntPtr ecran) => pleins.Contains(ecran);
+    /// <summary>L'écran où le menu Démarrer est ouvert.</summary>
+    public static IntPtr Demarrer;
+    /// <summary>Les fenêtres qui appellent, et depuis quand.</summary>
+    public static readonly Dictionary<IntPtr, DateTime> Appels = new Dictionary<IntPtr, DateTime>();
     public static event Action Change;
     static readonly uint Nous = (uint)Process.GetCurrentProcess().Id;
     static readonly List<IntPtr> Crochets = new List<IntPtr>();
@@ -23,7 +30,7 @@ namespace Limpide {
       if (garde != null) return;
       bientot = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) }; bientot.Tick += (s, e) => { bientot.Stop(); Relire(); };
       secours = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; secours.Tick += (s, e) => Relire(); secours.Start();
-      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0) { if (evt == 0xA) Places.Prise(h); else if ((evt == 0x8002 || evt == 0x8018) && Places.Utile(h) && EstFenetre(h) && Natif.Classe(h) != "ApplicationFrameWindow") Places.Arrivee(Decrire(h)); } if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
+      garde = (k, evt, h, objet, enfant, t, m) => { if (evt == 0x8002 && objet == 0 && BarreWindows.Cachee && BarreWindows.EstBarre(h)) { BarreWindows.Maintenir(); return; } if (evt == 0x3 && Natif.Classe(h) == "Windows.UI.Core.CoreWindow") { Relire(); return; } if (evt == 0x16 && objet == 0) Aspiration.Entrer(h); if (objet == 0 && enfant == 0) { if (evt == 0xA) Places.Prise(h); else if ((evt == 0x8002 || evt == 0x8018) && Places.Utile(h) && EstFenetre(h) && Natif.Classe(h) != "ApplicationFrameWindow") Places.Arrivee(Decrire(h)); } if (objet == 0 && enfant == 0 && !bientot.IsEnabled) bientot.Start(); };
       foreach (var p in new[] { (0x3u, 0x3u), (0xAu, 0xBu), (0x16u, 0x17u), (0x8001u, 0x8003u), (0x8017u, 0x8018u) }) Crochets.Add(Natif.SetWinEventHook(p.Item1, p.Item2, IntPtr.Zero, garde, 0, 0, 2));
       Applis.Change += Relire; Places.Commencer();
       Relire();
@@ -51,25 +58,46 @@ namespace Limpide {
       return f;
     }
 
+    static readonly Dictionary<IntPtr, IntPtr> places = new Dictionary<IntPtr, IntPtr>();
+    /// <summary>L'écran d'une fenêtre ; réduite, celui où elle était.</summary>
+    public static IntPtr EcranDe(IntPtr h) => Natif.IsIconic(h) && places.TryGetValue(h, out var m) && Moniteurs.Existe(m) ? m : Natif.MonitorFromWindow(h, 2);
+
     public static void Relire() {
       var l = new List<Fenetre>();
       Natif.EnumWindows((h, p) => { if (EstFenetre(h) && Natif.Titre(h) != "") { var c = Natif.Classe(h); if (c != "Progman" && c != "WorkerW") { var f = Decrire(h); if (f.Cle != "") l.Add(f); } } return true; }, IntPtr.Zero);
+      foreach (var h in places.Keys.Where(h => !l.Any(f => f.H == h)).ToList()) places.Remove(h); foreach (var f in l) if (!Natif.IsIconic(f.H)) places[f.H] = Natif.MonitorFromWindow(f.H, 2);
       Ouvertes = l; Deguise.Suivre(l); Aspiration.Suivre(l.Select(f => f.H));
       var a = Natif.GetForegroundWindow();
       Natif.GetWindowThreadProcessId(a, out var pid);
       var cl = Natif.Classe(a);
-      if (a != IntPtr.Zero && (pid != Nous || l.Any(f => f.H == a)) && cl != "Shell_TrayWnd") {
+      if (a != IntPtr.Zero && (pid != Nous || l.Any(f => f.H == a)) && cl != "Shell_TrayWnd" && cl != "Shell_SecondaryTrayWnd") {
         Active = a;
         NomActif = l.FirstOrDefault(f => f.H == a) is Fenetre x ? x.Appli?.Nom ?? Applis.NomExe(x.Exe) : "Bureau";
       } else if (!Natif.IsWindow(Active)) { Active = IntPtr.Zero; NomActif = "Bureau"; }
-      PleinEcran = EstPleinEcran(a, cl, pid); Gestes.Regler(); Places.Relire(l);
+      PleinEcran = EstPleinEcran(a, cl, pid); Demarrer = EstDemarrer(cl, pid) ? Natif.MonitorFromWindow(a, 2) : IntPtr.Zero; pleins = Pleins(l); if (PleinEcran) pleins.Add(Natif.MonitorFromWindow(a, 2)); pleins.Remove(Demarrer);
+      foreach (var h in Appels.Keys.Where(h => h == a || !l.Any(f => f.H == h)).ToList()) Appels.Remove(h); Gestes.Regler(); Places.Relire(l);
       Change?.Invoke();
     }
-    /// <summary>Un jeu ou une vidéo couvre l'écran principal : nos barres doivent s'effacer.</summary>
+    static readonly HashSet<string> Menus = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "StartMenuExperienceHost", "SearchHost", "SearchApp", "SearchUI" };
+    static bool EstDemarrer(string classe, uint pid) => classe == "Windows.UI.Core.CoreWindow" && Menus.Contains(System.IO.Path.GetFileNameWithoutExtension(Natif.CheminProcessus(pid)));
+    static bool Couvre(IntPtr h, IntPtr m) { var i = new Natif.MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; return Natif.GetMonitorInfo(m, ref i) && Natif.GetWindowRect(h, out var r) && r.Left <= i.rcMonitor.Left && r.Top <= i.rcMonitor.Top && r.Right >= i.rcMonitor.Right && r.Bottom >= i.rcMonitor.Bottom; }
+    /// <summary>Par écran, la première fenêtre du dessus décide : une vidéo reste en plein écran même quand on travaille à côté, sur l'autre.</summary>
+    static HashSet<IntPtr> Pleins(List<Fenetre> l) {
+      var r = new HashSet<IntPtr>(); var vus = new HashSet<IntPtr>();
+      foreach (var f in l) { if (Natif.IsIconic(f.H)) continue; var m = Natif.MonitorFromWindow(f.H, 2); if (vus.Contains(m)) continue; bool c = Couvre(f.H, m); if (!c && Devant(f.H)) continue; vus.Add(m); if (c) r.Add(m); }
+      return r;
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint q);
+    /// <summary>Windows dit qu'une appli appelle (message, téléchargement fini…).</summary>
+    public static void Appeler(IntPtr h) {
+      if (garde == null) return; var f = Ouvertes.FirstOrDefault(x => x.H == h) ?? Ouvertes.FirstOrDefault(x => x.H == GetAncestor(h, 3)); if (f == null) { Natif.GetWindowThreadProcessId(h, out var p); f = Ouvertes.FirstOrDefault(x => { Natif.GetWindowThreadProcessId(x.H, out var q); return p != 0 && p == q; }); }
+      if (f == null || f.H == Natif.GetForegroundWindow() || Appels.ContainsKey(f.H)) return;       // elle clignote plusieurs fois : une seule annonce
+      Appels[f.H] = DateTime.Now; Aspiration.Noter("appel : " + f.Titre); Change?.Invoke();
+    }
+    /// <summary>Un jeu ou une vidéo couvre son écran : nos barres doivent s'effacer.</summary>
     static bool EstPleinEcran(IntPtr h, string classe, uint pid) {
-      if (h == IntPtr.Zero || pid == Nous || classe == "Progman" || classe == "WorkerW" || classe == "#32769" || classe == "Shell_TrayWnd" || classe == "Windows.UI.Core.CoreWindow" || classe == "XamlExplorerHostIslandWindow" || !Natif.IsWindowVisible(h)) return false;
-      var e = Natif.EcranPrincipal(out _);
-      return Natif.GetWindowRect(h, out var r) && r.Left <= e.Left && r.Top <= e.Top && r.Right >= e.Right && r.Bottom >= e.Bottom;
+      if (h == IntPtr.Zero || pid == Nous || classe == "Progman" || classe == "WorkerW" || classe == "#32769" || classe == "Shell_TrayWnd" || classe == "Shell_SecondaryTrayWnd" || classe == "Windows.UI.Core.CoreWindow" || classe == "XamlExplorerHostIslandWindow" || !Natif.IsWindowVisible(h)) return false;
+      return Couvre(h, Natif.MonitorFromWindow(h, 2));
     }
 
     public static void Activer(IntPtr h) { if (Natif.IsIconic(h)) Aspiration.Sortir(h, () => { Natif.ShowWindowAsync(h, 9); Natif.SetForegroundWindow(h); }); else Natif.SetForegroundWindow(h); }

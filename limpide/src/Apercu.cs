@@ -72,11 +72,11 @@ namespace Limpide {
     public static void Montrer(IntPtr fenetre, string p) { explorateur = fenetre; if (p != chemin) Montrer(p); }
     static async void Montrer(string p) {
       int ce = ++tour; chemin = p; Ouvert = true; Couper();
-      var ec = UI.Ecran(); double ml = ec.Width * .72, mh = ec.Height * .74; var x = System.IO.Path.GetExtension(p).ToLowerInvariant(); FrameworkElement vue = null; string detail = null;
+      var mo = Moniteurs.De(explorateur); var ec = mo.Taille; double ml = ec.Width * .72, mh = ec.Height * .74; var x = System.IO.Path.GetExtension(p).ToLowerInvariant(); FrameworkElement vue = null; string detail = null;
       try {
         bool dossier = Directory.Exists(p), absent = !dossier && ((int)File.GetAttributes(p) & 0x441000) != 0;       // OneDrive : l'ouvrir le téléchargerait
         if (!dossier && !absent) {
-          Natif.EcranPrincipal(out var k);
+          double k = mo.K;
           if (Images.Contains(x)) { var t = await Task.Run(() => LireImage(p, (int)(ml * k), (int)(mh * k))); if (ce != tour) return; if (t != null) { double e = Math.Min(1, Math.Min(ml / t.Item2, mh / t.Item3)); var i = new Image { Source = t.Item1, Width = Math.Max(1, t.Item2 * e), Height = Math.Max(1, t.Item3 * e), Stretch = Stretch.Fill, Margin = new Thickness(0) }; RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality); vue = i; detail = $"{t.Item2} × {t.Item3}"; } }
           else if (x == ".pdf") { var t = await Pdf(p, Math.Min(ml, 820), mh, ce); if (ce != tour) return; vue = t?.Item1; detail = t == null ? null : t.Item2 == 1 ? "1 page" : t.Item2 + " pages"; }
           else if (Films.Contains(x) || Sons.Contains(x)) vue = Lecteur(p, Sons.Contains(x), ml, mh, ce);
@@ -101,8 +101,8 @@ namespace Limpide {
       var titre = new DockPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) }; DockPanel.SetDock(de, Dock.Right); titre.Children.Add(de); titre.Children.Add(nom); haut.Children.Add(titre);
       DockPanel.SetDock(haut, Dock.Top); g.Children.Add(haut); vue.Margin = new Thickness(7, 0, 7, 7); g.Children.Add(vue);
       var fond = new Plaque { Ombre = 0, BorderThickness = new Thickness(1), Child = g, MinWidth = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }.Arrondir(12); fond.SetResourceReference(Border.BackgroundProperty, "Menu"); fond.SetResourceReference(Border.BorderBrushProperty, "Bord");
-      F.Content = fond; F.Show(); var ec = UI.Ecran(); fond.Measure(new Size(ec.Width * .8, ec.Height * .84)); var d = fond.DesiredSize;
-      double l = Math.Ceiling(Math.Max(460, d.Width)), h = Math.Ceiling(d.Height); UI.Placer(F, (ec.Width - l) / 2, Math.Max(34, (ec.Height - h) / 2 - 20), l, h);
+      F.Content = fond; F.Show(); var mo = Moniteurs.De(explorateur); var ec = mo.Taille; fond.Measure(new Size(ec.Width * .8, ec.Height * .84)); var d = fond.DesiredSize;
+      double l = Math.Ceiling(Math.Max(460, d.Width)), h = Math.Ceiling(d.Height); UI.Placer(F, mo, (ec.Width - l) / 2, Math.Max(34, (ec.Height - h) / 2 - 20), l, h);
     }
 
     /// <summary>Image réduite à la taille utile et remise droite, avec ses dimensions d'origine.</summary>

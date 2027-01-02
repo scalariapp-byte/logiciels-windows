@@ -70,7 +70,7 @@ namespace Limpide {
     /// <summary>La même chose depuis la liste des programmes des Paramètres.</summary>
     public static Task<bool> Lancer(Installe i, Window w) => Lancer(new Appli { Id = "programme " + i.Cle, Nom = i.Nom, Cible = "", Cle = "" }, w, null, i);
     static List<Fenetre> Ouvertes(Cible c) { var d = c.I == null ? null : Dossier(c.I.Dossier); return Fenetres.Ouvertes.Where(f => Natif.IsWindow(f.H) && (f.Appli?.Id == c.A.Id || !string.IsNullOrEmpty(c.A.Cible) && string.Equals(f.Exe, c.A.Cible, StringComparison.OrdinalIgnoreCase) || d != null && f.Exe != null && f.Exe.StartsWith(d, StringComparison.OrdinalIgnoreCase))).ToList(); }
-    static void Oublier(string id) { Config.I.Dock?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); Config.I.Masquees?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); Config.I.Ecrire(); Programme.Dock?.Relire(); }
+    static void Oublier(string id) { Config.I.Dock?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); Config.I.Masquees?.RemoveAll(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase)); Config.I.Ecrire(); Programme.ChaqueDock(d => d.Relire()); }
 
     /// <summary>Beaucoup de désinstalleurs se recopient ailleurs et rendent la main tout de suite : seule la liste de Windows dit quand c'est fini.</summary>
     public static async Task<bool> Enlever(Installe i) {

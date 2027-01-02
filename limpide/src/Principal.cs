@@ -138,15 +138,20 @@ namespace Limpide {
         UI.Ligne(null, "Mode sombre", "Pour Windows et les applis compatibles. Limpide garde les couleurs de son thème.", UI.Inter(Reglage.Sombre, v => Programme.Sombre(v), "Mode sombre")),
       }));
       Rubrique(s, "Dock");
-      var taille = UI.Curseur(44, 88, c.TailleDock, v => { c.TailleDock = Math.Round(v); Programme.Dock?.Placer(); }, "Taille du Dock"); taille.Width = 200; taille.PreviewMouseLeftButtonUp += (o, e) => c.Ecrire(); taille.LostFocus += (o, e) => c.Ecrire();
+      var taille = UI.Curseur(44, 88, c.TailleDock, v => { c.TailleDock = Math.Round(v); Programme.ChaqueDock(d => d.Placer()); }, "Taille du Dock"); taille.Width = 200; taille.PreviewMouseLeftButtonUp += (o, e) => c.Ecrire(); taille.LostFocus += (o, e) => c.Ecrire();
       s.Children.Add(UI.Groupe(new UIElement[] {
         UI.Ligne(null, "Taille", null, taille),
         UI.Ligne(null, "Effet de loupe", "Les icônes grossissent sous la souris.", UI.Inter(c.Loupe, v => { c.Loupe = v; c.Ecrire(); }, "Effet de loupe")),
         UI.Ligne(null, "Aspirer les fenêtres réduites", "La fenêtre plonge dans sa touche, et en ressort quand tu la rappelles.", UI.Inter(c.Aspirer, v => { c.Aspirer = v; c.Ecrire(); Fenetres.Relire(); }, "Aspirer les fenêtres réduites")),
-        UI.Ligne(null, "Miniatures des fenêtres réduites", "Chaque fenêtre réduite reste visible en petit, à droite du Dock.", UI.Inter(c.Miniatures, v => { c.Miniatures = v; c.Ecrire(); Programme.Dock?.Relire(); }, "Miniatures des fenêtres réduites")),
-        UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.Dock?.Placer(); }, "Masquer automatiquement")),
+        UI.Ligne(null, "Miniatures des fenêtres réduites", "Chaque fenêtre réduite reste visible en petit, à droite du Dock.", UI.Inter(c.Miniatures, v => { c.Miniatures = v; c.Ecrire(); Programme.ChaqueDock(d => d.Relire()); }, "Miniatures des fenêtres réduites")),
+        UI.Ligne(null, "Masquer automatiquement", "Le Dock apparaît quand la souris touche le bas de l'écran.", UI.Inter(c.DockAuto, v => { c.DockAuto = v; c.Ecrire(); Programme.ChaqueDock(d => d.Placer()); }, "Masquer automatiquement")),
       }));
       var aide = UI.Texte("Glisse une icône pour la déplacer, vers le haut pour la retirer, ou sur la corbeille pour désinstaller l'appli. Dépose un fichier ou un dossier sur le Dock pour l'y garder.", 12.5, "Gris"); aide.Margin = new Thickness(4, 9, 4, 0); s.Children.Add(aide);
+      if (Moniteurs.Tous().Count > 1) {
+        Rubrique(s, "Tes écrans"); s.Children.Add(UI.Groupe(new UIElement[] {
+          UI.Ligne(null, "Barre et Dock sur tous les écrans", "Coupé, les autres écrans gardent la barre de Windows.", UI.Inter(c.EcransTous, v => { c.EcransTous = v; c.Ecrire(); Programme.Ecranner(); }, "Barre et Dock sur tous les écrans")),
+          UI.Ligne(null, "Chaque Dock montre les applis de son écran", "Coupé, tous les Docks montrent tout ce qui est ouvert.", UI.Inter(c.DockParEcran, v => { c.DockParEcran = v; c.Ecrire(); Programme.ChaqueDock(d => d.Relire()); }, "Chaque Dock montre les applis de son écran")) }));
+      }
       Rubrique(s, "Recherche");
       var choix = new StackPanel { Orientation = Orientation.Horizontal };
       foreach (var r in new[] { ("alt", "Alt + Espace"), ("ctrl", "Ctrl + Espace") }) { var b = UI.Bouton(r.Item2, () => { c.Raccourci = r.Item1; c.Ecrire(); Programme.PoserRaccourci(); Rafraichir(); }, c.Raccourci == r.Item1 ? "Principal" : "Second"); b.Height = 30; b.Padding = new Thickness(13, 0, 13, 0); b.Margin = new Thickness(6, 0, 0, 0); choix.Children.Add(b); }

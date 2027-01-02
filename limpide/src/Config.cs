@@ -36,11 +36,13 @@ namespace Limpide {
     [DataMember] public bool Leger = true;         // le moins de mémoire possible
     [DataMember] public string Raccourci = "alt";  // alt+espace ou ctrl+espace
     [DataMember] public List<string> Dock;         // null = jamais configuré
+    [DataMember] public bool EcransTous = true;    // barre et Dock sur chaque écran
+    [DataMember] public bool DockParEcran;         // chaque Dock ne montre que les applis de son écran
     [DataMember] public int EtatBarre = -1;        // état d'origine de la barre des tâches ; -1 = intacte
     [DataMember] public Dictionary<string, string> Origines = new Dictionary<string, string>();
 
     // Le désérialiseur n'appelle pas le constructeur : sans ceci, un fichier incomplet donnerait des zéros.
-    [OnDeserializing] void Defauts(StreamingContext c) { Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
+    [OnDeserializing] void Defauts(StreamingContext c) { EcransTous = true; Claviers = new Dictionary<string, Clavier>(); Repos = true; Eveilles = new List<string>(); Deguiser = true; Masquees = new List<string>(); Loupe = true; NosFichiers = true; Aspirer = true; Miniatures = true; Apercu = true; Accents = true; AltGlisser = true; Coins = CoinsDeDepart; Leger = true; MajAuto = true; TailleDock = 58; Theme = "toile"; Raccourci = "alt"; EtatBarre = -1; Origines = new Dictionary<string, string>(); Coupees = new List<string>(); }
 
     const string CoinsDeDepart = "rien,rien,fenetres,bureau";       // rien en haut : la barre des menus y est
     public string[] LesCoins { get { var c = (Coins ?? "").Split(','); return c.Length == 4 ? c : CoinsDeDepart.Split(','); } }

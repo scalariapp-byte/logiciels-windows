@@ -13,7 +13,7 @@ static class Tests {
 
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
-    var tous = new Action[] { LesTouches, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
+    var tous = new Action[] { LesTouches, LesEcrans, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return Fin.Sortir(echecs == 0 ? 0 : 1);
@@ -317,6 +317,15 @@ static class Tests {
     Ok(Repos.Famille(new long[] { 10, 99 }, tous, new HashSet<long> { 13 }).SetEquals(new long[] { 10, 11, 12 }), "repos : la famille d'un programme, sans l'appli qu'il a lancée ni un numéro repris");
     Ok(Repos.Exclu(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + @"\explorer.exe") && Repos.Exclu(@"C:\x\obs64.exe") && !Repos.Exclu(@"C:\x\chrome.exe"), "repos : Windows et la capture vidéo laissés tranquilles");
     var r = Conso.Relever(); long moi = System.Diagnostics.Process.GetCurrentProcess().Id; Ok(IntPtr.Size != 8 || r[moi].Presente > 5 << 20 && r.ContainsKey(r[moi].Parent), "repos : mémoire présente et parent lus"); Ok(Sons.Actifs() != null, "repos : sons en cours lus");
+  }
+  static void LesEcrans() {
+    Natif.RECT R(int l, int h, int r, int b) => new Natif.RECT { Left = l, Top = h, Right = r, Bottom = b };
+    var deux = new List<Natif.RECT> { R(0, 0, 1920, 1080), R(1920, 0, 4480, 1440) }; int C(int x, int y, List<Natif.RECT> l) => Gestes.Lequel(x, y, l, r => r); var un = deux.Take(1).ToList();
+    Ok(C(0, 0, un) == 0 && C(1919, 0, un) == 1 && C(0, 1079, un) == 2 && C(1919, 1079, un) == 3 && C(900, 500, un) == -1, "écrans : les quatre coins d'un seul écran");
+    Ok(C(-5, -5, un) == 0 && C(1925, 1085, un) == 3, "écrans : un point un peu au-delà du bord compte");
+    Ok(C(1919, 0, deux) == -1 && C(1920, 0, deux) == -1, "écrans : le haut entre deux écrans n'est pas un coin");
+    Ok(C(4479, 0, deux) == 1 && C(1920, 1439, deux) == 2 && C(4479, 1439, deux) == 3 && C(0, 0, deux) == 0, "écrans : les vrais coins comptent sur les deux");
+    var m = Moniteurs.Tous(); Ok(m.Count > 0 && m[0].Principal && m.Count(x => x.Principal) == 1 && m.All(x => x.R.L > 0 && x.K >= 1), "écrans : " + string.Join(", ", m.Select(x => $"{x.Nom} {x.R.L}x{x.R.H}")));
   }
   static void LesCibles() { Ok(!Deguise.EstAirPlay("\"C:\\x\" | <a>*?") && !Deguise.EstAirPlay("https://x.fr/?a=1|2") && !Deguise.EstAirPlay(null) && Deguise.EstAirPlay(@"C:\y\uxplay.exe"), "applis : une cible illisible ne gêne rien"); }
   // Variantes, pour trouver ce qui fait planter Windows à la fermeture
