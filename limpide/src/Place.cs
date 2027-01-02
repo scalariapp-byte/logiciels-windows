@@ -20,17 +20,23 @@ namespace Limpide {
       var m = ecran(); var r = m.R; int px = (int)Math.Round(e * m.K);
       if (bord == 1) r.Bottom = r.Top + px; else r.Top = r.Bottom - px;
       d.rc = r;
-      Natif.SHAppBarMessage(3, ref d); essais = 0; Verifier(px);
+      if (!sourd) Natif.SHAppBarMessage(3, ref d); essais = 0; Verifier(px);
     }
-    int essais; System.Windows.Threading.DispatcherTimer t;
-    /// <summary>L'Explorateur oublie parfois la demande quand il est occupé : on la refait, trois fois au plus.</summary>
+    static readonly bool sourd = Environment.GetEnvironmentVariable("LIMPIDE_ESSAI") == "sourd";       // pour les essais : l'Explorateur n'entend rien
+    int essais; bool forcee; System.Windows.Threading.DispatcherTimer t;
+    /// <summary>L'Explorateur ignore parfois la demande quand il est occupé : on la refait, puis on fixe la zone nous-mêmes.</summary>
     void Verifier(int px) {
-      if (t == null) { t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => { t.Stop(); if (!pose || epaisseur <= 0 || essais >= 3) return; var m = ecran(); var i = new Natif.MONITORINFO { cbSize = Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; if (!Natif.GetMonitorInfo(m.M, ref i)) return; int pris = bord == 1 ? i.rcWork.Top - i.rcMonitor.Top : i.rcMonitor.Bottom - i.rcWork.Bottom; if (pris > 0) return; int n = essais + 1; Aspiration.Noter((bord == 1 ? "barre" : "Dock") + " : place non tenue, demandée à nouveau"); Liberer(); Reserver(epaisseur); essais = n; }; }
-      t.Stop(); t.Start();
+      t?.Stop(); t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; t.Tick += (s, e) => {
+        t.Stop(); if (!pose || epaisseur <= 0 || essais >= 4 || !Lire(out var i)) return; if ((bord == 1 ? i.rcWork.Top - i.rcMonitor.Top : i.rcMonitor.Bottom - i.rcWork.Bottom) > 0) return;
+        int n = essais + 1; if (n == 1) { Liberer(); Reserver(epaisseur); } else { Fixer(i.rcWork, bord == 1 ? i.rcMonitor.Top + px : i.rcMonitor.Bottom - px); forcee = true; t.Start(); }
+        essais = n; Aspiration.Noter((bord == 1 ? "barre" : "Dock") + (n == 1 ? " : place non tenue, demandée à nouveau" : " : place fixée par nous"));
+      }; t.Start();
     }
+    bool Lire(out Natif.MONITORINFO i) { i = new Natif.MONITORINFO { cbSize = Marshal.SizeOf(typeof(Natif.MONITORINFO)) }; return Natif.GetMonitorInfo(ecran().M, ref i); }
+    void Fixer(Natif.RECT r, int ou) { if (bord == 1) r.Top = ou; else r.Bottom = ou; var p = Marshal.AllocHGlobal(16); try { Marshal.StructureToPtr(r, p, false); Natif.SystemParametersInfo(0x2F, 0, p, 2); } finally { Marshal.FreeHGlobal(p); } }
     /// <summary>Windows tient-il compte de notre barre du haut ?</summary>
     public static bool HautPris { get { var p = Marshal.AllocHGlobal(16); try { return !Natif.SystemParametersInfo(0x30, 0, p, 0) || Marshal.ReadInt32(p, 4) > 0; } finally { Marshal.FreeHGlobal(p); } } }
-    public void Liberer() { t?.Stop(); if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; }
+    public void Liberer() { t?.Stop(); if (!pose) return; var d = D(); Natif.SHAppBarMessage(1, ref d); pose = false; if (forcee) { forcee = false; if (Lire(out var i)) Fixer(i.rcWork, bord == 1 ? i.rcMonitor.Top : i.rcMonitor.Bottom); } }
     public void Refaire() { pose = false; Reserver(epaisseur); }     // l'Explorateur a redémarré et nous a oubliés
 
     IntPtr Ecouter(IntPtr w, int m, IntPtr a, IntPtr b, ref bool traite) {
