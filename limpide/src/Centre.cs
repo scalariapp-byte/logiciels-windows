@@ -12,7 +12,7 @@ using System.Windows.Threading;
 namespace Limpide {
   /// <summary>Volume général de Windows.</summary>
   static class Son {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerateur { }
+    
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnum { [PreserveSig] int a(); [PreserveSig] int GetDefaultAudioEndpoint(int flux, int role, out IAppareil d); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAppareil { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IVolume {
@@ -20,7 +20,7 @@ namespace Limpide {
       [PreserveSig] int f(); [PreserveSig] int g(); [PreserveSig] int h(); [PreserveSig] int i(); [PreserveSig] int Couper([MarshalAs(UnmanagedType.Bool)] bool m, IntPtr g); [PreserveSig] int EstCoupe([MarshalAs(UnmanagedType.Bool)] out bool m);
     }
     static IVolume V() {
-      try { if (((IEnum)new Enumerateur()).GetDefaultAudioEndpoint(0, 1, out var d) != 0) return null; var g = typeof(IVolume).GUID; return d.Activate(ref g, 23, IntPtr.Zero, out var o) == 0 ? (IVolume)o : null; } catch { return null; }
+      try { if (((IEnum)Sons.Appareils()).GetDefaultAudioEndpoint(0, 1, out var d) != 0) return null; var g = typeof(IVolume).GUID; return d.Activate(ref g, 23, IntPtr.Zero, out var o) == 0 ? (IVolume)o : null; } catch { return null; }
     }
     /// <summary>0 à 100, ou -1 sans carte son.</summary>
     public static double Niveau {

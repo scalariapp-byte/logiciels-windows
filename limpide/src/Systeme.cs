@@ -10,7 +10,7 @@ using Microsoft.Win32;
 namespace Limpide {
   /// <summary>Haut-parleurs et micros : la liste, et celui que Windows utilise.</summary>
   static class Appareils {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerateur { }
+    
     [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")] class Politique { }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnum { [PreserveSig] int EnumAudioEndpoints(int flux, int etat, out IListe l); [PreserveSig] int GetDefaultAudioEndpoint(int flux, int role, out IAppareil d); }
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IListe { [PreserveSig] int GetCount(out int n); [PreserveSig] int Item(int i, out IAppareil d); }
@@ -22,7 +22,7 @@ namespace Limpide {
     [DllImport("ole32.dll")] static extern int PropVariantClear(ref Variante v);
     /// <summary>sortie : haut-parleurs et casques ; sinon les micros.</summary>
     public static List<(string id, string nom, bool choisi)> Lister(bool sortie) {
-      var r = new List<(string, string, bool)>(); try { var e = (IEnum)new Enumerateur(); string moi = null; if (e.GetDefaultAudioEndpoint(sortie ? 0 : 1, 1, out var d) == 0) d.GetId(out moi); if (e.EnumAudioEndpoints(sortie ? 0 : 1, 1, out var l) != 0) return r; l.GetCount(out var n);
+      var r = new List<(string, string, bool)>(); try { var e = (IEnum)Sons.Appareils(); string moi = null; if (e.GetDefaultAudioEndpoint(sortie ? 0 : 1, 1, out var d) == 0) d.GetId(out moi); if (e.EnumAudioEndpoints(sortie ? 0 : 1, 1, out var l) != 0) return r; l.GetCount(out var n);
         for (int i = 0; i < n; i++) { if (l.Item(i, out var a) != 0 || a.GetId(out var id) != 0 || a.OpenPropertyStore(0, out var p) != 0) continue; var k = new Cle { G = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), P = 14 }; if (p.GetValue(ref k, out var v) != 0) continue; var nom = v.Type == 31 ? Marshal.PtrToStringUni(v.Mot) : null; PropVariantClear(ref v); r.Add((id, nom ?? "Appareil", id == moi)); } } catch (Exception e) { Journal.Note("son", e); } return r;
     }
     public static bool Choisir(string id) { try { var p = (IPolitique)new Politique(); bool ok = true; for (int i = 0; i < 3; i++) ok &= p.SetDefaultEndpoint(id, i) == 0; return ok; } catch (Exception e) { Journal.Note("son", e); return false; } }

@@ -14,7 +14,7 @@ static class Tests {
   static int Main(string[] seuls) {
     Config.Dossier = Path.Combine(Path.GetTempPath(), "limpide-tests-config"); if (Directory.Exists(Config.Dossier)) Directory.Delete(Config.Dossier, true); Config.Oublier();
     var tous = new Action[] { LesTouches, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
-    foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
+    foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
     return echecs == 0 ? 0 : 1;
   }
@@ -329,6 +329,13 @@ static class Tests {
   static void PdfE() => AuSec(() => { Attendre(Rendus(UnPdf(), true)); for (int i = 0; i < 3; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); } });
   static void PdfF() => AuSec(() => { for (int i = 0; i < 3; i++) using (var x = Attendre(PagesPdf.Ouvrir(UnPdf()))) { } });
   static void PdfG() { var p = UnPdf(); System.Threading.Tasks.Task.Run(() => Rendus(p, true)).Wait(); }
+  static byte[] UnDessin(bool jpg) { System.Windows.Media.Imaging.BitmapEncoder en = jpg ? new System.Windows.Media.Imaging.JpegBitmapEncoder() : (System.Windows.Media.Imaging.BitmapEncoder)new System.Windows.Media.Imaging.PngBitmapEncoder(); en.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(Feuille(200, 100, "photo", 30))); using (var ms = new MemoryStream()) { en.Save(ms); return ms.ToArray(); } }
+  static string Assemble(byte[] dessin, byte[] image) { var p = UnPdf(); var l = Enumerable.Range(0, 5).Select(i => new Assembleur.Page { Source = p, Num = i, Dessin = dessin }).ToList(); if (image != null) l.Add(new Assembleur.Page { Image = image, L = 400, H = 300 }); Assembleur.Ecrire(l, p + "b.pdf"); return p + "b.pdf"; }
+  static void PdfH() => AuSec(() => UnDessin(false));
+  static void PdfI() => AuSec(() => Assemble(UnDessin(false), null));
+  static void PdfJ() => AuSec(() => Assemble(null, UnDessin(true)));
+  static void PdfK() => AuSec(() => { UnDessin(false); Attendre(Rendus(UnPdf(), true)); });
+  static void PdfL() => AuSec(() => Attendre(Rendus(Assemble(UnDessin(false), UnDessin(true)), true)));
   static void SeulLeTexte() => AuSec(() => Attendre(Lecture.Lire(Ecran.Photo(new System.Windows.Int32Rect(0, 0, 320, 200)))));
   static void SeulLeFilm() => AuSec(() => { var d = Neuf(); var f = new Film(new System.Windows.Int32Rect(0, 0, 320, 240), d + @"\v.mp4"); System.Threading.Thread.Sleep(1500); f.Arreter().Wait(20000); });
   static void SeulLePdf() => AuSec(() => { var p = Neuf() + @"\a.pdf"; PageTournees(p); using (var x = Attendre(PagesPdf.Ouvrir(p))) Attendre(x.Page(0, 200)); });

@@ -123,7 +123,7 @@ namespace Limpide {
 
   /// <summary>Qui joue un son ou écoute le micro en ce moment.</summary>
   static class Sons {
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerateur { }
+    
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEnumerateur { [PreserveSig] int Appareils(int sens, int etat, out ICollection l); }
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ICollection { [PreserveSig] int Combien(out uint n); [PreserveSig] int Un(uint i, out IAppareil a); }
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAppareil { [PreserveSig] int Activer(ref Guid id, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); }
@@ -131,11 +131,13 @@ namespace Limpide {
     [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISessions { [PreserveSig] int Combien(out int n); [PreserveSig] int Une(int i, [MarshalAs(UnmanagedType.IUnknown)] out object s); }
     [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISession { [PreserveSig] int Etat(out int e); void B(); void C(); void D(); void E(); void F(); void G(); void H(); void I(); void J(); void K(); [PreserveSig] int Processus(out uint p); }
 
+    /// <summary>Un seul chemin pour tout Limpide : Windows ne donne qu'un objet par programme, et .NET refuse de le voir sous deux noms.</summary>
+    public static object Appareils() => Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"), true));
     /// <summary>null : Windows n'a pas répondu, on ne sait pas.</summary>
     public static HashSet<long> Actifs() {
       var r = new HashSet<long>(); object tout = null;
       try {
-        try { tout = new Enumerateur(); } catch (COMException) { return r; }       // pas de son du tout sur ce PC
+        try { tout = Sons.Appareils(); } catch (COMException) { return r; }       // pas de son du tout sur ce PC
         if (((IEnumerateur)tout).Appareils(2, 1, out var l) != 0) return r; l.Combien(out var n); var id = typeof(IGestion).GUID;
         for (uint i = 0; i < n; i++) {
           if (l.Un(i, out var a) != 0 || a.Activer(ref id, 23, IntPtr.Zero, out var g) != 0) continue; if (((IGestion)g).Sessions(out var s) != 0) return null; s.Combien(out var k);
