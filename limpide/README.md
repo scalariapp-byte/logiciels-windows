@@ -10,7 +10,7 @@
 <a href="https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip"><img src="../docs/readme/bouton-windows.svg" width="440" alt="Télécharger pour Windows"></a>
 </p>
 
-<p align="center"><sub>Gratuit · Windows 10 et 11 · 4 Mo · Aucune donnée collectée</sub></p>
+<p align="center"><sub>Gratuit · Windows 10 et 11 · 11 Mo · Aucune donnée collectée</sub></p>
 
 <p align="center">
 <a href="https://discord.gg/JAg7dEp3c"><img src="../docs/readme/bouton-discord.svg" width="440" alt="Rejoindre le Discord"></a>
@@ -103,6 +103,8 @@
 1. Télécharge [Limpide.zip](https://github.com/scalariapp-byte/logiciels-windows/raw/main/limpide/Limpide.zip), ouvre-le et double-clique sur **Limpide.exe**.
 2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le message apparaît parce que le programme n'a pas de signature payante.
 3. Clique sur **Activer le bureau**. Limpide s'installe pour ton compte, sans droits administrateur.
+
+Tu ne veux qu'une appli ? Navigateur, Recopie, Fichiers, Tâches et les autres existent aussi [une par une](https://github.com/scalariapp-byte/logiciels-windows/releases/tag/limpide-v1.1), sans installation.
 
 ## Navigateur et Météo
 
