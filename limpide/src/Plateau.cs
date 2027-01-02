@@ -121,6 +121,7 @@ namespace Limpide {
     public static void Cliquer(PetiteIcone i, uint msg, uint encore = 0) {
       if (i.Message == 0) return; Natif.AllowSetForegroundWindow((int)i.Pid); Natif.GetCursorPos(out var p);
       void Un(uint m) { if (i.Version >= 4) Natif.PostMessage(i.H, i.Message, (IntPtr)(p.Y << 16 | p.X & 0xFFFF), (IntPtr)(int)(i.Id << 16 | m & 0xFFFF)); else Natif.PostMessage(i.H, i.Message, (IntPtr)(int)i.Id, (IntPtr)(int)m); }
+      if (msg == 0x202 || msg == 0x205) Aspiration.Noter("petites icônes : clic " + (msg == 0x202 ? "gauche" : "droit") + " rendu, version " + i.Version);
       Un(msg); if (encore != 0 && i.Version >= 3) Un(encore);
     }
     /// <summary>Le bouton d'une petite icône : clic, double clic et clic droit vont au programme, comme dans la barre de Windows.</summary>

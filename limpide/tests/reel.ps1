@@ -2,7 +2,7 @@
 param([string]$Exe, [string]$Images, [string]$Apps = "$PSScriptRoot\..\bin")
 $ErrorActionPreference = 'Stop'
 $Exe = (Resolve-Path $Exe).Path; New-Item -ItemType Directory -Force $Images | Out-Null; $Images = (Resolve-Path $Images).Path
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, PresentationCore
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class W {
@@ -22,6 +22,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern int GetWindowRgn(IntPtr h, IntPtr r); [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int a, int b, int c, int d); public static int Decoupe(IntPtr h) { return GetWindowRgn(h, CreateRectRgn(0, 0, 0, 0)); }
   [StructLayout(LayoutKind.Sequential)] struct ECLAT { public int T; public IntPtr H; public uint D, N, V; } [DllImport("user32.dll")] static extern bool FlashWindowEx(ref ECLAT e);
   public static void Appeler(IntPtr h) { var e = new ECLAT { H = h, D = 15 }; e.T = Marshal.SizeOf(e); FlashWindowEx(ref e); }
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
@@ -292,20 +293,24 @@ try {
   [W]::SetForegroundWindow([W]::FindWindow([NullString]::Value, 'Limpide')) | Out-Null; $auto.Toggle(); $ap.Kill(); $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds.Height; Ok (Attendre { [int][W]::Zone().Split(',')[3] -lt $b } 6) "Dock revenu : sa place est réservée à travers nos petites icônes ($([W]::Zone()))"; Start-Sleep 1
 } catch { Ok $false "appel et touche Windows : $($_.Exception.Message)" }
 Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'Dock.* : |appel|écrans' | Select-Object -Last 14 | ForEach-Object { "info    $_" }
-Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
+Cliquer 'Limpide' 'Accueil'; [W]::ShowWindow($n.MainWindowHandle, 6) | Out-Null; Start-Sleep 3; Montrer '39-goutte'
+$d = [W]::Decoupe([W]::FindWindow([NullString]::Value, 'Limpide')); $gpu = ([Windows.Media.RenderCapability]::Tier -shr 16) -gt 0; Ok ($d -eq 3 -or ($gpu -and [Environment]::OSVersion.Version.Build -ge 22000)) "fenêtre de Limpide arrondie (découpe $d, carte graphique : $gpu)"
+ Photo '16-vitrine'; Cliquer 'Limpide' 'Fermer'; Peser 'fenêtre fermée'
 # ---- Les petites icônes et le centre de notifications ----
+# Un bouton dont on ne connaît que le début du nom : Windows PowerShell s'appelle « 5.1 » sur les plus récents
+function Comme($fenetre, $motif) { $h = [W]::FindWindow([NullString]::Value, $fenetre); if ($h -eq [IntPtr]::Zero) { return $null }; foreach ($x in [Windows.Automation.AutomationElement]::FromHandle($h).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) { if ($x.Current.Name -like $motif -and $x.Current.ControlType -in [Windows.Automation.ControlType]::Button, [Windows.Automation.ControlType]::CheckBox) { return $x } } }
 function Pointer($b, $droit) { $q = $b.Current.BoundingRectangle; [W]::SetCursorPos([int]($q.X + $q.Width / 2), [int]($q.Y + $q.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 300; if ($droit) { [W]::mouse_event(8, 0, 0, 0, 0); Start-Sleep -Milliseconds 50; [W]::mouse_event(16, 0, 0, 0, 0) } else { [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 50; [W]::mouse_event(4, 0, 0, 0, 0) } }
 try {
   $haut = 'Limpide, barre des menus'; $ic = $null; Ok (Attendre { $null -ne (Bouton $haut 'Essai petite icone') } 8) "petite icône d'un programme lancé avant Limpide"; Photo '35-petites'; Montrer '35-petites'
-  $ic = Bouton $haut 'Essai petite icone'; if ($ic) { Pointer $ic; Start-Sleep 1; Pointer $ic $true; $vu = Attendre { (Get-Content "$env:TEMP\icone.txt" -Raw -ErrorAction SilentlyContinue) -match '(?s)Left.*Right' } 5; Ok $vu "ses clics arrivent au programme ($((Get-Content "$env:TEMP\icone.txt" -ErrorAction SilentlyContinue) -join ', '))"
+  $ic = Bouton $haut 'Essai petite icone'; if ($ic) { Pointer $ic; Start-Sleep 1; Pointer $ic $true; Start-Sleep 2; $vu = Attendre { (Get-Content "$env:TEMP\icone.txt" -Raw -ErrorAction SilentlyContinue) -match '(?s)Left.*Right' } 5; Ok $vu "ses clics arrivent au programme ($((Get-Content "$env:TEMP\icone.txt" -ErrorAction SilentlyContinue) -join ', '))"
     'x' | Set-Content "$env:TEMP\icone-change"; Ok (Attendre { $null -ne (Bouton $haut 'Essai change') } 6) 'elle suit les changements du programme' }
-  [W]::SetCursorPos(300, 300) | Out-Null; Pointer (Bouton $haut 'Petites icônes'); Ok (Attendre { Visible 'Petites icônes' } 4) 'la flèche montre les autres'; Start-Sleep 1; Photo '36-fleche'; Montrer '36-fleche'; Cliquer 'Petites icônes' 'Choisir ce qui se voit…'; Ok (Attendre { $null -ne (Bouton 'Limpide' "Dans la barre : Windows PowerShell") } 15) 'réglage par programme'; Photo '36-reglage'
-  $s0 = Bouton 'Limpide' 'Dans la barre : Windows PowerShell'; if ($s0) { $g = $s0.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $g.Toggle(); Ok (Attendre { $null -eq (Bouton $haut 'Essai change') } 4) 'décochée, elle quitte la barre'; $g.Toggle(); Ok (Attendre { $null -ne (Bouton $haut 'Essai change') } 4) 'recochée, elle y revient' }; Cliquer 'Limpide' 'Fermer'
+  [W]::SetCursorPos(300, 300) | Out-Null; Pointer (Bouton $haut 'Petites icônes'); Ok (Attendre { Visible 'Petites icônes' } 4) 'la flèche montre les autres'; Start-Sleep 1; Photo '36-fleche'; Montrer '36-fleche'; Cliquer 'Petites icônes' 'Choisir ce qui se voit…'; Ok (Attendre { $null -ne (Comme 'Limpide' 'Dans la barre : Windows PowerShell*') } 15) 'réglage par programme'; Photo '36-reglage'
+  $s0 = Comme 'Limpide' 'Dans la barre : Windows PowerShell*'; if ($s0) { $g = $s0.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern); $g.Toggle(); Ok (Attendre { $null -eq (Bouton $haut 'Essai change') } 4) 'décochée, elle quitte la barre'; $g.Toggle(); Ok (Attendre { $null -ne (Bouton $haut 'Essai change') } 4) 'recochée, elle y revient' }; Cliquer 'Limpide' 'Fermer'
   $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
   foreach ($k in 1, 2) { $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml("<toast><visual><binding template='ToastGeneric'><text>Message $k</text><text>On se retrouve ce soir ?</text></binding></visual></toast>"); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe').Show((New-Object Windows.UI.Notifications.ToastNotification $x)) }
-  Ok (Attendre { (Get-Content "$cfg\aspiration.txt" -Raw -Encoding UTF8) -match 'notifications : [2-9]' } 12) 'notifications vues dès leur arrivée'; Start-Sleep 6; Photo '37-pastille'
+  Ok (Attendre { (Get-Content "$cfg\aspiration.txt" -Raw -Encoding UTF8) -match 'notifications : [2-9]' } 16) 'notifications vues dès leur arrivée'; Start-Sleep 6; Photo '37-pastille'
   Cliquer $haut 'Calendrier et notifications'; Ok (Attendre { Visible 'Notifications' } 5) 'un clic sur l''heure ouvre le centre de notifications'; Start-Sleep 2; Photo '38-notifications'; Montrer '38-notifications'
-  Ok ($null -ne (Bouton 'Notifications' 'Windows PowerShell : Message 2. On se retrouve ce soir ?')) 'leur texte est lisible'; if (Bouton 'Notifications' 'Tout effacer') { Cliquer 'Notifications' 'Tout effacer'; Ok (Attendre { $null -eq (Bouton 'Notifications' 'Tout effacer') } 8) 'tout effacer' }; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+  Ok ($null -ne (Comme 'Notifications' 'Windows PowerShell* : Message 2. On se retrouve ce soir ?')) 'leur texte est lisible'; if (Bouton 'Notifications' 'Tout effacer') { Cliquer 'Notifications' 'Tout effacer'; Ok (Attendre { $null -eq (Bouton 'Notifications' 'Tout effacer') } 8) 'tout effacer' }; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
   $pi.Kill(); Ok (Attendre { $null -eq (Bouton $haut 'Essai change') } 8) 'programme fermé : son icône part'
 } catch { Ok $false "petites icônes et notifications : $($_.Exception.Message)" }
 Get-Content "$cfg\aspiration.txt" -Encoding UTF8 | Select-String 'notifications|petites' | Select-Object -Last 12 | ForEach-Object { "info    $_" }

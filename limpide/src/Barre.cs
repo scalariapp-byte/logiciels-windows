@@ -88,8 +88,8 @@ namespace Limpide {
     }
 
     void Derouler(Button b, ContextMenu m) {
-      Programme.FermerRecherche();       // sinon le menu s'ouvrait dessous, et se refermait avec elle
-      Natif.SetForegroundWindow(UI.Poignee(F));        // sans ça, un clic ailleurs ne refermerait pas le menu
+      var h = UI.Poignee(F); Natif.SetForegroundWindow(h);        // sans ça, un clic ailleurs ne refermerait pas le menu. Avant de fermer la recherche : sinon Windows donne le clavier au logiciel de derrière
+      Programme.FermerRecherche(); if (Natif.GetForegroundWindow() != h) Natif.SetForegroundWindow(h);       // sinon le menu s'ouvrait dessous, et se refermait avec elle
       m.PlacementTarget = b; m.Placement = PlacementMode.Bottom; m.HorizontalOffset = -6; m.IsOpen = true;
     }
     static ContextMenu MenuPc() {
