@@ -13,7 +13,8 @@ namespace Limpide {
     readonly Image image = new Image { Stretch = Stretch.Uniform }; readonly TextBlock attente = UI.Texte("En attente de l'image…", 14, "Gris"); readonly Border fond = new Border { Background = Brushes.Black, Margin = new Thickness(10, 2, 10, 10), CornerRadius = new CornerRadius(10) }; WriteableBitmap toile; public Action Couper; public object Qui; bool plein; Rect avant; DispatcherTimer adieu;
 
     public EcranTelephone(string nom) : base("Écran de " + nom, 420, 780) {
-      MinWidth = 260; RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality); attente.HorizontalAlignment = HorizontalAlignment.Center; attente.VerticalAlignment = VerticalAlignment.Center; var g = new Grid(); g.Children.Add(attente); g.Children.Add(image); fond.Child = g; Corps(fond);
+      MinWidth = 260; RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.LowQuality);       // l'autre, plus fin, occuperait tout un cœur à chaque image
+       attente.HorizontalAlignment = HorizontalAlignment.Center; attente.VerticalAlignment = VerticalAlignment.Center; var g = new Grid(); g.Children.Add(attente); g.Children.Add(image); fond.Child = g; Corps(fond);
       EnHaut("ecran", "Plein écran (F11)", Plein, droite: true); EnHaut("capture", "Garder une photo de l'écran", Photo, droite: true); EnHaut("epingle", "Toujours devant", () => Topmost = !Topmost, droite: true); System.Windows.Automation.AutomationProperties.SetName(image, "Écran du téléphone");
       fond.MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) Plein(); }; PreviewKeyDown += (s, e) => { if (e.Key == Key.F11 || e.Key == Key.Escape && plein) { e.Handled = true; Plein(); } }; Closed += (s, e) => { adieu?.Stop(); Couper?.Invoke(); };
     }
