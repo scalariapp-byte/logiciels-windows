@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: Copy-Item .github/cible/Taches.cs limpide/src/Taches.cs -Force
       - run: dotnet build limpide/Limpide.csproj -c Release; if ($LASTEXITCODE) { exit 1 }
       - shell: powershell
         run: .github\cible\cible.ps1 -Exe limpide\bin\Release\net48\Limpide.exe -Images images
