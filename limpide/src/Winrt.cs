@@ -46,7 +46,7 @@ namespace Limpide {
   /// <summary>Les pages d'un PDF, dessinées par Windows. Le fichier est lu d'un coup : il reste libre, on peut l'enregistrer par-dessus.</summary>
   sealed class PagesPdf : IDisposable {
     Windows.Data.Pdf.PdfDocument d; Windows.Storage.Streams.InMemoryRandomAccessStream flux; public int Nombre => (int)d.PageCount;
-    public static async Task<PagesPdf> Ouvrir(string p) { var s = new Windows.Storage.Streams.InMemoryRandomAccessStream(); await s.WriteAsync(File.ReadAllBytes(p).AsBuffer()); s.Seek(0); try { return new PagesPdf { d = await Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(s), flux = s }; } catch { s.Dispose(); throw; } }
+    public static async Task<PagesPdf> Ouvrir(string p) { Fin.Net = true; var s = new Windows.Storage.Streams.InMemoryRandomAccessStream(); await s.WriteAsync(File.ReadAllBytes(p).AsBuffer()); s.Seek(0); try { return new PagesPdf { d = await Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(s), flux = s }; } catch { s.Dispose(); throw; } }
     /// <summary>Rend le document tout de suite : laissé au ramasse-miettes, Windows plante parfois à la fermeture du programme.</summary>
     public void Dispose() { finie = true; if (rendus == 0) Lacher(); }
     bool finie; int rendus;                               // jamais pendant qu'une page se dessine

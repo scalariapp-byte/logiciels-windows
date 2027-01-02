@@ -20,8 +20,16 @@ namespace Limpide {
         var h = OpenProcess(0x100000, false, uint.Parse(a[1])); if (h != IntPtr.Zero) { SetProcessWorkingSetSize(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1)); WaitForSingleObject(h, 0xFFFFFFFF); CloseHandle(h); }
         Reparer(); return 0;
       }
-      return Programme.Lancer(a);
+      return Fin.Sortir(Programme.Lancer(a));
     }
     [MethodImpl(MethodImplOptions.NoInlining)] static void Reparer() => BarreWindows.Reparer();
+  }
+
+  /// <summary>Le lecteur de PDF de Windows et l'affichage des fenêtres se gênent quand un programme se termine : il plantait en se fermant. Une fois tout enregistré, on s'arrête donc net.</summary>
+  static class Fin {
+    public static volatile bool Net;
+    [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr p, int code);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    public static int Sortir(int code) { if (Net) { Console.Out.Flush(); TerminateProcess(GetCurrentProcess(), code); } return code; }
   }
 }

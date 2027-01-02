@@ -29,7 +29,7 @@ namespace Limpide {
     class Ralenti { public uint Pid, Memoire; public long Ne; public bool Frein; }
     class Endormi { public string Exe, Nom; public long Rendu; public List<Ralenti> L; }
     static readonly Dictionary<string, Endormi> endormis = new Dictionary<string, Endormi>(); static readonly Dictionary<string, DateTime> vus = new Dictionary<string, DateTime>();
-    static DispatcherTimer tour; static bool occupe; static Dictionary<long, Conso.Releve> avant; static DateTime quand; static uint dernier; static string cleDernier;
+    static DispatcherTimer tour; static bool occupe; static Dictionary<long, Conso.Releve> avant; static DateTime quand; static uint dernier; static string cleDernier = "", dit0;
     /// <summary>Les essais raccourcissent l'attente.</summary>
     static readonly int Vite = int.TryParse(Environment.GetEnvironmentVariable("LIMPIDE_REPOS"), out var n) ? n : 0;
     static TimeSpan Attente(bool reduite) => Vite > 0 ? TimeSpan.FromSeconds(Vite) : TimeSpan.FromMinutes(reduite ? 5 : 10);
@@ -48,7 +48,8 @@ namespace Limpide {
     static uint Pid(IntPtr h) { Natif.GetWindowThreadProcessId(h, out var p); return p; }
     /// <summary>L'appli de devant : si elle dormait, elle se réveille à l'instant.</summary>
     static void Voir() {
-      var p = Pid(Natif.GetForegroundWindow()); if (p != dernier) { dernier = p; cleDernier = p == 0 ? "" : Natif.CheminProcessus(p).ToLowerInvariant(); }
+      var w = Natif.GetForegroundWindow(); if (Natif.IsIconic(w) || !Natif.IsWindowVisible(w)) return;       // Windows laisse parfois « devant » une fenêtre réduite
+      var p = Pid(w); if (p != dernier) { dernier = p; cleDernier = p == 0 ? "" : Natif.CheminProcessus(p).ToLowerInvariant(); }
       if (cleDernier == "") return; vus[cleDernier] = DateTime.UtcNow; Reveiller(cleDernier);
     }
     /// <summary>Un bout de la fenêtre est-il visible ?</summary>
@@ -71,6 +72,7 @@ namespace Limpide {
       var apps = new Dictionary<string, (List<IntPtr> f, HashSet<long> p)>(); foreach (var f in Fenetres.Ouvertes) { if (string.IsNullOrEmpty(f.Exe)) continue; var k = f.Exe.ToLowerInvariant(); if (!apps.TryGetValue(k, out var x)) apps[k] = x = (new List<IntPtr>(), new HashSet<long>()); x.f.Add(f.H); x.p.Add(Pid(f.H)); }
       foreach (var k in endormis.Keys.Where(k => !apps.ContainsKey(k)).ToList()) Reveiller(k); foreach (var k in vus.Keys.Where(k => !apps.ContainsKey(k)).ToList()) vus.Remove(k);
       var voulus = new List<string>(); foreach (var a in apps) { if (!vus.ContainsKey(a.Key)) { vus[a.Key] = ici; continue; } bool visible = a.Value.f.Any(SeVoit); if (visible) { Reveiller(a.Key); continue; } if (!endormis.ContainsKey(a.Key) && !Exclu(a.Key) && ici - vus[a.Key] >= Attente(a.Value.f.All(Natif.IsIconic))) voulus.Add(a.Key); }
+      if (Vite > 0) { var vu = string.Join("; ", apps.Select(a => Path.GetFileName(a.Key) + (a.Value.f.Any(SeVoit) ? " visible" : "") + (a.Value.f.All(Natif.IsIconic) ? " réduite" : "") + (endormis.ContainsKey(a.Key) ? " dort" : ""))) + " ; devant : " + Path.GetFileName(cleDernier); if (vu != dit0) { dit0 = vu; Aspiration.Noter("repos, fenêtres : " + vu); } }
       var dorment = endormis.ToDictionary(x => x.Key, x => x.Value.L.Select(y => (long)y.Pid).ToList()); if (voulus.Count + dorment.Count == 0) { avant = null; occupe = false; return; }
       var faits = await Task.Run(() => {
         var l = new List<(string cle, Endormi e)>(); var tous = Conso.Relever(); var t = DateTime.UtcNow; var base0 = avant; double duree = (t - quand).TotalMilliseconds * 10000; avant = tous; quand = t; if (base0 == null) return l;
@@ -78,6 +80,7 @@ namespace Limpide {
         foreach (var d in dorment) if (d.Value.Any(sons.Contains) || Part(d.Value) > .25) l.Add((d.Key, null));        // il s'est remis à travailler
         foreach (var k in voulus) {
           var autres = new HashSet<long>(apps.Where(x => x.Key != k).SelectMany(x => x.Value.p)) { nous }; var f = Famille(apps[k].p, tous, autres); long rss = f.Sum(p => tous[p].Presente);
+          if (Vite > 0) Aspiration.Noter($"repos ? {Path.GetFileName(k)} : {rss >> 20} Mo, {Part(f):0.000} d'un cœur, son : {f.Any(sons.Contains)}");
           if (rss < Gros || f.Any(sons.Contains) || Part(f) > .03) continue; var e = new Endormi { Exe = k, L = new List<Ralenti>() }; foreach (var p in f) { var r = Ralentir((uint)p, tous[p].Naissance); if (r != null) e.L.Add(r); } if (e.L.Count == 0) continue;
           System.Threading.Thread.Sleep(1500); var apres = Conso.Relever(); e.Rendu = Math.Max(0, rss - f.Sum(p => apres.TryGetValue(p, out var x) ? x.Presente : 0)); l.Add((k, e));
         }

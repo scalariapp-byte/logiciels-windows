@@ -16,7 +16,7 @@ static class Tests {
     var tous = new Action[] { LesTouches, LeRepos, LesCibles, Calculs, Suppressions, ReglagesReversibles, ReglagesAvances, Lancements, Icones, Consommation, Configuration, Recherches, LesMisesAJour, LesApercus, LExplorateur, LaMeteo, LeNavigateur, LesParametres, LaMaj, LesProblemes, LEnvoi, LAgenda, LaSauvegarde, LesPetits, LesPlaces, LaDisposition, LeMenage, LaDesinstallation, LaDesinstallationEnVrai, LeMagasin, LeMagasinEnVrai, LesImages, LaVideo, LesPdf, LArdoise }; if (seuls.FirstOrDefault() == "--liste") { Console.WriteLine(string.Join(" ", tous.Select(x => x.Method.Name))); return 0; }
     foreach (var t in tous.Concat(new Action[] { SeulLeTexte, SeulLeFilm, SeulLePdf, PdfA, PdfB, PdfC, PdfD, PdfE, PdfF, PdfG, PdfH, PdfI, PdfJ, PdfK, PdfL }.Where(x => seuls.Contains(x.Method.Name))).Where(x => seuls.Length == 0 || seuls.Contains(x.Method.Name))) try { t(); } catch (Exception e) { Ok(false, t.Method.Name + " : " + e); }
     Console.WriteLine($"{n - echecs}/{n} réussis");
-    return echecs == 0 ? 0 : 1;
+    return Fin.Sortir(echecs == 0 ? 0 : 1);
   }
 
   static void Calculs() {
